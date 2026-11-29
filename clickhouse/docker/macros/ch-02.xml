@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<!-- Macros for clickhouse-02 (Compose profile ha) -->
+<clickhouse>
+    <macros>
+        <cluster>polylake</cluster>
+        <shard>01</shard>
+        <replica>clickhouse-02</replica>
+    </macros>
+</clickhouse>

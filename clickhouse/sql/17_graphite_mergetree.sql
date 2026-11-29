@@ -16,7 +16,8 @@ CREATE TABLE polylake.sg_graphite_metrics
     Value Float64,
     Version UInt32
 )
-ENGINE = GraphiteMergeTree
+-- Имя секции из clickhouse/docker/config.d/graphite_rollup.xml
+ENGINE = GraphiteMergeTree('graphite_rollup')
 ORDER BY (Path, Time);
 
 -- Минутные точки как в Graphite: sensor.site01.temp

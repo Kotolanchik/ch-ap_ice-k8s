@@ -99,10 +99,11 @@
 
 | Компонент | Статус в v1 |
 |-----------|-------------|
-| **Iceberg REST Catalog** (HTTP-каталог таблиц) | ❌ сервиса в Compose нет; только ENV-пример + бакет `warehouse` |
-| **Apache Spark** cluster | ❌ нет; jobs — **stub** (заглушка — печатают план и exit 0) |
-| **Trino** service | ❌ нет; только `lakehouse/trino/catalog/iceberg.properties` |
-| Второй узел ClickHouse | ⚪ только с `--profile ha` |
+| **Iceberg REST Catalog** (HTTP-каталог таблиц) | 🟡 в обновлённом Compose может быть `polylake-iceberg-rest` (:8181); иначе только ENV-пример + бакет `warehouse` |
+| **Apache Spark** | 🟡 контейнер `polylake-spark` может быть поднят; Python jobs в `lakehouse/spark/jobs/` всё ещё **stub** (заглушка) без полного e2e |
+| **Trino** | 🟡 контейнер `polylake-trino` (:8080) может быть поднят; проверьте catalog props |
+| **MinIO image** | `pgsty/silo` (fork) — официальные `minio/minio` / `minio/mc` сняты с Docker Hub (2026-09) |
+| Второй узел ClickHouse | ⚪ профиль / compose (см. `docker compose ps`) |
 | kind-кластер | ⚪ вручную; бинарь `kind` может быть не установлен |
 
 Подробная таблица: [`docs/operations/README.md`](docs/operations/README.md).
@@ -234,12 +235,12 @@ Study-plan (порядок обучения): [`docs/study-plan/README.md`](docs
 
 ## Честный список stubs / пробелов v1
 
-1. **REST Catalog** — нет контейнера; только example ENV + бакет MinIO `warehouse`.
-2. **Spark cluster** — нет; `lakehouse/spark/jobs/*.py` — stub (заглушка).
-3. **Trino** — нет сервиса; только properties-файл каталога.
-4. **Iceberg SQL 01–12** — учебный диалект; e2e без catalog/compute не исполняется «из коробки».
-5. **ClickHouse `iceberg()` read** — док есть; нужен заполненный warehouse / внешний writer.
-6. **kind / полный K8s e2e** — манифесты apply-ready, но это отдельный трек; на машине без `kind` — только docs.
+1. **REST Catalog / Spark / Trino** — в актуальном `compose/docker-compose.yml` сервисы `iceberg-rest`, `spark`, `trino` **есть**; всё равно проверьте `docker compose ps` и health (не путайте с «полным production lake»).
+2. **Python Spark jobs** в `lakehouse/spark/jobs/*.py` — по-прежнему **stub** (заглушка: план + exit 0), пока не подключите pyspark runtime к живому catalog.
+3. **Iceberg SQL 01–12** — учебный диалект; e2e требует живой catalog + compute (Spark SQL / Trino).
+4. **ClickHouse `iceberg()` read** — док есть; нужен заполненный warehouse / writer.
+5. **kind / полный K8s e2e** — манифесты apply-ready, отдельный трек; без бинаря `kind` — только docs.
+6. **Образы MinIO** — используем `pgsty/silo` (официальные `minio/*` сняты с Docker Hub).
 7. **Облако (Yandex Cloud и т.п.)** — отложено; политика local-first.
 
 Это нормально для учебного репо: теория + runnable ClickHouse на Compose закрывают основной interview-track.

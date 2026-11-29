@@ -40,11 +40,12 @@ FINAL
 ORDER BY order_id;
 
 -- Идиоматичная альтернатива FINAL: argMax
+-- (алиас updated_at нельзя — конфликт с аргументом argMax → ILLEGAL_AGGREGATION)
 SELECT
     order_id,
     argMax(status, updated_at) AS status,
     argMax(amount, updated_at) AS amount,
-    max(updated_at) AS updated_at
+    max(updated_at) AS last_updated
 FROM demo.mp_orders_rmt
 GROUP BY order_id
 ORDER BY order_id;

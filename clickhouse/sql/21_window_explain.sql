@@ -44,7 +44,8 @@ ORDER BY city_id, started_at;
 SELECT
     city_id,
     started_at,
-    lag(started_at) OVER (PARTITION BY city_id ORDER BY started_at) AS prev_ts,
+    lagInFrame(started_at) OVER (PARTITION BY city_id ORDER BY started_at
+        ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS prev_ts,
     dateDiff('minute', prev_ts, started_at) AS gap_min
 FROM polylake.tp_window_demo
 WHERE city_id = 1

@@ -7,7 +7,7 @@ generatorNamespace: polylake-gen
 
 minio:
   enabled: true
-  image: quay.io/minio/minio:RELEASE.2024-10-02T17-50-41Z
+  image: pgsty/silo:latest
   persistence:
     size: 20Gi
   nodePorts:

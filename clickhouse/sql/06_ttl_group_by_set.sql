@@ -18,9 +18,10 @@ CREATE TABLE demo.sg_ttl_rollup
 )
 ENGINE = MergeTree
 PARTITION BY toYYYYMM(ts)
-ORDER BY (device_id, ts)
+-- GROUP BY ключ TTL обязан быть префиксом sorting key (ORDER BY)
+ORDER BY (device_id, toStartOfDay(ts), ts)
 TTL
-    ts + INTERVAL 7 DAY GROUP BY device_id, toStartOfDay(ts) AS day
+    ts + INTERVAL 7 DAY GROUP BY device_id, toStartOfDay(ts)
         SET temp = avg(temp), humidity = avg(humidity), ts = min(ts),
     ts + INTERVAL 180 DAY DELETE;
 

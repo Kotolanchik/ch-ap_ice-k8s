@@ -81,6 +81,7 @@ INSERT INTO polylake.sg_debug_rows VALUES
 
 DELETE FROM polylake.sg_debug_rows WHERE device_id = 0;
 
+-- apply_deleted_mask=0 → видеть строки, помеченные lightweight DELETE (для отладки)
 SELECT device_id, note
 FROM polylake.sg_debug_rows
-SETTINGS apply_deleted = 1;
+SETTINGS apply_deleted_mask = 0;

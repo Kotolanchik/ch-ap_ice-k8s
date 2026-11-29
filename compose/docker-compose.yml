@@ -1,16 +1,15 @@
 # PolyLake local stack — MinIO + Redpanda + ClickHouse (+ Keeper)
-# + Iceberg REST Catalog + Trino (+ optional Spark, optional CH-02 via profile ha)
+# + Iceberg REST Catalog + Trino + Spark (single-node)
 # Usage (from repo root):
 #   docker compose -f compose/docker-compose.yml --env-file compose/.env up -d
 #   docker compose -f compose/docker-compose.yml --env-file compose/.env --profile ha up -d
-#   docker compose -f compose/docker-compose.yml --env-file compose/.env --profile ha --profile spark up -d
 #   docker compose -f compose/docker-compose.yml down
 
 name: polylake
 
 services:
   minio:
-    # minio/minio снят с Docker Hub; pgsty/silo — S3-совместимый fork с тем же CLI
+    # Docker Hub minio/minio removed (2026); pgsty/silo is an S3-compatible fork
     image: pgsty/silo:latest
     container_name: polylake-minio
     command: server /data --console-address ":9001"
@@ -132,10 +131,12 @@ services:
     volumes:
       - ch01_data:/var/lib/clickhouse
       - ch01_logs:/var/log/clickhouse-server
-      - ../clickhouse/docker/config.d/remote_servers.xml:/etc/clickhouse-server/config.d/remote_servers.xml:ro
+      # Per-file mounts: directory :ro + file overlay fails on Docker Desktop
       - ../clickhouse/docker/config.d/keeper.xml:/etc/clickhouse-server/config.d/keeper.xml:ro
+      - ../clickhouse/docker/config.d/remote_servers.xml:/etc/clickhouse-server/config.d/remote_servers.xml:ro
       - ../clickhouse/docker/config.d/storage.xml:/etc/clickhouse-server/config.d/storage.xml:ro
-      - ../clickhouse/docker/config.d/macros-01.xml:/etc/clickhouse-server/config.d/macros.xml:ro
+      - ../clickhouse/docker/config.d/graphite_rollup.xml:/etc/clickhouse-server/config.d/graphite_rollup.xml:ro
+      - ../clickhouse/docker/macros/ch-01.xml:/etc/clickhouse-server/config.d/macros.xml:ro
       - ../clickhouse/docker/users.d:/etc/clickhouse-server/users.d:ro
     networks:
       - polylake
@@ -170,10 +171,11 @@ services:
     volumes:
       - ch02_data:/var/lib/clickhouse
       - ch02_logs:/var/log/clickhouse-server
-      - ../clickhouse/docker/config.d/remote_servers.xml:/etc/clickhouse-server/config.d/remote_servers.xml:ro
       - ../clickhouse/docker/config.d/keeper.xml:/etc/clickhouse-server/config.d/keeper.xml:ro
+      - ../clickhouse/docker/config.d/remote_servers.xml:/etc/clickhouse-server/config.d/remote_servers.xml:ro
       - ../clickhouse/docker/config.d/storage.xml:/etc/clickhouse-server/config.d/storage.xml:ro
-      - ../clickhouse/docker/config.d/macros-02.xml:/etc/clickhouse-server/config.d/macros.xml:ro
+      - ../clickhouse/docker/config.d/graphite_rollup.xml:/etc/clickhouse-server/config.d/graphite_rollup.xml:ro
+      - ../clickhouse/docker/macros/ch-02.xml:/etc/clickhouse-server/config.d/macros.xml:ro
       - ../clickhouse/docker/users.d:/etc/clickhouse-server/users.d:ro
     networks:
       - polylake
@@ -188,7 +190,7 @@ services:
       retries: 10
       start_period: 20s
 
-  # Iceberg REST Catalog — HTTP-каталог таблиц поверх MinIO warehouse
+  # Iceberg REST Catalog (HTTP-каталог таблиц) — tabulario sample server + MinIO warehouse
   iceberg-rest:
     image: tabulario/iceberg-rest:1.6.0
     container_name: polylake-iceberg-rest
@@ -210,13 +212,13 @@ services:
     networks:
       - polylake
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8181/v1/config >/dev/null || wget -q -O- http://127.0.0.1:8181/v1/config >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8181'"]
       interval: 15s
       timeout: 5s
       retries: 10
-      start_period: 20s
+      start_period: 25s
 
-  # Trino — интерактивный SQL к Iceberg через REST catalog
+  # Trino — interactive SQL over Iceberg REST + MinIO
   trino:
     image: trinodb/trino:435
     container_name: polylake-trino
@@ -228,7 +230,7 @@ services:
     ports:
       - "${TRINO_PORT:-8080}:8080"
     volumes:
-      - ../lakehouse/trino/catalog/iceberg.properties:/etc/trino/catalog/iceberg.properties:ro
+      - ../lakehouse/trino/catalog:/etc/trino/catalog:ro
     environment:
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
@@ -236,23 +238,25 @@ services:
     networks:
       - polylake
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8080/v1/info >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8080/v1/info | grep -q '\"starting\":false'"]
       interval: 15s
       timeout: 10s
       retries: 12
       start_period: 40s
 
-  # Spark (опционально, profile spark) — контейнер для spark-sql / submit против Iceberg+MinIO
+  # Spark single-node (master+worker in one process via spark-shell / spark-sql)
+  # Not a full cluster; usable for spark-sql / spark-submit against Iceberg+MinIO
   spark:
-    image: apache/spark:3.5.1
+    image: apache/spark:3.5.1-java17-python3
     container_name: polylake-spark
-    profiles: ["spark"]
+    user: root
     depends_on:
       iceberg-rest:
         condition: service_started
       minio:
         condition: service_healthy
     environment:
+      SPARK_NO_DAEMONIZE: "true"
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
       AWS_REGION: us-east-1
@@ -261,9 +265,13 @@ services:
       S3_ENDPOINT: http://minio:9000
     ports:
       - "${SPARK_UI_PORT:-4040}:4040"
-    # Держим master-like процесс живым; jobs — через docker exec / spark-submit
-    entrypoint: ["/opt/spark/bin/spark-class"]
-    command: ["org.apache.spark.deploy.master.Master", "--host", "0.0.0.0", "--port", "7077", "--webui-port", "8080"]
+      - "${SPARK_MASTER_PORT:-7077}:7077"
+    volumes:
+      - ../lakehouse/spark:/opt/polylake/spark:ro
+      - ../lakehouse/catalogs:/opt/polylake/catalogs:ro
+    working_dir: /opt/polylake/spark
+    # Keep container alive for docker exec spark-sql / spark-submit
+    command: ["/bin/bash", "-c", "tail -f /dev/null"]
     networks:
       - polylake
     restart: unless-stopped

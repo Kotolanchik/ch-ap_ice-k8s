@@ -42,7 +42,8 @@ spec:
     spec:
       containers:
         - name: minio
-          image: quay.io/minio/minio:RELEASE.2024-10-02T17-50-41Z
+          # MinIO CE left Docker Hub/Quay anon (2026-09); pgsty/silo is S3-compatible fork
+          image: pgsty/silo:latest
           args: ["server", "/data", "--console-address", ":9001"]
           env:
             - name: MINIO_ROOT_USER

@@ -57,11 +57,19 @@ INSERT INTO demo.mp_events VALUES
 SELECT
     minute,
     sku_id,
-    sum(clicks) AS clicks,
-    sum(impressions) AS impressions,
-    if(sum(impressions) = 0, 0, sum(clicks) / sum(impressions)) AS ctr
-FROM demo.mp_sku_minute
-GROUP BY minute, sku_id
+    clicks,
+    impressions,
+    if(impressions = 0, 0, clicks / impressions) AS ctr
+FROM
+(
+    SELECT
+        minute,
+        sku_id,
+        sum(clicks) AS clicks,
+        sum(impressions) AS impressions
+    FROM demo.mp_sku_minute
+    GROUP BY minute, sku_id
+)
 ORDER BY minute, sku_id;
 
 OPTIMIZE TABLE demo.mp_sku_minute FINAL;

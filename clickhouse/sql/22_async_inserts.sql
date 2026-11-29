@@ -52,10 +52,11 @@ WHERE device_id >= 999000
 GROUP BY device_id
 ORDER BY device_id;
 
--- Формат JSONEachRow (как HTTP ingest)
+-- JSONEachRow через table function format() — безопасно в --multiquery
+-- (голый INSERT ... FORMAT JSONEachRow съедает следующие statements как тело)
 INSERT INTO polylake.sg_async_ping
-FORMAT JSONEachRow
-{"device_id":888,"ts":"2026-07-01 12:00:00.000","payload":"json-row"}
+SELECT *
+FROM format(JSONEachRow, '{"device_id":888,"ts":"2026-07-01 12:00:00.000","payload":"json-row"}');
 
 SELECT count() AS total_rows
 FROM polylake.sg_async_ping;

@@ -1,0 +1,20 @@
+<!-- Minimal GraphiteMergeTree rollup for SQL demo 17 -->
+<clickhouse>
+    <graphite_rollup>
+        <path_column_name>Path</path_column_name>
+        <time_column_name>Time</time_column_name>
+        <value_column_name>Value</value_column_name>
+        <version_column_name>Version</version_column_name>
+        <default>
+            <function>avg</function>
+            <retention>
+                <age>0</age>
+                <precision>60</precision>
+            </retention>
+            <retention>
+                <age>86400</age>
+                <precision>3600</precision>
+            </retention>
+        </default>
+    </graphite_rollup>
+</clickhouse>

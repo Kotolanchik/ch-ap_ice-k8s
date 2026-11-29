@@ -30,9 +30,10 @@ SELECT
 FROM numbers(15);
 
 SELECT
-    count() AS rows,
-    min(ts) AS min_ts,
-    max(ts) AS max_ts,
+    count() AS parts,
+    sum(rows) AS rows,
+    min(min_time) AS min_ts,
+    max(max_time) AS max_ts,
     formatReadableSize(sum(bytes_on_disk)) AS on_disk
 FROM system.parts
 WHERE database = 'demo' AND table = 'tp_ttl_recompress' AND active;

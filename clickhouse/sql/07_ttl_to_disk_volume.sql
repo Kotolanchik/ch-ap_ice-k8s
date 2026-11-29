@@ -50,13 +50,14 @@ ORDER BY ts;
 ALTER TABLE demo.sg_ttl_tiered MATERIALIZE TTL;
 OPTIMIZE TABLE demo.sg_ttl_tiered FINAL;
 
+-- В CH 24.x колонок move_ttl_info_min/max нет — смотрим disk_name / min_time / max_time
 SELECT
     name,
     disk_name,
     rows,
     bytes_on_disk,
-    move_ttl_info_min,
-    move_ttl_info_max
+    min_time,
+    max_time
 FROM system.parts
 WHERE database = 'demo'
   AND table = 'sg_ttl_tiered'
