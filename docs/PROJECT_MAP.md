@@ -33,7 +33,7 @@
 |------|-----|-------|-----|
 | [`clickhouse/README.md`](../clickhouse/README.md) | Индекс папки CH | Навигация по конфигам и SQL | Читать |
 | `clickhouse/docker/` | Конфиги Keeper, кластера, пользователей | Готовность к ReplicatedMergeTree (репликация через ClickHouse Keeper) | Монтируется в контейнер Compose |
-| **`clickhouse/sql/`** | **15 runnable SQL-демо** (`01`–`15`) | Собеседование: MergeTree, TTL, MV, Kafka engine… | `clickhouse-client --multiquery < file.sql` |
+| **`clickhouse/sql/`** | **27 runnable SQL-демо** (`01`–`27`) | Собеседование: MergeTree*, TTL, типы, indexes, mutations, JOIN… | `clickhouse-client --multiquery < file.sql` |
 | [`docs/clickhouse/`](../docs/clickhouse/) | Тематические статьи по CH | Теория + связь с доменами | См. [`docs/clickhouse/README.md`](clickhouse/README.md) |
 
 ---
@@ -43,8 +43,8 @@
 | Путь | Что | Зачем | Как |
 |------|-----|-------|-----|
 | [`lakehouse/README.md`](../lakehouse/README.md) | Обзор слоя озера | Связь catalog → Spark → MinIO | Читать |
-| `lakehouse/sql/iceberg/` | DDL и демо SQL (`01`–`05`) | Создание таблиц доменов, schema/time travel | Против REST catalog + Trino/Spark |
-| `lakehouse/spark/jobs/` | Заготовки ingest и compaction | TransitPulse / SensorGrid пайплайны | Stub Python — доработка по мере wiring |
+| `lakehouse/sql/iceberg/` | DDL и демо SQL (`01`–`12`) | Домены, evolution, CoW/MoR, branches, maintenance, metadata | Spark SQL / Trino против REST catalog + MinIO |
+| `lakehouse/spark/jobs/` | Stub jobs: ingest, compact, expire snapshots | TransitPulse / SensorGrid пайплайны | Запуск — по README; полного Spark-кластера в v1 нет |
 | `lakehouse/trino/catalog/` | `iceberg.properties` | Конфиг коннектора Trino (SQL-движок поверх Iceberg) | Подключить к локальному catalog |
 | `lakehouse/catalogs/` | Пример ENV для REST catalog | Метаданные Iceberg на MinIO | `rest-catalog.env.example` |
 | [`docs/iceberg/`](iceberg/README.md) | Полный курс Iceberg в репо | Подготовка к собеседованию | См. [`docs/iceberg/README.md`](iceberg/README.md) |
@@ -57,9 +57,9 @@
 |------|-----|-------|-----|
 | [`k8s/README.md`](../k8s/README.md) | Обзор K8s-части | Деплой платформы в кластер | Читать |
 | `k8s/kind/` | Конфиг кластера kind (Kubernetes in Docker) | Локальный K8s на ноутбуке | См. `k8s/kind/README.md` |
-| `k8s/manifests/` | Skeleton: namespace, MinIO, ClickHouse, Redpanda | Минимальный набор для kind | `kubectl apply -f k8s/manifests/` |
-| `k8s/helm/polylake/` | Helm chart (шаблоны релизов K8s) | Упаковка всей платформы | `helm install` (каркас) |
-| [`docs/kubernetes/`](kubernetes/README.md) | 13 тем по K8s | Инженерка / собеседование | См. [`docs/kubernetes/README.md`](kubernetes/README.md) |
+| `k8s/manifests/` | Платформа + Ingress, HPA, StatefulSet, NetPol, RBAC, CronJob, monitoring stubs | Учебный набор для kind | `kubectl apply -f k8s/manifests/` (не мешать SS и Deployment CH) |
+| `k8s/helm/polylake/` | Helm chart (шаблоны релизов K8s) | Упаковка платформы | `helm install` (каркас + ingress/hpa/cronjob) |
+| [`docs/kubernetes/`](kubernetes/README.md) | 19 тем по K8s | Инженерка / собеседование | См. [`docs/kubernetes/README.md`](kubernetes/README.md) |
 
 ---
 

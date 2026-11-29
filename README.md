@@ -64,9 +64,9 @@ ch-ap_ice-k8s/
 ├── compose/                    # MinIO, Redpanda, ClickHouse (локально)
 ├── clickhouse/
 │   ├── docker/                 # Конфиги CH и Keeper
-│   └── sql/                    # Runnable SQL-демо 01–15
-├── lakehouse/                  # Iceberg: SQL, Spark jobs, Trino catalog
-├── k8s/                        # kind, manifests, Helm chart polylake
+│   └── sql/                    # Runnable SQL-демо 01–27
+├── lakehouse/                  # Iceberg: SQL 01–12, Spark stubs, Trino catalog
+├── k8s/                        # kind, manifests (+ingress/HPA/monitoring), Helm
 ├── data/
 │   ├── generators/
 │   └── seeds/
@@ -99,9 +99,9 @@ ch-ap_ice-k8s/
 |------|--------|--------|
 | **0** | Документация, генераторы, seeds, compose | ✅ Готово |
 | **1** | Compose: MinIO + Redpanda + ClickHouse (+ Keeper) | ✅ Запуск через `scripts/bootstrap` |
-| **2** | Iceberg warehouse + Spark/Trino заготовки | 🟡 SQL + stubs; полный wiring по мере доработки |
-| **3** | DDL доменов, MV, TTL, dictionaries | ✅ `clickhouse/sql/01–15` + статьи в `docs/clickhouse/` |
-| **4** | kind, манифесты, Helm | 🟡 Skeleton + развёрнутая документация `docs/kubernetes/` |
+| **2** | Iceberg: docs + SQL `01–12` + Spark/Trino stubs | 🟡 Контент полный; e2e Spark-кластер не поднят |
+| **3** | ClickHouse interview track | ✅ `clickhouse/sql/01–27` + полный `docs/clickhouse/` |
+| **4** | kind, манифесты (Ingress/HPA/SS/monitoring), Helm | 🟡 Apply-ready stubs + полный `docs/kubernetes/` |
 | **5** | Облачный путь (опционально) | 🔲 Отложено; **без Yandex Cloud в v1** |
 
 ---
