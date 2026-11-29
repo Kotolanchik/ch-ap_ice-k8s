@@ -1,29 +1,52 @@
--- 04 TTL DELETE (SensorGrid — удалить старую телеметрию)
-CREATE DATABASE IF NOT EXISTS demo;
-DROP TABLE IF EXISTS demo.telemetry_ttl_delete;
+-- =============================================================================
+-- 04_ttl_delete.sql — TTL DELETE
+-- Домен: SensorGrid
+-- Документация: docs/clickhouse/ttl-complete.md
+-- =============================================================================
 
-CREATE TABLE demo.telemetry_ttl_delete
+CREATE DATABASE IF NOT EXISTS demo;
+
+DROP TABLE IF EXISTS demo.sg_ttl_delete;
+
+CREATE TABLE demo.sg_ttl_delete
 (
     device_id UInt64,
     ts DateTime,
-    temperature Float32
+    temp Float32,
+    humidity Float32
 )
 ENGINE = MergeTree
-PARTITION BY toYYYYMMDD(ts)
+PARTITION BY toYYYYMM(ts)
 ORDER BY (device_id, ts)
-TTL ts + INTERVAL 7 DAY DELETE;
+TTL ts + INTERVAL 90 DAY DELETE;
 
-INSERT INTO demo.telemetry_ttl_delete
+-- Свежие и «протухшие» строки (относительно now())
+INSERT INTO demo.sg_ttl_delete VALUES
+    (1, now() - INTERVAL 10 DAY,  22.0, 40.0),
+    (1, now() - INTERVAL 100 DAY, 21.0, 41.0),
+    (2, now() - INTERVAL 200 DAY, 19.5, 55.0),
+    (2, now() - INTERVAL 1 DAY,   23.0, 38.0);
+
+SELECT 'before_ttl' AS stage, count() AS rows, min(ts) AS min_ts, max(ts) AS max_ts
+FROM demo.sg_ttl_delete;
+
+-- Принудительно применить TTL (в проде чаще дожидаются merge)
+ALTER TABLE demo.sg_ttl_delete MATERIALIZE TTL;
+
+-- Иногда нужен OPTIMIZE, чтобы merge реально прошёл на маленьком демо
+OPTIMIZE TABLE demo.sg_ttl_delete FINAL;
+
+SELECT 'after_ttl' AS stage, device_id, ts, temp
+FROM demo.sg_ttl_delete
+ORDER BY device_id, ts;
+
+-- Диагностика TTL на parts
 SELECT
-    number % 100,
-    now() - INTERVAL (number % 20) DAY,
-    20 + number % 10
-FROM numbers(2000);
-
-SELECT count() AS before_ttl FROM demo.telemetry_ttl_delete;
-
-ALTER TABLE demo.telemetry_ttl_delete MATERIALIZE TTL;
-OPTIMIZE TABLE demo.telemetry_ttl_delete FINAL;
-
-SELECT count() AS after_ttl FROM demo.telemetry_ttl_delete;
-SELECT min(ts), max(ts) FROM demo.telemetry_ttl_delete;
+    name,
+    rows,
+    delete_ttl_info_min,
+    delete_ttl_info_max
+FROM system.parts
+WHERE database = 'demo'
+  AND table = 'sg_ttl_delete'
+  AND active;

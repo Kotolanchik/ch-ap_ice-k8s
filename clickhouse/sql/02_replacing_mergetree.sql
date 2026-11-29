@@ -1,28 +1,56 @@
--- 02 ReplacingMergeTree (MarketPulse SKU prices — last version wins)
-CREATE DATABASE IF NOT EXISTS demo;
-DROP TABLE IF EXISTS demo.sku_prices;
+-- =============================================================================
+-- 02_replacing_mergetree.sql — ReplacingMergeTree + FINAL / argMax
+-- Домен: MarketPulse (заказы)
+-- Документация: docs/clickhouse/mergetree-family.md
+-- =============================================================================
 
-CREATE TABLE demo.sku_prices
+CREATE DATABASE IF NOT EXISTS demo;
+
+DROP TABLE IF EXISTS demo.mp_orders_rmt;
+
+CREATE TABLE demo.mp_orders_rmt
 (
-    sku_id UInt64,
+    order_id UInt64,
     seller_id UInt32,
-    price Decimal(12, 2),
+    status LowCardinality(String),
+    amount Decimal(12, 2),
     updated_at DateTime
 )
 ENGINE = ReplacingMergeTree(updated_at)
-ORDER BY (sku_id, seller_id);
+PARTITION BY toYYYYMM(updated_at)
+ORDER BY order_id;
 
-INSERT INTO demo.sku_prices VALUES
-    (1001, 7, 999.00, '2026-01-01 10:00:00'),
-    (1001, 7, 949.00, '2026-01-02 12:00:00'),
-    (1001, 7, 899.00, '2026-01-03 09:00:00'),
-    (1002, 3, 150.00, '2026-01-01 10:00:00');
+-- Две версии одного заказа + ещё один заказ
+INSERT INTO demo.mp_orders_rmt VALUES
+    (10001, 42, 'created',   1500.00, '2026-03-01 10:00:00'),
+    (10001, 42, 'paid',      1500.00, '2026-03-01 10:05:00'),
+    (10001, 42, 'shipped',   1500.00, '2026-03-01 18:00:00'),
+    (10002, 7,  'created',    320.50, '2026-03-01 11:00:00');
 
--- Без FINAL могут быть дубликаты
-SELECT * FROM demo.sku_prices ORDER BY sku_id, updated_at;
+-- Без FINAL видны все версии (до merge)
+SELECT 'without_final' AS mode, order_id, status, updated_at
+FROM demo.mp_orders_rmt
+ORDER BY order_id, updated_at;
 
--- С FINAL — актуальная цена
-SELECT * FROM demo.sku_prices FINAL ORDER BY sku_id;
+-- FINAL — «как после merge» (дорого на больших таблицах)
+SELECT 'with_final' AS mode, order_id, status, amount, updated_at
+FROM demo.mp_orders_rmt
+FINAL
+ORDER BY order_id;
 
-OPTIMIZE TABLE demo.sku_prices FINAL;
-SELECT * FROM demo.sku_prices ORDER BY sku_id;
+-- Идиоматичная альтернатива FINAL: argMax
+SELECT
+    order_id,
+    argMax(status, updated_at) AS status,
+    argMax(amount, updated_at) AS amount,
+    max(updated_at) AS updated_at
+FROM demo.mp_orders_rmt
+GROUP BY order_id
+ORDER BY order_id;
+
+-- Принудительный merge (только для демо!)
+OPTIMIZE TABLE demo.mp_orders_rmt FINAL;
+
+SELECT 'after_optimize' AS mode, *
+FROM demo.mp_orders_rmt
+ORDER BY order_id;

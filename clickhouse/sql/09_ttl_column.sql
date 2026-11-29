@@ -1,27 +1,39 @@
--- 09 Column-level TTL (PII / тяжёлые поля очищаются раньше строк)
-CREATE DATABASE IF NOT EXISTS demo;
-DROP TABLE IF EXISTS demo.trips_column_ttl;
+-- =============================================================================
+-- 09_ttl_column.sql — Column-level TTL
+-- Домен: TransitPulse (обнуление тяжёлого geojson)
+-- Документация: docs/clickhouse/ttl-complete.md
+-- =============================================================================
 
-CREATE TABLE demo.trips_column_ttl
+CREATE DATABASE IF NOT EXISTS demo;
+
+DROP TABLE IF EXISTS demo.tp_trips_col_ttl;
+
+CREATE TABLE demo.tp_trips_col_ttl
 (
-    trip_id UInt64,
+    trip_id UUID,
+    city_id UInt16,
     started_at DateTime,
     fare Decimal(10, 2),
-    passenger_phone String TTL started_at + INTERVAL 30 DAY,
-    raw_gps String TTL started_at + INTERVAL 7 DAY
+    route_geojson String TTL started_at + INTERVAL 14 DAY
 )
 ENGINE = MergeTree
-ORDER BY (started_at, trip_id)
-TTL started_at + INTERVAL 180 DAY DELETE;
+PARTITION BY toYYYYMM(started_at)
+ORDER BY (city_id, started_at, trip_id)
+TTL started_at + INTERVAL 365 DAY DELETE;
 
-INSERT INTO demo.trips_column_ttl VALUES
-    (1, now() - INTERVAL 40 DAY, 120, '+79001112233', 'latlon...'),
-    (2, now() - INTERVAL 3 DAY, 80, '+79005556677', 'latlon...');
+INSERT INTO demo.tp_trips_col_ttl VALUES
+    (generateUUIDv4(), 1, now() - INTERVAL 2 DAY,  300.00, '{"type":"LineString","coords":[...fresh...]}'),
+    (generateUUIDv4(), 1, now() - INTERVAL 20 DAY, 250.00, '{"type":"LineString","coords":[...old...]}'),
+    (generateUUIDv4(), 2, now() - INTERVAL 40 DAY, 410.00, '{"type":"LineString","coords":[...older...]}');
 
-ALTER TABLE demo.trips_column_ttl MATERIALIZE TTL;
-OPTIMIZE TABLE demo.trips_column_ttl FINAL;
+SELECT 'before' AS stage, city_id, started_at, fare, length(route_geojson) AS geo_len
+FROM demo.tp_trips_col_ttl
+ORDER BY started_at;
 
--- phone/raw_gps для старой поездки должны стать пустыми (default)
-SELECT trip_id, started_at, fare, passenger_phone, raw_gps
-FROM demo.trips_column_ttl
-ORDER BY trip_id;
+ALTER TABLE demo.tp_trips_col_ttl MATERIALIZE TTL;
+OPTIMIZE TABLE demo.tp_trips_col_ttl FINAL;
+
+-- У старых строк route_geojson станет пустым default, fare сохранится
+SELECT 'after_column_ttl' AS stage, city_id, started_at, fare, length(route_geojson) AS geo_len, route_geojson
+FROM demo.tp_trips_col_ttl
+ORDER BY started_at;

@@ -1,37 +1,58 @@
--- 08 TTL RECOMPRESS (старые партиции — сильнее сжатие)
-CREATE DATABASE IF NOT EXISTS demo;
-DROP TABLE IF EXISTS demo.orders_ttl_recompress;
+-- =============================================================================
+-- 08_ttl_recompress.sql — TTL RECOMPRESS
+-- Домен: TransitPulse (треки) / SensorGrid (payload)
+-- Документация: docs/clickhouse/ttl-complete.md
+-- =============================================================================
 
-CREATE TABLE demo.orders_ttl_recompress
+CREATE DATABASE IF NOT EXISTS demo;
+
+DROP TABLE IF EXISTS demo.tp_ttl_recompress;
+
+CREATE TABLE demo.tp_ttl_recompress
 (
-    order_id UInt64,
-    created_at DateTime,
-    amount Decimal(12, 2),
-    payload String
+    trip_id UUID,
+    ts DateTime,
+    track_blob String CODEC(LZ4)
 )
 ENGINE = MergeTree
-PARTITION BY toYYYYMM(created_at)
-ORDER BY (created_at, order_id)
+PARTITION BY toYYYYMM(ts)
+ORDER BY (ts, trip_id)
 TTL
-    created_at + INTERVAL 30 DAY RECOMPRESS CODEC(ZSTD(9)),
-    created_at + INTERVAL 365 DAY DELETE;
+    ts + INTERVAL 3 DAY RECOMPRESS CODEC(ZSTD(9)),
+    ts + INTERVAL 90 DAY DELETE;
 
-INSERT INTO demo.orders_ttl_recompress
+INSERT INTO demo.tp_ttl_recompress
 SELECT
-    number,
-    now() - INTERVAL (number % 120) DAY,
-    100 + number % 5000,
-    repeat('x', 128)
-FROM numbers(3000);
+    generateUUIDv4(),
+    now() - INTERVAL number DAY,
+    repeat('gps-point;', 100)
+FROM numbers(15);
 
 SELECT
-    partition,
+    count() AS rows,
+    min(ts) AS min_ts,
+    max(ts) AS max_ts,
+    formatReadableSize(sum(bytes_on_disk)) AS on_disk
+FROM system.parts
+WHERE database = 'demo' AND table = 'tp_ttl_recompress' AND active;
+
+ALTER TABLE demo.tp_ttl_recompress MATERIALIZE TTL;
+OPTIMIZE TABLE demo.tp_ttl_recompress FINAL;
+
+-- После recompress размер parts может измениться (ZSTD vs LZ4)
+SELECT
     name,
     rows,
     data_compressed_bytes,
-    data_uncompressed_bytes
+    data_uncompressed_bytes,
+    round(data_uncompressed_bytes / greatest(data_compressed_bytes, 1), 2) AS ratio
 FROM system.parts
-WHERE database = 'demo' AND table = 'orders_ttl_recompress' AND active
-ORDER BY partition;
+WHERE database = 'demo'
+  AND table = 'tp_ttl_recompress'
+  AND active
+ORDER BY name;
 
-ALTER TABLE demo.orders_ttl_recompress MATERIALIZE TTL;
+SELECT trip_id, ts, length(track_blob) AS blob_len
+FROM demo.tp_ttl_recompress
+ORDER BY ts
+LIMIT 5;

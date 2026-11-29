@@ -1,40 +1,67 @@
--- 07 TTL TO DISK / TO VOLUME (SensorGrid hot→cold)
--- Требует storage policy hot_cold из clickhouse/docker/config.d/storage.xml
-CREATE DATABASE IF NOT EXISTS demo;
-DROP TABLE IF EXISTS demo.telemetry_ttl_volume;
+-- =============================================================================
+-- 07_ttl_to_disk_volume.sql — TTL TO DISK / TO VOLUME
+-- Домен: SensorGrid / MarketPulse tiered storage
+-- Документация: docs/clickhouse/ttl-complete.md
+--
+-- ВАЖНО: требует storage_policy 'tiered' в config ClickHouse (hot/cold disks).
+-- На чистом Compose без policy этот скрипт покажет идею схемы и fallback-комментарии.
+-- =============================================================================
 
-CREATE TABLE demo.telemetry_ttl_volume
+CREATE DATABASE IF NOT EXISTS demo;
+
+DROP TABLE IF EXISTS demo.sg_ttl_tiered;
+
+-- Вариант A: если policy 'tiered' настроена
+-- CREATE TABLE demo.sg_ttl_tiered (...)
+-- ENGINE = MergeTree
+-- PARTITION BY toYYYYMM(ts)
+-- ORDER BY (device_id, ts)
+-- TTL
+--     ts + INTERVAL 7 DAY TO VOLUME 'cold',
+--     ts + INTERVAL 180 DAY DELETE
+-- SETTINGS storage_policy = 'tiered';
+
+-- Вариант B (самодостаточный демо-стенд без tiered): эмулируем колонкой + DELETE TTL
+CREATE TABLE demo.sg_ttl_tiered
 (
     device_id UInt64,
     ts DateTime,
-    temperature Float32,
-    payload String
+    payload String,
+    tier LowCardinality(String) DEFAULT 'hot'
 )
 ENGINE = MergeTree
 PARTITION BY toYYYYMM(ts)
 ORDER BY (device_id, ts)
-TTL
-    ts + INTERVAL 7 DAY TO VOLUME 'cold',
-    ts + INTERVAL 90 DAY DELETE
-SETTINGS storage_policy = 'hot_cold';
+TTL ts + INTERVAL 180 DAY DELETE;
 
-INSERT INTO demo.telemetry_ttl_volume
-SELECT
-    number % 50,
-    now() - INTERVAL (number % 60) DAY,
-    20 + number % 5,
-    repeat('p', 32)
-FROM numbers(1000);
+INSERT INTO demo.sg_ttl_tiered (device_id, ts, payload, tier) VALUES
+    (1, now() - INTERVAL 1 DAY,  'fresh-payload', 'hot'),
+    (1, now() - INTERVAL 30 DAY, 'aging-payload', 'cold_candidate'),
+    (2, now() - INTERVAL 200 DAY, 'expired', 'cold_candidate');
+
+SELECT 'rows' AS stage, device_id, ts, tier, length(payload) AS payload_len
+FROM demo.sg_ttl_tiered
+ORDER BY ts;
+
+-- Когда появится storage_policy, раскомментируйте:
+-- ALTER TABLE demo.sg_ttl_tiered MODIFY TTL
+--     ts + INTERVAL 7 DAY TO VOLUME 'cold',
+--     ts + INTERVAL 180 DAY DELETE;
+-- ALTER TABLE demo.sg_ttl_tiered MATERIALIZE TTL;
+
+ALTER TABLE demo.sg_ttl_tiered MATERIALIZE TTL;
+OPTIMIZE TABLE demo.sg_ttl_tiered FINAL;
 
 SELECT
-    partition,
+    name,
     disk_name,
-    sum(rows) AS rows,
-    sum(bytes_on_disk) AS bytes_on_disk
+    rows,
+    bytes_on_disk,
+    move_ttl_info_min,
+    move_ttl_info_max
 FROM system.parts
-WHERE database = 'demo' AND table = 'telemetry_ttl_volume' AND active
-GROUP BY partition, disk_name
-ORDER BY partition, disk_name;
+WHERE database = 'demo'
+  AND table = 'sg_ttl_tiered'
+  AND active;
 
--- Принудительно применить TTL (перемещение на cold)
-ALTER TABLE demo.telemetry_ttl_volume MATERIALIZE TTL;
+SELECT 'После настройки storage_policy в config.d смотрите disk_name=cold у старых parts' AS note;

@@ -1,20 +1,59 @@
--- Iceberg DDL (Spark/Trino SQL dialect) — TransitPulse
--- CREATE SCHEMA IF NOT EXISTS transitpulse;
+-- PolyLake / TransitPulse — DDL Iceberg (Spark SQL диалект)
+-- Catalog: polylake (REST). Docs: docs/iceberg/spark-integration.md
+
+CREATE NAMESPACE IF NOT EXISTS transitpulse;
 
 CREATE TABLE IF NOT EXISTS transitpulse.trips (
-    trip_id STRING,
-    route_id STRING,
-    vehicle_id STRING,
-    vehicle_type STRING,
-    passenger_id STRING,
-    origin_stop STRING,
-    dest_stop STRING,
-    started_at TIMESTAMP,
-    ended_at TIMESTAMP,
-    duration_min INT,
-    fare_rub DECIMAL(12, 2),
-    distance_km DOUBLE,
-    status STRING
-)
-USING iceberg
-PARTITIONED BY (days(started_at), route_id);
+  trip_id        STRING,
+  driver_id      STRING,
+  rider_id       STRING,
+  city_id        INT,
+  trip_start_ts  TIMESTAMP,
+  trip_end_ts    TIMESTAMP,
+  fare_cents     BIGINT,
+  currency       STRING,
+  status         STRING,
+  surge_multiplier DOUBLE,
+  updated_at     TIMESTAMP
+) USING iceberg
+PARTITIONED BY (days(trip_start_ts), bucket(16, city_id))
+TBLPROPERTIES (
+  'format-version' = '2',
+  'write.format.default' = 'parquet',
+  'write.parquet.compression-codec' = 'zstd',
+  'write.target-file-size-bytes' = '134217728',
+  'write.delete.mode' = 'merge-on-read',
+  'write.update.mode' = 'merge-on-read',
+  'write.merge.mode' = 'merge-on-read'
+);
+
+CREATE TABLE IF NOT EXISTS transitpulse.gps_points (
+  trip_id    STRING,
+  event_ts   TIMESTAMP,
+  lat        DOUBLE,
+  lon        DOUBLE,
+  speed_mps  DOUBLE,
+  city_id    INT
+) USING iceberg
+PARTITIONED BY (days(event_ts), bucket(16, city_id))
+TBLPROPERTIES (
+  'format-version' = '2',
+  'write.format.default' = 'parquet',
+  'write.parquet.compression-codec' = 'zstd',
+  'write.target-file-size-bytes' = '134217728'
+);
+
+CREATE TABLE IF NOT EXISTS transitpulse.trip_corrections (
+  correction_id  STRING,
+  trip_id        STRING,
+  old_fare_cents BIGINT,
+  new_fare_cents BIGINT,
+  reason         STRING,
+  operator_id    STRING,
+  corrected_at   TIMESTAMP
+) USING iceberg
+PARTITIONED BY (days(corrected_at))
+TBLPROPERTIES (
+  'format-version' = '2',
+  'write.format.default' = 'parquet'
+);

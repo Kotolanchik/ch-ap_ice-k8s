@@ -1,48 +1,80 @@
--- 03 AggregatingMergeTree + MV (TransitPulse hourly revenue)
-CREATE DATABASE IF NOT EXISTS demo;
-DROP TABLE IF EXISTS demo.trips_raw;
-DROP TABLE IF EXISTS demo.trips_hourly;
-DROP VIEW IF EXISTS demo.mv_trips_hourly;
+-- =============================================================================
+-- 03_aggregating_mergetree_mv.sql — AMT + State/Merge + incremental MV
+-- Домен: SensorGrid (телеметрия)
+-- Документация: docs/clickhouse/materialize-views.md, mergetree-family.md
+-- =============================================================================
 
-CREATE TABLE demo.trips_raw
+CREATE DATABASE IF NOT EXISTS demo;
+
+DROP VIEW IF EXISTS demo.mv_sg_hour;
+DROP TABLE IF EXISTS demo.sg_hour_agg;
+DROP TABLE IF EXISTS demo.sg_telemetry_raw;
+
+CREATE TABLE demo.sg_telemetry_raw
 (
-    trip_id UInt64,
-    route_id UInt32,
-    started_at DateTime,
-    fare Decimal(10, 2)
+    device_id UInt64,
+    site_id UInt32,
+    ts DateTime,
+    temp Float32
 )
 ENGINE = MergeTree
-ORDER BY (route_id, started_at);
+PARTITION BY toYYYYMM(ts)
+ORDER BY (site_id, device_id, ts);
 
-CREATE TABLE demo.trips_hourly
+CREATE TABLE demo.sg_hour_agg
 (
     hour DateTime,
-    route_id UInt32,
-    trips AggregateFunction(count, UInt64),
-    fare_sum AggregateFunction(sum, Decimal(10, 2))
+    site_id UInt32,
+    temp_avg AggregateFunction(avg, Float32),
+    sensors_uniq AggregateFunction(uniq, UInt64),
+    readings AggregateFunction(count, UInt64)
 )
 ENGINE = AggregatingMergeTree
-ORDER BY (hour, route_id);
+PARTITION BY toYYYYMM(hour)
+ORDER BY (site_id, hour);
 
-CREATE MATERIALIZED VIEW demo.mv_trips_hourly TO demo.trips_hourly AS
+CREATE MATERIALIZED VIEW demo.mv_sg_hour
+TO demo.sg_hour_agg
+AS
 SELECT
-    toStartOfHour(started_at) AS hour,
-    route_id,
-    countState(trip_id) AS trips,
-    sumState(fare) AS fare_sum
-FROM demo.trips_raw
-GROUP BY hour, route_id;
+    toStartOfHour(ts) AS hour,
+    site_id,
+    avgState(temp) AS temp_avg,
+    uniqState(device_id) AS sensors_uniq,
+    countState() AS readings
+FROM demo.sg_telemetry_raw
+GROUP BY hour, site_id;
 
-INSERT INTO demo.trips_raw
-SELECT number, number % 20, now() - INTERVAL (number % 5000) SECOND, 50 + number % 100
-FROM numbers(5000);
+-- Сырые точки (два часа, два сайта)
+INSERT INTO demo.sg_telemetry_raw VALUES
+    (1, 10, '2026-04-01 10:05:00', 21.5),
+    (2, 10, '2026-04-01 10:10:00', 22.0),
+    (1, 10, '2026-04-01 10:40:00', 22.5),
+    (3, 20, '2026-04-01 10:15:00', 18.0),
+    (1, 10, '2026-04-01 11:05:00', 23.0),
+    (2, 10, '2026-04-01 11:20:00', 23.5);
+
+-- Чтение агрегатов через -Merge
+SELECT
+    hour,
+    site_id,
+    avgMerge(temp_avg) AS temp,
+    uniqMerge(sensors_uniq) AS devices,
+    countMerge(readings) AS n
+FROM demo.sg_hour_agg
+GROUP BY hour, site_id
+ORDER BY site_id, hour;
+
+-- Повторный INSERT в тот же час — states смержатся
+INSERT INTO demo.sg_telemetry_raw VALUES
+    (4, 10, '2026-04-01 10:50:00', 21.0);
 
 SELECT
     hour,
-    route_id,
-    countMerge(trips) AS trips,
-    sumMerge(fare_sum) AS fare_sum
-FROM demo.trips_hourly
-GROUP BY hour, route_id
-ORDER BY fare_sum DESC
-LIMIT 15;
+    site_id,
+    avgMerge(temp_avg) AS temp,
+    uniqMerge(sensors_uniq) AS devices,
+    countMerge(readings) AS n
+FROM demo.sg_hour_agg
+GROUP BY hour, site_id
+ORDER BY site_id, hour;

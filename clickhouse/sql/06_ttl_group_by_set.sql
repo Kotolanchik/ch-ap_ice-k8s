@@ -1,33 +1,47 @@
--- 06 TTL GROUP BY ... SET (агрегация старых строк вместо удаления)
-CREATE DATABASE IF NOT EXISTS demo;
-DROP TABLE IF EXISTS demo.telemetry_ttl_rollup;
+-- =============================================================================
+-- 06_ttl_group_by_set.sql — TTL GROUP BY ... SET (rollup перед удалением)
+-- Домен: SensorGrid
+-- Документация: docs/clickhouse/ttl-complete.md
+-- Примечание: поведение зависит от версии CH; на стенде проверьте поддержку.
+-- =============================================================================
 
-CREATE TABLE demo.telemetry_ttl_rollup
+CREATE DATABASE IF NOT EXISTS demo;
+
+DROP TABLE IF EXISTS demo.sg_ttl_rollup;
+
+CREATE TABLE demo.sg_ttl_rollup
 (
     device_id UInt64,
     ts DateTime,
-    temperature Float32,
-    samples UInt32
+    temp Float64,
+    humidity Float64
 )
 ENGINE = MergeTree
+PARTITION BY toYYYYMM(ts)
 ORDER BY (device_id, ts)
-TTL ts + INTERVAL 3 DAY GROUP BY device_id
-    SET
-        ts = min(ts),
-        temperature = avg(temperature),
-        samples = sum(samples);
+TTL
+    ts + INTERVAL 7 DAY GROUP BY device_id, toStartOfDay(ts) AS day
+        SET temp = avg(temp), humidity = avg(humidity), ts = min(ts),
+    ts + INTERVAL 180 DAY DELETE;
 
-INSERT INTO demo.telemetry_ttl_rollup
-SELECT
-    number % 10 AS device_id,
-    now() - INTERVAL (5 + number % 3) DAY AS ts,
-    15 + number % 20 AS temperature,
-    1 AS samples
-FROM numbers(100);
+-- Точки «старше 7 дней» в одном дне у одного device → кандидаты на rollup
+INSERT INTO demo.sg_ttl_rollup VALUES
+    (10, now() - INTERVAL 10 DAY + INTERVAL 1 HOUR, 20.0, 40.0),
+    (10, now() - INTERVAL 10 DAY + INTERVAL 2 HOUR, 22.0, 42.0),
+    (10, now() - INTERVAL 10 DAY + INTERVAL 3 HOUR, 24.0, 44.0),
+    (10, now() - INTERVAL 1 DAY, 23.0, 41.0),
+    (11, now() - INTERVAL 1 DAY, 18.0, 50.0);
 
-SELECT device_id, count() AS rows_before FROM demo.telemetry_ttl_rollup GROUP BY device_id ORDER BY device_id;
+SELECT 'before' AS stage, device_id, ts, temp, humidity
+FROM demo.sg_ttl_rollup
+ORDER BY device_id, ts;
 
-ALTER TABLE demo.telemetry_ttl_rollup MATERIALIZE TTL;
-OPTIMIZE TABLE demo.telemetry_ttl_rollup FINAL;
+ALTER TABLE demo.sg_ttl_rollup MATERIALIZE TTL;
+OPTIMIZE TABLE demo.sg_ttl_rollup FINAL;
 
-SELECT * FROM demo.telemetry_ttl_rollup ORDER BY device_id;
+SELECT 'after_groupby_ttl' AS stage, device_id, ts, temp, humidity
+FROM demo.sg_ttl_rollup
+ORDER BY device_id, ts;
+
+-- Ожидание: три старые точки device 10 могли схлопнуться в дневной avg;
+-- свежие строки остаются как есть.
