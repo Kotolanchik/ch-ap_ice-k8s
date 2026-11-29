@@ -54,7 +54,7 @@ python -m pip install -r requirements.txt
 Офлайн-курс **PolyLake Expert Textbook** (русский, стиль [`docs/STYLE_RU.md`](docs/STYLE_RU.md)):
 
 - Обложка: [`course/index.html`](course/index.html)
-- Как открыть: [`course/README.md`](course/README.md) — `python -m http.server 8765 --directory course`
+- Как открыть: [`course/README.md`](course/README.md) — из **корня репо** `python -m http.server 8765`, затем http://127.0.0.1:8765/course/ (не `--directory course`)
 - K8s / лабы / собес: главы [`10`](course/chapters/10-kubernetes-polylake.html) · [`11`](course/chapters/11-labs-map.html) · [`12`](course/chapters/12-interview-matrix.html)
 
 ---
