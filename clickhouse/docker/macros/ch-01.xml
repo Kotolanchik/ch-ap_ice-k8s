@@ -3,6 +3,9 @@
 <clickhouse>
     <macros>
         <cluster>polylake</cluster>
+        <!-- shard=01: для RMT на HA-кластере polylake (оба узла — реплики шарда 01).
+             Multi-shard demo polylake_ms использует обычный MergeTree + Distributed
+             (см. clickhouse/sql/29_multishard_and_quorum.sql), без {shard} в ZK path. -->
         <shard>01</shard>
         <replica>clickhouse-01</replica>
     </macros>

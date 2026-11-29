@@ -91,9 +91,41 @@ Chart **не** деплоит MinIO/ClickHouse/Redpanda — только **names
 
 ---
 
-## Порты с хоста
+## Full picture без port war (Compose + kind рядом)
 
-Соответствие задано в `cluster.yaml` (`extraPortMappings`) и в **Service** (сервис — стабильный DNS) `type: NodePort` manifest'ов:
+На учебном ноутбуке часто уже крутится **Docker Compose** HA (`:9000` MinIO, `:8123` CH, `:9092` Kafka).  
+**kind** с `cluster.yaml` пробрасывает те же hostPort → Docker Desktop падает с «port already allocated».
+
+| Режим | Конфиг | Когда |
+|-------|--------|-------|
+| **Сосуществование** | [`cluster-coexist.yaml`](cluster-coexist.yaml) | Compose уже на :9000/:8123/:9092. kind **без** hostPort. API: `kubectl --context kind-polylake`. Данные озера/CH — в Compose; kind — для манифестов/RBAC/NetPol/Helm. |
+| **Full port-map** | [`cluster.yaml`](cluster.yaml) | Compose **остановлен** (`docker compose down`). Тогда NodePort → localhost как в таблице ниже. |
+| **Только Compose** | — | Повседневный SQL/Iceberg/Spark/Trino без K8s. |
+| **Только kind** | `cluster.yaml` + полный `kubectl apply -f k8s/manifests/` | Практика Deploy/StatefulSet/PVC без Compose. |
+
+Рекомендуемый учебный день: **Compose HA + kind coexist** → не воюете за порты, оба контекста живы.
+
+```powershell
+# 1) Compose (уже up) — данные
+docker compose -f compose/docker-compose.yml --profile ha ps
+
+# 2) kind без hostPort
+kind create cluster --config k8s/kind/cluster-coexist.yaml
+kubectl --context kind-polylake apply -f k8s/manifests/namespace.yaml
+kubectl --context kind-polylake apply -f k8s/manifests/rbac.yaml,k8s/manifests/configmap-clickhouse.yaml,k8s/manifests/networkpolicy.yaml
+
+# 3) НЕ делайте рядом: kubectl apply minio.yaml/clickhouse.yaml с NodePort 30090→9000
+#    — конфликт с Compose. Полный Deploy в kind: сначала compose down, потом cluster.yaml.
+```
+
+Теория: [`docs/kubernetes/kind-local.md`](../../docs/kubernetes/kind-local.md).
+
+---
+
+## Порты с хоста (только `cluster.yaml`)
+
+Соответствие задано в `cluster.yaml` (`extraPortMappings`) и в **Service** (сервис — стабильный DNS) `type: NodePort` manifest'ов.  
+**Не** используйте эту таблицу с `cluster-coexist.yaml` — там hostPort нет, localhost:9000 остаётся у Compose.
 
 | Сервис | Host | NodePort в кластере |
 |--------|------|---------------------|
@@ -103,7 +135,7 @@ Chart **не** деплоит MinIO/ClickHouse/Redpanda — только **names
 | ClickHouse native | **9009** (не 9000 — конфликт с MinIO) | 30900 |
 | Redpanda Kafka | 9092 | 30902 |
 
-Проверка после apply:
+Проверка после apply (режим full port-map):
 
 ```bash
 kubectl -n polylake get svc

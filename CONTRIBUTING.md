@@ -12,6 +12,7 @@
 ### Документация
 
 - Русский язык для всей доки (README, `docs/**`, `*.md` в компонентах). При **первом** упоминании английского жаргона: `englishTerm (русский перевод — краткое объяснение)` — см. [`docs/STYLE_RU.md`](docs/STYLE_RU.md) (действует на всю документацию репозитория; локальная копия для Cursor — `.cursor/rules/russian-docs-terminology.mdc`).
+- Голос преподавателя (курс + доки): [`docs/TEACHER_VOICE.md`](docs/TEACHER_VOICE.md) — аналогия → модель → лаба → собес; tracked-копия для git (`.cursor/rules/teacher-voice.mdc` может быть gitignored). HTML-учебник: [`course/`](course/README.md).
 - Структура страницы: концепт → когда использовать → доменный сценарий → SQL/YAML → вопросы на интервью → ссылка на артефакт.
 - Обновите `docs/PROJECT_MAP.md` и `docs/INTERVIEW_CHECKLIST.md`.
 

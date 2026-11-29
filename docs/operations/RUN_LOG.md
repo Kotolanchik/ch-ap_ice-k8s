@@ -7,6 +7,29 @@
 
 ---
 
+## 2026-11-29 (Phase 0 close) — multi-shard, quorum, ON CLUSTER, MoR→CH, kind docs
+
+### Матрица Phase 0
+
+| Gap | Было | Сейчас | Evidence |
+|-----|------|--------|----------|
+| multi-shard + quorum | ❌ 1 shard / 2 replicas only | ✅ | `remote_servers.xml`: `polylake` + `polylake_ms`; `29_multishard_and_quorum.sql` — dist city aggregates; ch-01 local city=2, ch-02 city=1; `insert_quorum=2` → `tp_quorum_rmt` count=2, replicas 2/2 |
+| ON CLUSTER в `24_*.sql` | закомментирован | ✅ | `24` прогнан: `tp_trips_rmt`/`dist` count=2, `system.replicas` active=2 |
+| MoR + CH `iceberg()` | UNSUPPORTED deletes | ✅ workaround | `13_mor_rewrite_for_ch.sql` (delete-file-threshold + CTAS); CH `trips`/`trips_ch_readable` count=**7** с `iceberg_engine_ignore_schema_evolution=1` |
+| kind full picture без port war | частично | ✅ | `k8s/kind/README.md` + `docs/kubernetes/kind-local.md`: coexist vs full; Compose+kind рядом |
+| Teacher voice | нет | ✅ | `docs/TEACHER_VOICE.md`, `.cursor/rules/teacher-voice.mdc`, CONTRIBUTING |
+
+```powershell
+Get-Content clickhouse\sql\24_distributed_and_replicated.sql -Raw | docker exec -i polylake-ch-01 clickhouse-client --multiquery
+Get-Content clickhouse\sql\29_multishard_and_quorum.sql -Raw | docker exec -i polylake-ch-01 clickhouse-client --multiquery
+docker exec polylake-spark bash /opt/polylake/spark/bin/run-spark-sql.sh /opt/polylake/sql/iceberg/13_mor_rewrite_for_ch.sql
+docker exec polylake-ch-01 clickhouse-client --multiquery -q "SET iceberg_engine_ignore_schema_evolution=1; SELECT count() FROM iceberg('http://minio:9000/warehouse/transitpulse/trips_ch_readable/','minioadmin','minioadmin');"
+```
+
+**Ограничение лаборатории (задокументировано):** multi-shard RMT с разными `{shard}` macros на тех же 2 нодах сломал бы HA — поэтому `polylake_ms` = MergeTree local + Distributed; HA RMT остаётся на `polylake` (оба `{shard}=01`). Network partition не моделировали.
+
+---
+
 ## 2026-11-29 (gaps closed) — Iceberg e2e + Spark ETL + CH iceberg() + kind + HA failover
 
 ### Матрица бывших gaps → сейчас
@@ -15,7 +38,7 @@
 |-----|------|--------|----------|
 | Iceberg SQL `01`–`12` e2e | ❌ / ⏭ | ✅ | `docker exec polylake-spark bash /opt/polylake/spark/bin/run-spark-sql.sh /opt/polylake/sql/iceberg/<file>.sql` (+ `00_seed`); все exit 0 после правок диалекта |
 | Real Spark ETL jobs | ⚪ stub | ✅ | `run-job.sh ingest/compact/expire`; Trino `SELECT count(*) FROM iceberg.transitpulse.trips` → **7** после ingest |
-| ClickHouse `iceberg()` | ❌ BAD_ARGUMENTS | ✅ | HTTP path-style + `minio_iceberg.xml`; `28_iceberg_read.sql` → orders=1, clicks=2. trips с MoR deletes → UNSUPPORTED (документировано) |
+| ClickHouse `iceberg()` | ❌ BAD_ARGUMENTS | ✅ | HTTP path-style + `minio_iceberg.xml`; `28_iceberg_read.sql` → orders=1, clicks=2. MoR trips → workaround `13_*` (см. Phase 0) |
 | kind | ⏭ нет бинаря | ✅ | `winget install Kubernetes.kind`; `kind create --config k8s/kind/cluster-coexist.yaml` (hostPort из `cluster.yaml` конфликтует с Compose); apply namespace/rbac/configmap/networkpolicy |
 | HA failover | не доказано | ✅ | stop `polylake-ch-02` → ch-01 `ha_failover_rmt` count=2; start → ch-01/ch-02=2 |
 
@@ -101,7 +124,7 @@ docker start polylake-ch-02
 | Spot SQL на ch-02: `01`–`03`, `04` TTL, `13` system | ✅ | все exit 0 (локальные таблицы на ноде-2, не репликация этих demo) |
 | Failover stop ch-02 | ✅ | см. секцию gaps closed выше |
 
-**Не доказано:** multi-shard (у нас 1 shard / 2 replicas), quorum insert settings, сетевой partition, ON CLUSTER DDL из самого файла `24` (блок закомментирован).
+**Ранее не доказано → закрыто в Phase 0:** multi-shard (`polylake_ms`), quorum insert, ON CLUSTER из `24`. **Всё ещё не моделировали:** network partition.
 
 ### Полная матрица `clickhouse/sql/*.sql` → `polylake-ch-01`
 

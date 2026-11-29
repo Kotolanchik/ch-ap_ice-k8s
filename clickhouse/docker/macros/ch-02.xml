@@ -3,6 +3,8 @@
 <clickhouse>
     <macros>
         <cluster>polylake</cluster>
+        <!-- Тот же shard=01, что у ch-01: HA-реплика, не второй шард.
+             Разные {replica} → две реплики одного RMT. -->
         <shard>01</shard>
         <replica>clickhouse-02</replica>
     </macros>

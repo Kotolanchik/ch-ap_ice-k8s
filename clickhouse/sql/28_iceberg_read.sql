@@ -35,7 +35,15 @@ FROM iceberg(
     'minioadmin'
 );
 
--- Named collection на trips (см. minio_iceberg.xml) — может упасть на MoR deletes
--- после MERGE/DELETE из 07. Для demo используйте orders выше.
+-- Named collection / trips: CH 24.8 падает на MoR positional/equality deletes
+-- после MERGE/DELETE из 07. Workaround (engine limit):
+--   1) Spark: lakehouse/sql/iceberg/13_mor_rewrite_for_ch.sql
+--   2) затем раскомментируйте SELECT ниже (или читайте orders/clicks без rewrite).
+-- Docs: docs/clickhouse/iceberg-read.md
 -- SET iceberg_engine_ignore_schema_evolution = 1;
--- SELECT count() FROM iceberg(minio_iceberg_trips);
+-- SELECT count() AS trips_after_rewrite
+-- FROM iceberg(
+--     'http://minio:9000/warehouse/transitpulse/trips/',
+--     'minioadmin',
+--     'minioadmin'
+-- );

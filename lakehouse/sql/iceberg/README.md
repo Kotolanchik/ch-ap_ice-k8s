@@ -23,8 +23,9 @@
 | `10_clustering_zorder.sql` | WRITE ORDERED BY, sort rewrite | clustering-zorder |
 | `11_metadata_tables.sql` | `.files`, `.history`, `.manifests` | metadata-tables |
 | `12_acid_concurrency_notes.sql` | append, overwrite partition | acid-transactions |
+| `13_mor_rewrite_for_ch.sql` | rewrite после MoR → читаемый CH `iceberg()` | [iceberg-read.md](../../../docs/clickhouse/iceberg-read.md) |
 
-Порядок: `01`–`03` → `00_seed` → `04`–`12`.
+Порядок: `01`–`03` → `00_seed` → `04`–`12`; `13` — после `07`, если нужен CH read trips.
 
 ---
 

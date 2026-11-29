@@ -100,12 +100,36 @@ SELECT count() FROM iceberg(minio_iceberg_trips);
 ## Ограничения reader-а на CH 24.8 (честно)
 
 1. **MoR deletes** (`positional` / `equality` delete files) — `UNSUPPORTED_METHOD`.  
-   Таблицы после `MERGE`/`DELETE` в режиме **merge-on-read** (слияние при чтении) ClickHouse 24.8 не читает.  
-   Для CH-demo используйте append-only таблицы (`marketpulse.orders`, `clicks`) или сделайте rewrite/compaction без delete-файлов в Spark.
+   Таблицы после `MERGE`/`DELETE` в режиме **MoR (Merge-on-Read — слияние при чтении)** ClickHouse 24.8 не читает.  
+   Для CH-demo используйте append-only таблицы (`marketpulse.orders`, `clicks`) **или** путь rewrite ниже.
 2. **Schema evolution** — при ADD COLUMN может потребоваться  
    `SET iceberg_engine_ignore_schema_evolution = 1` (с оговоркой на корректность).
 3. Производительность ниже локального MergeTree (сеть + Parquet + cold).
 4. Запись в Iceberg из CH — не опирайтесь в system design PolyLake.
+
+### Workaround: MoR → rewrite / CTAS → CH `iceberg()`
+
+Это **ограничение движка CH 24.8**, не баг стенда.
+
+| Путь | Суть | Файл |
+|------|------|------|
+| **A. Rewrite** | `CALL system.rewrite_data_files` с **`delete-file-threshold => '1'`** (дефолт Iceberg = MAX_INT → deletes *не* триггерят rewrite!) | [`13_mor_rewrite_for_ch.sql`](../../lakehouse/sql/iceberg/13_mor_rewrite_for_ch.sql) |
+| **B. CTAS** | `CREATE TABLE … AS SELECT *` в CoW-таблицу `trips_ch_readable` без delete side-cars | тот же `13_*` (блок B) |
+| **C. Не CH** | Читать MoR через Spark/Trino; CH — только append-only (`orders`/`clicks`) | — |
+
+```powershell
+docker exec polylake-spark bash /opt/polylake/spark/bin/run-spark-sql.sh `
+  /opt/polylake/sql/iceberg/13_mor_rewrite_for_ch.sql
+
+docker exec polylake-ch-01 clickhouse-client --multiquery -q @"
+SET iceberg_engine_ignore_schema_evolution = 1;
+SELECT count() FROM iceberg('http://minio:9000/warehouse/transitpulse/trips/', 'minioadmin', 'minioadmin');
+SELECT count() FROM iceberg('http://minio:9000/warehouse/transitpulse/trips_ch_readable/', 'minioadmin', 'minioadmin');
+"@
+```
+
+После schema evolution (`04`) почти всегда нужен `iceberg_engine_ignore_schema_evolution = 1` (с оговоркой на корректность).  
+На собесе: «CH reader ≠ полный Iceberg engine; MoR deletes → rewrite/CTAS или другой движок».
 
 ---
 

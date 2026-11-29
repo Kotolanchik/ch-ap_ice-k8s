@@ -63,8 +63,23 @@
 | Iceberg теория | [`docs/iceberg/`](docs/iceberg/README.md) (после [iceberg-internals](docs/architecture/iceberg-internals.md)) | REST+Trino ✅; SQL `01`–`12` через Spark SQL e2e |
 | Spark / Trino | [`docs/operations/spark-vs-trino.md`](docs/operations/spark-vs-trino.md) | `run-job.sh` → реальный Iceberg ETL; Trino SELECT |
 | Kubernetes | [`docs/kubernetes/`](docs/kubernetes/README.md) (после [kubernetes-internals](docs/architecture/kubernetes-internals.md)) | kind + `kubectl apply` (cluster-coexist рядом с Compose) |
-| Собеседование | [`docs/INTERVIEW_CHECKLIST.md`](docs/INTERVIEW_CHECKLIST.md) | устные ответы + лабы из study-plan |
+| Собеседование | [`docs/INTERVIEW_CHECKLIST.md`](docs/INTERVIEW_CHECKLIST.md) · HTML [`course/chapters/12-interview-matrix.html`](course/chapters/12-interview-matrix.html) | устные ответы + лабы из study-plan |
 | Эксплуатация | [`docs/operations/`](docs/operations/README.md) | day-to-day команды |
+| HTML-учебник | [`course/index.html`](course/index.html) · [`course/README.md`](course/README.md) | главы 01–12 в браузере |
+
+---
+
+## HTML-учебник (PolyLake Expert Textbook)
+
+Параллельная «книжная» подача тех же тем: аналогия → модель → лаба → собеседование. Стиль терминов — [`docs/STYLE_RU.md`](docs/STYLE_RU.md).
+
+| Что | Путь |
+|-----|------|
+| Обложка / оглавление | [`course/index.html`](course/index.html) |
+| Как открыть локально | [`course/README.md`](course/README.md) (`python -m http.server 8765 --directory course`) |
+| Kubernetes → PolyLake | [`course/chapters/10-kubernetes-polylake.html`](course/chapters/10-kubernetes-polylake.html) |
+| Карта всех лаб | [`course/chapters/11-labs-map.html`](course/chapters/11-labs-map.html) |
+| Interview matrix (48 Q) | [`course/chapters/12-interview-matrix.html`](course/chapters/12-interview-matrix.html) |
 
 ---
 
@@ -245,13 +260,14 @@ Study-plan (порядок обучения): [`docs/study-plan/README.md`](docs
 
 ## Честный список stubs / пробелов
 
-1. **REST Catalog / Trino / Spark Iceberg** — ✅ Compose; SQL `01`–`12` e2e; jobs пишут в warehouse; не production-hardening (JdbcCatalog in-memory у sample REST).
-2. **ClickHouse `iceberg()`** — ✅ path-style MinIO; ❌ CH 24.8 не читает MoR positional/equality deletes (trips после MERGE) — берите orders/clicks или rewrite.
-3. **kind** — ✅ установлен + cluster-coexist + safe manifests; полный Deploy стека в kind рядом с Compose на тех же портах — не делали.
-4. **CH multi-node** — ✅ RMT+Distributed+Keeper + failover smoke (stop ch-02); ❌ нет multi-shard / quorum insert / network partition.
-5. **ON CLUSTER блок в `24_*.sql`** — всё ещё закомментирован; RMT доказан отдельными `ha_*` таблицами.
+1. **REST Catalog / Trino / Spark Iceberg** — ✅ Compose; SQL `01`–`13` e2e; jobs пишут в warehouse; не production-hardening (JdbcCatalog in-memory у sample REST).
+2. **ClickHouse `iceberg()`** — ✅ path-style MinIO; MoR deletes — **лимит CH 24.8**, workaround: `13_mor_rewrite_for_ch.sql` (rewrite + CTAS) → count trips=7.
+3. **kind** — ✅ coexist рядом с Compose (без port war); full Deploy стека в kind — только после `compose down` + `cluster.yaml`.
+4. **CH multi-node** — ✅ RMT+Distributed+Keeper + failover; ✅ multi-shard (`polylake_ms`) + quorum insert (`29_*.sql`); ❌ network partition не моделировали.
+5. **ON CLUSTER в `24_*.sql`** — ✅ раскомментирован и прогнан (tp_trips_rmt/dist, replicas=2/2).
 6. **Образы MinIO** — `pgsty/silo` (официальные `minio/*` сняты с Docker Hub).
 7. **Облако (Yandex Cloud и т.п.)** — отложено; политика local-first.
+8. **HTML-курс** — [`course/index.html`](course/index.html) (учебник PolyLake).
 
 Факт-лог: [`docs/operations/RUN_LOG.md`](docs/operations/RUN_LOG.md).
 

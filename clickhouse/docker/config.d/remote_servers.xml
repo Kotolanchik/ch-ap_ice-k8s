@@ -1,9 +1,16 @@
 <?xml version="1.0"?>
-<!-- Cluster topology — matches compose clickhouse-01 (+ optional clickhouse-02 profile ha) -->
+<!--
+  Cluster topologies for Compose:
+  - polylake     : 1 shard × 2 replicas (HA / quorum) — default lab
+  - polylake_ms  : 2 shards × 1 replica  (multi-shard Distributed demo)
+  Macros {shard}/{replica}: clickhouse/docker/macros/ch-0N.xml
+-->
 <clickhouse>
     <remote_servers>
+        <!-- HA: оба узла — реплики одного шарда -->
         <polylake>
             <shard>
+                <internal_replication>true</internal_replication>
                 <replica>
                     <host>clickhouse-01</host>
                     <port>9000</port>
@@ -14,5 +21,21 @@
                 </replica>
             </shard>
         </polylake>
+
+        <!-- Multi-shard: каждый узел — свой шард (1 replica). Для шардирования ключа. -->
+        <polylake_ms>
+            <shard>
+                <replica>
+                    <host>clickhouse-01</host>
+                    <port>9000</port>
+                </replica>
+            </shard>
+            <shard>
+                <replica>
+                    <host>clickhouse-02</host>
+                    <port>9000</port>
+                </replica>
+            </shard>
+        </polylake_ms>
     </remote_servers>
 </clickhouse>

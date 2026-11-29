@@ -37,8 +37,8 @@ XML-конфигурация **ClickHouse Server**, которую Docker Compos
 | Файл | Назначение | Зачем в PolyLake |
 |------|------------|------------------|
 | `keeper.xml` | Секция `<zookeeper>`: хост `clickhouse-keeper-01:9181` | Чтобы ReplicatedMergeTree и DDL ON CLUSTER могли говорить с Keeper |
-| `remote_servers.xml` | Кластер `polylake`: реплики `clickhouse-01` и `clickhouse-02` на native **9000** (внутри Docker-сети) | Демо Distributed; вторая нода — `--profile ha` |
-| `../macros/ch-01.xml` / `ch-02.xml` | Per-node macros (`cluster`/`shard`/`replica`) | Монтируются как `config.d/macros.xml` (не общий каталог — overlay :ro на Desktop ломается) |
+| `remote_servers.xml` | Кластеры **`polylake`** (1 shard × 2 replicas, HA) и **`polylake_ms`** (2 shards × 1 replica, multi-shard) | HA / quorum / Distributed; multi-shard — `sql/29_*.sql`; вторая нода — `--profile ha` |
+| `../macros/ch-01.xml` / `ch-02.xml` | Per-node macros (`cluster`/`shard`/`replica`); оба узла **`shard=01`** (HA-реплики) | Монтируются как `config.d/macros.xml`. RMT multi-shard с разными `{shard}` на 2 нодах сломал бы HA — см. ниже |
 | `storage.xml` | Диски `default` + `cold`, policy **`hot_cold`** | Учебный tiered storage под TTL TO VOLUME (SensorGrid); см. `sql/07_ttl_to_disk_volume.sql` |
 
 HA smoke: разные `{replica}` на CH-01/CH-02 + Keeper `listen_host=0.0.0.0` — см. [`docs/operations/RUN_LOG.md`](../../docs/operations/RUN_LOG.md).
@@ -69,8 +69,19 @@ curl.exe http://127.0.0.1:8123/ping
 # 4. Проверка, что drop-in на месте
 docker exec polylake-ch-01 ls /etc/clickhouse-server/config.d
 docker exec polylake-ch-01 clickhouse-client -q "SELECT * FROM system.macros"
-docker exec polylake-ch-01 clickhouse-client -q "SELECT cluster, shard_num, host_name FROM system.clusters WHERE cluster='polylake'"
+docker exec polylake-ch-01 clickhouse-client -q "SELECT cluster, shard_num, replica_num, host_name FROM system.clusters WHERE cluster IN ('polylake','polylake_ms') ORDER BY 1,2,3"
 ```
+
+### Два кластера на двух нодах (зачем так)
+
+| Кластер | Топология | Для чего |
+|---------|-----------|----------|
+| `polylake` | 1 shard × 2 replicas | **ReplicatedMergeTree** (RMT — движок с репликацией через Keeper), **quorum insert**, failover |
+| `polylake_ms` | 2 shards × 1 replica | **Distributed** шардирование по ключу (`city_id`); local = MergeTree |
+
+Macros: оба узла имеют `{shard}=01` и разные `{replica}` — это правильно для HA. Multi-shard demo **не** использует RMT с разными `{shard}` на тех же 2 нодах (иначе ZK path RMT разъехался бы с HA). Прод multi-shard RMT → ≥2 replicas × N shards (отдельные macros на каждый узел).
+
+SQL: [`../sql/24_distributed_and_replicated.sql`](../sql/24_distributed_and_replicated.sql) (ON CLUSTER HA), [`../sql/29_multishard_and_quorum.sql`](../sql/29_multishard_and_quorum.sql).
 
 Native порт **на хосте**: **9002** (не 9000 — занят MinIO). Внутри контейнера native по-прежнему 9000.
 
@@ -85,7 +96,7 @@ curl.exe http://127.0.0.1:8124/ping
 
 ## Связь с SQL и docs
 
-- Кластер / репликация: [`../sql/24_distributed_and_replicated.sql`](../sql/24_distributed_and_replicated.sql), [`docs/clickhouse/keeper-and-replication.md`](../../docs/clickhouse/keeper-and-replication.md)
+- Кластер / репликация: [`../sql/24_distributed_and_replicated.sql`](../sql/24_distributed_and_replicated.sql), [`../sql/29_multishard_and_quorum.sql`](../sql/29_multishard_and_quorum.sql), [`docs/clickhouse/keeper-and-replication.md`](../../docs/clickhouse/keeper-and-replication.md)
 - TTL на volume: [`../sql/07_ttl_to_disk_volume.sql`](../sql/07_ttl_to_disk_volume.sql), [`docs/clickhouse/ttl-complete.md`](../../docs/clickhouse/ttl-complete.md)
 - Роли (нужен `access_management`): [`../sql/25_roles_quotas.sql`](../sql/25_roles_quotas.sql)
 - Обзор папки: [`../README.md`](../README.md)

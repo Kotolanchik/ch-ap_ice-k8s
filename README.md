@@ -46,7 +46,15 @@ python -m pip install -r requirements.txt
 | [`docs/INTERVIEW_CHECKLIST.md`](docs/INTERVIEW_CHECKLIST.md) | Чеклист тем собеседования |
 | [`docs/operations/`](docs/operations/README.md) | Эксплуатация стенда |
 
-Структура: `compose/` · `clickhouse/` · `lakehouse/` · `k8s/` · `data/` · `docs/` · `scripts/`.
+Структура: `compose/` · `clickhouse/` · `lakehouse/` · `k8s/` · `data/` · `docs/` · `scripts/` · `course/`.
+
+### HTML-учебник
+
+Офлайн-курс **PolyLake Expert Textbook** (русский, стиль [`docs/STYLE_RU.md`](docs/STYLE_RU.md)):
+
+- Обложка: [`course/index.html`](course/index.html)
+- Как открыть: [`course/README.md`](course/README.md) — `python -m http.server 8765 --directory course`
+- K8s / лабы / собес: главы [`10`](course/chapters/10-kubernetes-polylake.html) · [`11`](course/chapters/11-labs-map.html) · [`12`](course/chapters/12-interview-matrix.html)
 
 ---
 

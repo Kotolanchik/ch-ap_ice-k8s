@@ -6,7 +6,17 @@
 
 В PolyLake kind заменяет «прод Yandex Managed K8s» на этапе v1: те же **Deployment** (контроллер для stateless-реплик)/**PVC** (PersistentVolumeClaim — запрос постоянного тома)/**CronJob** (задание по расписанию), другой **StorageClass** (класс хранения — политика provisioner).
 
-Артефакты: `k8s/kind/cluster.yaml`, `k8s/kind/README.md`.
+Артефакты: `k8s/kind/cluster.yaml` (hostPort), `k8s/kind/cluster-coexist.yaml` (без hostPort), `k8s/kind/README.md`.
+
+### Port war: Compose vs kind
+
+| Симптом | Причина | Лечение |
+|---------|---------|---------|
+| `kind create` / Docker: port is already allocated | `cluster.yaml` hostPort 9000/8123/9092 заняты Compose | `cluster-coexist.yaml` **или** `docker compose down` |
+| `curl localhost:8123` ходит в Compose, а не в pod | coexist: hostPort нет — и это нормально | данные в Compose; K8s учите через `kubectl` |
+| Хотите полный стек в kind | NodePort + hostPort нужны | остановите Compose, `cluster.yaml`, apply manifests |
+
+Полная схема «full picture без войны портов»: [`k8s/kind/README.md`](../../k8s/kind/README.md).
 
 ---
 
