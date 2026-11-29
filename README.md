@@ -76,6 +76,7 @@ ch-ap_ice-k8s/
 ├── docs/
 │   ├── PROJECT_MAP.md
 │   ├── INTERVIEW_CHECKLIST.md
+│   ├── study-plan/             # Учебный план к собеседованию (фазы 00–09)
 │   ├── operations/             # Практическая эксплуатация стенда
 │   ├── clickhouse/             # Темы ClickHouse
 │   ├── iceberg/                # Темы Iceberg

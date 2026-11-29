@@ -130,7 +130,7 @@ Snapshots занимают место метаданными + удержива�
 ## Interview Q&A
 
 **Q: Time travel читает старые файлы или хранит копии строк?**  
-A: Читает те же immutable data files, на которые ссылался старый snapshot (пока их не удалили maintenance).
+A: Читает те же immutable data files, на которые ссылался старый snapshot (пока их не удалили **maintenance** — expire/orphan cleanup).
 
 **Q: Можно ли time travel после expire_snapshots?**  
 A: Только к оставшимся snapshot'ам. Истёкшие — недоступны (файлы могут быть уже orphaned/removed).

@@ -101,7 +101,7 @@ lakehouse/
 | Интерактивный SQL, BI, «пощупать» metadata tables | **Trino** |
 | Низкая задержка дашбордов / Kafka MV | **ClickHouse** (hot), не lake |
 
-**Maintenance** (обслуживание — compaction, expire, orphan cleanup; SensorGrid tiny files, expire TransitPulse для аудита) — SQL `09` + stubs в `spark/jobs/`; в K8s задуманы CronJob’ы ([`docs/kubernetes/jobs-cronjobs.md`](../docs/kubernetes/jobs-cronjobs.md)).
+**Maintenance** (обслуживание — регулярные работы по компактации и очистке; SensorGrid tiny files, expire TransitPulse для аудита) — SQL `09` + stubs в `spark/jobs/`; в K8s задуманы **CronJob** (задание по расписанию) ([`docs/kubernetes/jobs-cronjobs.md`](../docs/kubernetes/jobs-cronjobs.md)).
 
 ---
 

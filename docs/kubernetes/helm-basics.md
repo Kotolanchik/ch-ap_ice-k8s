@@ -102,7 +102,7 @@ helm rollback polylake 1 -n polylake
 **Q: helm install vs kubectl apply?**  
 A: Helm трекает релиз, values, rollback; kubectl — разовые манифесты.
 
-**Q: Что такое release?**  
+**Q: Что такое release (установленный экземпляр chart в кластере)?**  
 A: Экземпляр чарта с именем в кластере (+ secret/configmap истории релизов).
 
 **Q: Go templates в Helm — опасно?**  

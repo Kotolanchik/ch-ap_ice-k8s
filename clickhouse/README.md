@@ -227,6 +227,6 @@ docker compose -f compose/docker-compose.yml up -d --force-recreate clickhouse-0
 - Iceberg-чтение из CH: [`docs/clickhouse/iceberg-read.md`](../docs/clickhouse/iceberg-read.md)
 - Compose: [`compose/README.md`](../compose/README.md)
 - Lakehouse: [`lakehouse/README.md`](../lakehouse/README.md)
-- K8s (scaffold (каркас — заготовки манифестов без полного prod wiring)): [`k8s/README.md`](../k8s/README.md)
+- K8s (**scaffold** (каркас — заготовки манифестов) без полного prod **wiring** (обвязка — связка сервисов, конфигов и зависимостей)): [`k8s/README.md`](../k8s/README.md)
 - Карта репо: [`docs/PROJECT_MAP.md`](../docs/PROJECT_MAP.md)
 - Чеклист: [`docs/INTERVIEW_CHECKLIST.md`](../docs/INTERVIEW_CHECKLIST.md)

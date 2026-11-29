@@ -12,7 +12,7 @@
 
 ---
 
-## ServiceAccounts
+## ServiceAccount (учётная запись для pod в API)
 
 ```yaml
 apiVersion: v1

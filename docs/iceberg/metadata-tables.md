@@ -105,7 +105,7 @@ ORDER BY total_data_file_size_in_bytes DESC;
 
 ---
 
-## Связь с maintenance
+## Связь с maintenance (обслуживание таблицы)
 
 | Наблюдение в metadata table | Действие |
 |------------------------------|----------|

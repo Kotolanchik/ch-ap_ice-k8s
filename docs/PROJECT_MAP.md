@@ -82,6 +82,7 @@
 |------|-----|-------|-----|
 | `PROJECT_MAP.md` | Этот файл | Навигация по репо | Читать |
 | [`INTERVIEW_CHECKLIST.md`](INTERVIEW_CHECKLIST.md) | Чеклист CH / Iceberg / K8s со статусами | Подготовка к интервью | Отмечать ✅🟡❌ |
+| **[`study-plan/`](study-plan/README.md)** | Учебный план фаз `00`–`09` + [`TRACK.md`](study-plan/TRACK.md) | Порядок изучения с лабами и ссылками на реальные пути | Начать с [`study-plan/00-orientation.md`](study-plan/00-orientation.md) |
 | **[`operations/`](operations/README.md)** | Практический гайд: bootstrap (первичная инициализация), CH, MinIO, Redpanda, Spark/Trino stub (заглушка), kind | Как пользоваться стендом day-to-day | [`operations/README.md`](operations/README.md) → [`day-to-day.md`](operations/day-to-day.md), [`spark-vs-trino.md`](operations/spark-vs-trino.md) |
 | `domains/` | Описание трёх доменов | Продуктовый контекст | [`domains/README.md`](domains/README.md) |
 | `architecture/` | E2E-диаграммы, data-flow, local-first | Большая картина | [`architecture/overview.md`](architecture/overview.md) |

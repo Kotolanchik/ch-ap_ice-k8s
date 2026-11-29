@@ -12,6 +12,8 @@
 
 Индексы: [ClickHouse](clickhouse/README.md) · [Iceberg](iceberg/README.md) · [Kubernetes](kubernetes/README.md) · [PROJECT_MAP](PROJECT_MAP.md).
 
+**Учебный план (порядок изучения + лабы):** [`study-plan/README.md`](study-plan/README.md) · линейный трек [`study-plan/TRACK.md`](study-plan/TRACK.md). Этот чеклист — «что знать»; study-plan — «в каком порядке и какие файлы открыть».
+
 **Домены (имена продуктов):** **TransitPulse** (мобильность), **MarketPulse** (маркетплейс), **SensorGrid** (IoT).
 
 ---
@@ -149,6 +151,8 @@
 
 | Раздел | Ссылка |
 |--------|--------|
+| Учебный план | [study-plan/README.md](study-plan/README.md) |
+| Линейный TRACK | [study-plan/TRACK.md](study-plan/TRACK.md) |
 | Карта репо | [PROJECT_MAP.md](PROJECT_MAP.md) |
 | ClickHouse docs | https://clickhouse.com/docs |
 | Iceberg docs | https://iceberg.apache.org/ |
