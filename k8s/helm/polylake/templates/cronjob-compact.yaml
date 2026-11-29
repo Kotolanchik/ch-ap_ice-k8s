@@ -1,0 +1,32 @@
+{{- if .Values.compaction.sensorgrid.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: compact-sensorgrid
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "polylake.labels" . | nindent 4 }}
+    polylake.io/domain: sensorgrid
+spec:
+  schedule: {{ .Values.compaction.sensorgrid.schedule | quote }}
+  concurrencyPolicy: {{ .Values.compaction.sensorgrid.concurrencyPolicy }}
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            tier: lake-writer
+            domain: sensorgrid
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: compact
+              image: {{ .Values.compaction.sensorgrid.image }}
+              imagePullPolicy: IfNotPresent
+              command: ["python", "/jobs/compact_sensorgrid.py"]
+              envFrom:
+                - secretRef:
+                    name: {{ .Values.minio.credentialsSecretName | default "minio-credentials" }}
+                - configMapRef:
+                    name: iceberg-catalog
+{{- end }}

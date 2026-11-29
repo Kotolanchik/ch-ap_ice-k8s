@@ -1,0 +1,21 @@
+{{- if and .Values.domains.sensorgrid .Values.hpa.sensorgrid.enabled }}
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: sensorgrid-generator
+  namespace: {{ .Values.generatorNamespace }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: sensorgrid-generator
+  minReplicas: {{ .Values.hpa.sensorgrid.minReplicas }}
+  maxReplicas: {{ .Values.hpa.sensorgrid.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.hpa.sensorgrid.targetCpuUtilization }}
+{{- end }}

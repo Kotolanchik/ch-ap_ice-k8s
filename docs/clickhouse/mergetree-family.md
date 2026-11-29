@@ -174,16 +174,92 @@ Runnable: [`clickhouse/sql/14_collapsing_mergetree.sql`](../../clickhouse/sql/14
 
 ## VersionedCollapsingMergeTree
 
-**Когда использовать:** как Collapsing, но с явным `Version`: безопаснее при параллельных апдейтах и out-of-order.
+**Когда использовать:** как Collapsing, но с явным `Version` (версия строки): безопаснее при параллельных апдейтах, out-of-order доставке из Kafka и CDC (Change Data Capture, захват изменений).
 
 ```sql
 ENGINE = VersionedCollapsingMergeTree(Sign, Version)
 ORDER BY trip_id
 ```
 
-Пары схлопываются при совпадении ключа сортировки + Version и противоположных Sign. Удобно для CDC из OLTP, где есть версия строки.
+### Алгоритм схлопывания
 
-**TransitPulse:** споры по поездкам с конкурентными обновлениями статуса dispute.
+1. Строки с одинаковым ключом `ORDER BY` группируются на merge.
+2. **Version** определяет «свежесть» события: отмена (`Sign = -1`) с меньшей версией не убивает более новую вставку (`Sign = 1`).
+3. После схлопывания в группе должна остаться «пара» ±1 согласованных версий или итоговое `Sign = 1`.
+
+| Collapsing | VersionedCollapsing |
+|------------|---------------------|
+| только Sign | Sign + Version |
+| out-of-order рискован | версия из OLTP/binlog |
+| проще протокол | чуть сложнее клиент |
+
+**TransitPulse:** спор по поездке (`dispute_opened` → `dispute_won` / `lost`) с параллельными событиями из CRM и Kafka.
+
+Runnable: [`16_versioned_collapsing.sql`](../../clickhouse/sql/16_versioned_collapsing.sql)
+
+---
+
+## GraphiteMergeTree
+
+**GraphiteMergeTree** — специализированный движок для **метрик временных рядов** в духе Graphite (система метрик): на merge **прореживает** (rollup) историю по правилам из конфигурации `graphite_rollup` (чем старше данные — тем грубее агрегация avg/min/max/sum).
+
+```sql
+CREATE TABLE polylake.sg_graphite
+(
+    Path String,
+    Time DateTime,
+    Value Float64,
+    Version UInt32
+)
+ENGINE = GraphiteMergeTree('config_graphite_rollup')
+ORDER BY (Path, Time);
+```
+
+Секция в `config.xml` / `config.d`:
+
+```xml
+<graphite_rollup>
+    <pattern>
+        <regexp>^sensor\.(temp|humidity)</regexp>
+        <function>avg</function>
+        <retention>
+            <age>0</age>
+            <precision>60</precision>
+        </retention>
+        <retention>
+            <age>3600</age>
+            <precision>300</precision>
+        </retention>
+    </pattern>
+</graphite_rollup>
+```
+
+**SensorGrid:** legacy путь экспорта метрик как Path=`sensor.site01.temp`; для новых lake-архитектур чаще **AggregatingMergeTree + MV**, но GraphiteMergeTree спрашивают на собеседовании как пример domain-specific engine.
+
+Ограничения: модель Path/Time/Value; не замена произвольной схемы Telemetry.
+
+Runnable: [`17_graphite_mergetree.sql`](../../clickhouse/sql/17_graphite_mergetree.sql)
+
+---
+
+## Replicated* и ReplicatedMergeTree
+
+**ReplicatedMergeTree** (и наследники `ReplicatedReplacingMergeTree`, `ReplicatedAggregatingMergeTree`, …) хранят копию данных на каждой **реплике** (replica) шарда. Метаданные координации — **ClickHouse Keeper** (или ZooKeeper): лог мутаций, очередь merges, leader выборы.
+
+```sql
+ENGINE = ReplicatedMergeTree('/clickhouse/tables/{shard}/polylake/tp_trips', '{replica}')
+ORDER BY (city_id, started_at, trip_id);
+```
+
+| Понятие | Смысл |
+|---------|--------|
+| ZooKeeper/Keeper path | путь в Keeper для таблицы |
+| `{replica}` | имя реплики из макросов |
+| `{shard}` | номер шарда |
+
+Сам **ReplicatedMergeTree** не шардирует: шардирование — через **Distributed**. См. [keeper-and-replication.md](./keeper-and-replication.md), SQL `24_distributed_and_replicated.sql` (блок `-- CLUSTER ONLY`).
+
+Типичный PolyLake: 2+ реплики на шард для HA (High Availability, высокая доступность), ingest через Distributed или напрямую на все реплики с `insert_deduplicate`.
 
 ---
 
@@ -209,6 +285,7 @@ ORDER BY trip_id
 | Aggregating | merge states | -Merge | нельзя писать «сырые» без State |
 | Collapsing | Sign ±1 | FINAL / sum(Sign) | нужен протокол клиента |
 | VersionedCollapsing | Sign + Version | FINAL | сложнее модель |
+| GraphiteMergeTree | rollup по retention | обычный | только time series Path/Value |
 
 ---
 
@@ -238,5 +315,6 @@ ORDER BY trip_id
 
 ## Связанные артефакты
 
-- SQL: `01`, `02`, `03`, `14`, `15` в `clickhouse/sql/`
+- SQL: `01`, `02`, `03`, `14`, `15`, `16`, `17` в `clickhouse/sql/`
+- [architecture.md](./architecture.md), [indexes.md](./indexes.md)
 - Документы: [ttl-complete.md](./ttl-complete.md), [materialize-views.md](./materialize-views.md), [partitioning-and-keys.md](./partitioning-and-keys.md)

@@ -1,0 +1,37 @@
+# ConfigMap ClickHouse — несекретная конфигурация PolyLake
+# Домены: TransitPulse / MarketPulse / SensorGrid (метки для observability)
+# Docs: docs/kubernetes/configmaps-secrets.md
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: clickhouse-config
+  namespace: polylake
+  labels:
+    app.kubernetes.io/part-of: polylake
+    polylake.io/component: clickhouse
+data:
+  listen.xml: |
+    <clickhouse>
+      <listen_host>0.0.0.0</listen_host>
+    </clickhouse>
+  domains.xml: |
+    <clickhouse>
+      <!-- Учебные метки — реальные БД/таблицы в clickhouse/sql/ -->
+      <polyLake_domains>
+        <transitpulse>ingest trips, collapsing_mergetree</transitpulse>
+        <marketpulse>orders, summing_mergetree</marketpulse>
+        <sensorgrid>telemetry, aggregating_mergetree</sensorgrid>
+      </polyLake_domains>
+    </clickhouse>
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: iceberg-catalog
+  namespace: polylake
+  labels:
+    app.kubernetes.io/part-of: polylake
+data:
+  CATALOG_URI: "http://iceberg-rest:8181/"
+  WAREHOUSE: "s3://polylake-warehouse/"
+  S3_ENDPOINT: "http://minio:9000"

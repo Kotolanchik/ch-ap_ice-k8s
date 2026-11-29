@@ -1,130 +1,117 @@
 # PolyLake
 
-**Локальная аналитическая платформа** на Iceberg + ClickHouse + Kubernetes + MinIO + Redpanda.  
-**Local-first analytical lakehouse** — three domain pipelines, offline demos, interview-ready architecture.
+**Локальная аналитическая платформа (lakehouse):** озеро данных на **Apache Iceberg** (открытый табличный формат с версионируемыми снимками) + слой **ClickHouse** (колоночная СУБД для OLAP — аналитика в реальном времени) + оркестрация **Kubernetes (K8s)** + объектное хранилище **MinIO** (API, совместимый с S3) + потоки **Redpanda** (брокер с протоколом Kafka).
 
-> GitHub: [@Kotolanchik](https://github.com/Kotolanchik) · Repo: `ch-ap_ice-k8s`
+> GitHub: [@Kotolanchik](https://github.com/Kotolanchik) · Репозиторий: `ch-ap_ice-k8s`
 
 ---
 
-## Overview / Обзор
+## Обзор
 
-PolyLake объединяет **озеро данных (Iceberg на MinIO)** и **OLAP-слой (ClickHouse)** с потоковой доставкой через **Redpanda (Kafka API)**. Всё поднимается локально через Docker Compose; Kubernetes — следующий этап (kind/k3s).
+PolyLake объединяет **холодное озеро (Iceberg на MinIO)** и **горячий OLAP (ClickHouse)** с доставкой событий через **Redpanda**. Для разработки всё поднимается через **Docker Compose**; для деплоя — манифесты и Helm в `k8s/`.
 
-| Domain | RU | Focus |
-|--------|----|--------|
+| Домен | Область | Фокус данных |
+|--------|---------|----------------|
 | **TransitPulse** | Мобильность | поездки, ТС, остановки, тарифы |
 | **MarketPulse** | Маркетплейс | заказы, продавцы, SKU, цены, словари |
 | **SensorGrid** | IoT | устройства, телеметрия, TTL hot/cold |
 
 ---
 
-## Stack
+## Стек
 
-| Layer | Technology |
-|-------|------------|
-| Object storage / warehouse | **MinIO** (S3 API) |
-| Streaming | **Redpanda** (Kafka-compatible, single-node) |
-| Lakehouse tables | **Apache Iceberg** (planned writers → warehouse bucket) |
-| OLAP | **ClickHouse** (1–2 nodes + Keeper) |
-| Orchestration (phase 2) | **Kubernetes** (kind) |
-| Generators | **Python** (Faker, boto3, clickhouse-connect) |
+| Слой | Технология |
+|------|------------|
+| Объектное хранилище | **MinIO** (S3 API) |
+| Потоковая шина | **Redpanda** (совместимость с Kafka, без ZooKeeper) |
+| Таблицы озера | **Apache Iceberg** — writers в `lakehouse/` |
+| OLAP | **ClickHouse** (1–2 узла + **ClickHouse Keeper** для репликации) |
+| Оркестрация | **Kubernetes** (локально — **kind**, Kubernetes in Docker) |
+| Генераторы данных | **Python** (Faker, boto3, clickhouse-connect) |
 
 ---
 
-## Быстрый старт / Bootstrap
+## Быстрый старт
 
-### Prerequisites
+### Требования
 
 - Docker Desktop (Compose v2)
 - Python 3.10+
-- PowerShell 7+ *или* bash
+- PowerShell 7+ или bash
 
-### Steps
+### Шаги
 
 ```powershell
-# 1. Клонировать / открыть репозиторий
 cd ch-ap_ice-k8s
-
-# 2. Python deps для генераторов
 python -m pip install -r requirements.txt
-
-# 3. Поднять инфраструктуру
 .\scripts\bootstrap.ps1
-# Linux/macOS: ./scripts/bootstrap.sh
-
-# 4. Smoke-check
 .\scripts\smoke.ps1
-
-# 5. Сгенерировать демо-данные
 .\scripts\generate-data.ps1 -Count 100
 ```
 
-Seeds уже лежат в `data/seeds/` — демо работает **offline** без генераторов.
+Готовые выборки лежат в `data/seeds/` — демо работает **офлайн** без генераторов.
 
-Compose details: [`compose/README.md`](compose/README.md)
+Подробности Compose: [`compose/README.md`](compose/README.md)
 
 ---
 
-## Структура репозитория / Structure
+## Структура репозитория
 
 ```
 ch-ap_ice-k8s/
 ├── README.md
 ├── requirements.txt
-├── .gitignore
-├── .github/workflows/smoke.yml
-├── compose/                 # Docker Compose: MinIO, Redpanda, ClickHouse
-├── clickhouse/docker/       # CH configs (Keeper, users)
+├── compose/                    # MinIO, Redpanda, ClickHouse (локально)
+├── clickhouse/
+│   ├── docker/                 # Конфиги CH и Keeper
+│   └── sql/                    # Runnable SQL-демо 01–15
+├── lakehouse/                  # Iceberg: SQL, Spark jobs, Trino catalog
+├── k8s/                        # kind, manifests, Helm chart polylake
 ├── data/
-│   ├── generators/          # Python event generators
-│   └── seeds/               # Offline sample JSON/CSV
+│   ├── generators/
+│   └── seeds/
 ├── docs/
 │   ├── PROJECT_MAP.md
 │   ├── INTERVIEW_CHECKLIST.md
-│   ├── domains/             # TransitPulse / MarketPulse / SensorGrid
-│   └── architecture/        # Overview, data-flow, local-vs-cloud
-└── scripts/                 # bootstrap / smoke / generate-data
+│   ├── clickhouse/             # Темы ClickHouse
+│   ├── iceberg/                # Темы Iceberg
+│   ├── kubernetes/             # Темы Kubernetes
+│   ├── domains/
+│   └── architecture/
+└── scripts/                    # bootstrap / smoke / generate-data
 ```
 
 Полная карта: [`docs/PROJECT_MAP.md`](docs/PROJECT_MAP.md)
 
 ---
 
-## Domains
+## Домены
 
-- [TransitPulse](docs/domains/transitpulse.md) — mobility
-- [MarketPulse](docs/domains/marketpulse.md) — marketplace
-- [SensorGrid](docs/domains/sensorgrid.md) — IoT telemetry
-
----
-
-## Статус фаз / Phase status
-
-| Phase | Scope | Status |
-|-------|--------|--------|
-| **0** | Docs, generators, seeds, compose scaffold | ✅ Done |
-| **1** | Local Compose: MinIO + Redpanda + ClickHouse (+ Keeper) | ✅ Compose ready — run `scripts/bootstrap` |
-| **2** | Iceberg warehouse + CH `iceberg()` / Spark-Trino stubs | 🟡 Stubs + docs (REST catalog / Spark jobs not fully wired) |
-| **3** | Domain DDL, MV, TTL demos, dictionaries SQL | ✅ `clickhouse/sql/01–15` + benchmarks |
-| **4** | kind/k8s manifests + Helm skeleton | 🟡 Skeletons + exhaustive docs |
-| **5** | Cloud path (optional; **no Yandex Cloud in v1**) | 🔲 Deferred |
-
-### Push to GitHub
-
-```powershell
-# Already done in initial release if remote exists; otherwise:
-gh repo create Kotolanchik/ch-ap_ice-k8s --public --source=. --remote=origin --push
-```
+- [TransitPulse](docs/domains/transitpulse.md) — мобильность
+- [MarketPulse](docs/domains/marketpulse.md) — маркетплейс
+- [SensorGrid](docs/domains/sensorgrid.md) — IoT-телеметрия
 
 ---
 
-## Interview prep
+## Статус фаз
 
-См. [`docs/INTERVIEW_CHECKLIST.md`](docs/INTERVIEW_CHECKLIST.md) — TTL, MergeTree, MV, projections, Iceberg, K8s.
+| Фаза | Объём | Статус |
+|------|--------|--------|
+| **0** | Документация, генераторы, seeds, compose | ✅ Готово |
+| **1** | Compose: MinIO + Redpanda + ClickHouse (+ Keeper) | ✅ Запуск через `scripts/bootstrap` |
+| **2** | Iceberg warehouse + Spark/Trino заготовки | 🟡 SQL + stubs; полный wiring по мере доработки |
+| **3** | DDL доменов, MV, TTL, dictionaries | ✅ `clickhouse/sql/01–15` + статьи в `docs/clickhouse/` |
+| **4** | kind, манифесты, Helm | 🟡 Skeleton + развёрнутая документация `docs/kubernetes/` |
+| **5** | Облачный путь (опционально) | 🔲 Отложено; **без Yandex Cloud в v1** |
 
 ---
 
-## License / Notes
+## Подготовка к собеседованию
 
-Учебный / портфолио-проект. Local-first: **без Yandex Cloud в v1** — см. [`docs/architecture/local-vs-cloud.md`](docs/architecture/local-vs-cloud.md).
+[`docs/INTERVIEW_CHECKLIST.md`](docs/INTERVIEW_CHECKLIST.md) — темы CH / Iceberg / K8s со статусами **✅ покрыто** (док + демо), **🟡 заготовка** (только док или skeleton), **❌ нет в репо**.
+
+---
+
+## Заметки
+
+Учебный / портфолио-проект. Политика **local-first**: см. [`docs/architecture/local-vs-cloud.md`](docs/architecture/local-vs-cloud.md).

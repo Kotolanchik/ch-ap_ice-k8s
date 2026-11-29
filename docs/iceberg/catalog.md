@@ -26,11 +26,16 @@ Spark/Trino/CH  →  Catalog API  →  metadata location в MinIO
 
 ### 2. Hive Metastore (HMS)
 
-- Классика Hadoop-экосистемы: таблицы/БД в HMS, данные в warehouse.
-- Iceberg может использовать HMS как backend для хранения указателей.
-- Плюс: знаком ops-командам. Минус: масштаб, HA, thrift-зависимости.
+**Hive Metastore** (HMS — служба метаданных Hive, Thrift API) хранит **имена** БД/таблиц и **location** metadata Iceberg как внешние таблицы. Классика Hadoop: Hive/Spark пишут через HMS; Iceberg catalog-реализация поверх HMS делает CAS-commit через замену location.
 
-**TransitPulse:** если уже есть Hadoop/Hive в компании — миграция через HMS catalog, не через REST.
+| | REST | HMS |
+|--|------|-----|
+| Привязка | Нейтральный HTTP | Hadoop Thrift, часто Kerberos |
+| Multi-engine | Spark, Trino, Flink | Spark/Trino (нужен Iceberg HMS catalog) |
+| Ops | Отдельный REST-сервис | HA MySQL/Postgres для HMS + lock provider |
+| PolyLake default | **Да** | Опционально для brownfield |
+
+**TransitPulse:** если уже есть Hadoop/Hive — Iceberg **поверх** HMS, данные в MinIO/S3; REST не обязателен, но REST проще для greenfield kind-кластера.
 
 ### 3. Nessie
 
@@ -40,8 +45,15 @@ Spark/Trino/CH  →  Catalog API  →  metadata location в MinIO
 
 ### 4. AWS Glue
 
-- Managed catalog в AWS; хорош при S3 + Glue + Athena/Spark EMR.
-- В PolyLake v1 **не используем** (local MinIO), но на собесе нужно знать: Glue = serverless metastore + IAM.
+**AWS Glue** (управляемый Data Catalog в облаке Amazon) — serverless **metastore** + интеграция с **IAM** (Identity and Access Management — политики доступа AWS). Iceberg-таблицы регистрируются в Glue; Athena/EMR/Spark читают через Glue catalog.
+
+На собесе: Glue ≈ HMS-as-a-service для S3; commit semantics те же (pointer swap), но без self-hosted REST/HMS. В PolyLake v1 **не используем** (local MinIO); при миграции в AWS — тот же DDL, другой `catalog-impl`.
+
+| Glue | REST (local) |
+|------|----------------|
+| IAM, Lake Formation | ключи MinIO в Secret |
+| Региональный endpoint | `localhost:8181` |
+| Billing per request | self-host |
 
 ### 5. JDBC / прочие
 

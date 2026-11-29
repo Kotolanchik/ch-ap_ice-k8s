@@ -1,6 +1,6 @@
-# Apache Iceberg в PolyLake — индекс для собеседований
+# Apache Iceberg в PolyLake — индекс курса (SubQuery-style)
 
-Карта тем в стиле курса SubQuery / Iceberg Fundamentals, привязанная к продуктовым доменам PolyLake:
+**Apache Iceberg** — открытый **table format** (формат таблицы озера: метаданные, снимки, эволюция схемы отдельно от файлов данных). Карта тем по мотивам Iceberg Fundamentals, привязанная к доменам PolyLake:
 
 | Домен | Продукт | Типичные таблицы Iceberg |
 |-------|---------|--------------------------|
@@ -8,28 +8,66 @@
 | Маркетплейс | **MarketPulse** | `orders`, `order_items`, `product_catalog`, `clicks`, `returns` |
 | IoT | **SensorGrid** | `telemetry`, `device_registry`, `alerts`, `calibration_events` |
 
-Стек PolyLake: **MinIO (S3)** → **Iceberg REST Catalog** → writers (**Spark**) / readers (**Trino**, **ClickHouse**) → оркестрация на **Kubernetes (kind)**.
+Стек PolyLake: **MinIO (S3)** → **Iceberg REST Catalog** → writers (**Spark**) / readers (**Trino**, **ClickHouse**) → **Kubernetes (kind)**.
 
 ---
 
-## Темы курса → файлы
+## Матрица покрытия тем
 
-| # | Тема (SubQuery-style) | Документ | Продуктовый якорь |
-|---|----------------------|----------|-------------------|
-| 1 | Table format vs file format, vs Hive/Delta/Hudi | [overview.md](./overview.md) | Зачем lakehouse для всех трёх доменов |
-| 2 | Catalogs: REST, HMS, Nessie, Glue | [catalog.md](./catalog.md) | Локальный REST + MinIO |
-| 3 | Schema evolution | [schema-evolution.md](./schema-evolution.md) | MarketPulse: эволюция каталога товаров |
-| 4 | Hidden partitioning & partition evolution | [partition-evolution.md](./partition-evolution.md) | SensorGrid: time bucketing |
-| 5 | Snapshots, time travel, rollback | [time-travel.md](./time-travel.md) | TransitPulse: аудит правок поездок |
-| 6 | Compaction & maintenance | [compaction-and-maintenance.md](./compaction-and-maintenance.md) | CronJob rewrite/expire |
-| 7 | MoR vs CoW, deletes | [row-level-updates.md](./row-level-updates.md) | Коррекции, возвраты, калибровки |
-| 8 | Branches & tags (Nessie-style) | [branching-tagging.md](./branching-tagging.md) | Эксперименты витрин |
-| 9 | Spark SQL DDL/DML | [spark-integration.md](./spark-integration.md) | Ingest + compact jobs |
-| 10 | Trino connector | [trino-integration.md](./trino-integration.md) | Ad-hoc аналитика |
-| 11 | ClickHouse ↔ Iceberg | [clickhouse-iceberg.md](./clickhouse-iceberg.md) | Мост к `docs/clickhouse/iceberg-read.md` |
-| 12 | Parquet / ORC / Avro | [file-formats.md](./file-formats.md) | Выбор формата по домену |
-| 13 | Optimistic concurrency, isolation | [concurrency-and-isolation.md](./concurrency-and-isolation.md) | Параллельный ingest |
-| 14 | Сценарии по доменам | [use-cases-by-domain.md](./use-cases-by-domain.md) | Глубокие продуктовые кейсы |
+| # | Тема курса | Документ | SQL / job | Статус |
+|---|------------|----------|-----------|--------|
+| 1 | Зачем Iceberg, vs Hive/Delta/Hudi | [overview.md](./overview.md) | `01–03` | ✅ |
+| 2 | Архитектура metadata | [architecture.md](./architecture.md) | `11` | ✅ |
+| 3 | ACID, optimistic concurrency | [acid-transactions.md](./acid-transactions.md) | `12` | ✅ |
+| 4 | Catalogs: REST, HMS, Glue, Nessie | [catalog.md](./catalog.md) | — | ✅ |
+| 5 | Первая таблица (REST + MinIO) | [first-table.md](./first-table.md) | `01` | ✅ |
+| 6 | Schema evolution | [schema-evolution.md](./schema-evolution.md) | `04` | ✅ |
+| 7 | Hidden partitioning, evolution | [partition-evolution.md](./partition-evolution.md) | `06` | ✅ |
+| 8 | Snapshots, time travel | [time-travel.md](./time-travel.md) | `05` | ✅ |
+| 9 | Metadata tables | [metadata-tables.md](./metadata-tables.md) | `11` | ✅ |
+| 10 | CoW vs MoR, deletes | [row-level-updates.md](./row-level-updates.md) | `07` | ✅ |
+| 11 | Compaction & maintenance | [compaction-and-maintenance.md](./compaction-and-maintenance.md) | `09` | ✅ |
+| 12 | Clustering / Z-order | [clustering-zorder.md](./clustering-zorder.md) | `10` | ✅ |
+| 13 | Branches & tags | [branching-tagging.md](./branching-tagging.md) | `08` | ✅ |
+| 14 | Concurrency (кратко) | [concurrency-and-isolation.md](./concurrency-and-isolation.md) | `12` | ✅ |
+| 15 | Spark | [spark-integration.md](./spark-integration.md) | jobs | ✅ |
+| 16 | Trino | [trino-integration.md](./trino-integration.md) | trino catalog | ✅ |
+| 17 | ClickHouse ↔ Iceberg | [clickhouse-iceberg.md](./clickhouse-iceberg.md) | CH docs | ✅ |
+| 18 | File formats | [file-formats.md](./file-formats.md) | DDL | ✅ |
+| 19 | Use cases по доменам | [use-cases-by-domain.md](./use-cases-by-domain.md) | — | ✅ |
+
+---
+
+## Все документы
+
+**Фундамент:** [overview](./overview.md) · [architecture](./architecture.md) · [acid-transactions](./acid-transactions.md) · [first-table](./first-table.md)
+
+**Каталог и метаданные:** [catalog](./catalog.md) · [metadata-tables](./metadata-tables.md) · [schema-evolution](./schema-evolution.md) · [partition-evolution](./partition-evolution.md)
+
+**Версии и layout:** [time-travel](./time-travel.md) · [branching-tagging](./branching-tagging.md) · [clustering-zorder](./clustering-zorder.md) · [file-formats](./file-formats.md)
+
+**Запись и эксплуатация:** [row-level-updates](./row-level-updates.md) · [compaction-and-maintenance](./compaction-and-maintenance.md) · [concurrency-and-isolation](./concurrency-and-isolation.md)
+
+**Движки:** [spark-integration](./spark-integration.md) · [trino-integration](./trino-integration.md) · [clickhouse-iceberg](./clickhouse-iceberg.md) · [use-cases-by-domain](./use-cases-by-domain.md)
+
+---
+
+## SQL-плейлист (`lakehouse/sql/iceberg/`)
+
+| Файл | Содержание |
+|------|------------|
+| `01_create_transitpulse.sql` | DDL TransitPulse |
+| `02_create_marketpulse.sql` | DDL MarketPulse |
+| `03_create_sensorgrid.sql` | DDL SensorGrid |
+| `04_schema_evolution_demo.sql` | ADD/RENAME |
+| `05_time_travel_demo.sql` | AS OF / snapshots |
+| `06_partitioning_evolution.sql` | SET PARTITION SPEC |
+| `07_cow_mor_updates.sql` | MERGE, DELETE, MoR/CoW |
+| `08_branching_tagging.sql` | branches, tags |
+| `09_maintenance.sql` | rewrite, expire |
+| `10_clustering_zorder.sql` | sort, zorder |
+| `11_metadata_tables.sql` | `.snapshots`, `.files`, … |
+| `12_acid_concurrency_notes.sql` | ACID patterns |
 
 ---
 
@@ -37,28 +75,29 @@
 
 | Путь | Назначение |
 |------|------------|
-| `lakehouse/catalogs/rest-catalog.env.example` | ENV для локального REST catalog + MinIO |
-| `lakehouse/sql/iceberg/*.sql` | DDL/демо: create, schema evolution, time travel |
-| `lakehouse/spark/jobs/ingest_transitpulse.py` | Stub Spark ingest TransitPulse |
-| `lakehouse/spark/jobs/compact_sensorgrid.py` | Stub compaction SensorGrid |
-| `lakehouse/trino/catalog/iceberg.properties` | Конфиг Trino Iceberg connector |
-| `k8s/manifests/*`, `k8s/helm/polylake/` | Платформа запуска (см. [../kubernetes/](../kubernetes/)) |
+| `lakehouse/catalogs/rest-catalog.env.example` | ENV REST catalog + MinIO |
+| `lakehouse/sql/iceberg/01–12` | DDL и демо SQL |
+| `lakehouse/spark/jobs/ingest_transitpulse.py` | Stub ingest |
+| `lakehouse/spark/jobs/compact_sensorgrid.py` | Stub compaction + expire (telemetry) |
+| `lakehouse/spark/jobs/expire_transitpulse_snapshots.py` | Stub expire (trips) |
+| `lakehouse/trino/catalog/iceberg.properties` | Trino connector |
+| `k8s/*` | [../kubernetes/](../kubernetes/) |
 
 ---
 
-## Как готовиться к собеседованию (чеклист)
+## Чеклист собеседования
 
-1. Объяснить разницу **table format** / **file format** без путаницы с Parquet.
-2. Нарисовать путь: `INSERT` → data files → manifest → snapshot → catalog pointer.
-3. Показать schema evolution на примере MarketPulse (rename колонки без rewrite всех файлов).
-4. Объяснить hidden partitioning на SensorGrid `event_ts` → `days(event_ts)`.
-5. Сказать, когда CoW, когда MoR, и что такое position vs equality deletes.
-6. Описать maintenance: rewrite → expire snapshots → remove orphan files.
-7. Связать Iceberg с ClickHouse: lake = cold/history, CH = hot OLAP.
-8. На K8s: кто пишет (Spark Job/CronJob), кто хранит метаданные (catalog), кто читает (Trino/CH).
+1. Table format vs file format; иерархия metadata ([architecture](./architecture.md)).
+2. REST vs HMS vs Glue ([catalog](./catalog.md)).
+3. Optimistic commit + snapshot isolation ([acid-transactions](./acid-transactions.md)).
+4. Hidden partitioning + evolution (`06`).
+5. Time travel + metadata tables (`05`, `11`).
+6. CoW vs MoR (`07`).
+7. Maintenance (`09`, spark jobs).
+8. Lake (Iceberg) vs hot OLAP (ClickHouse).
 
 ---
 
 ## Рекомендуемый порядок чтения
 
-`overview` → `catalog` → `schema-evolution` → `partition-evolution` → `time-travel` → `row-level-updates` → `compaction-and-maintenance` → `spark-integration` / `trino-integration` → `clickhouse-iceberg` → `use-cases-by-domain`.
+`overview` → `architecture` → `first-table` → `catalog` → `acid-transactions` → `schema-evolution` → `partition-evolution` → `time-travel` → `metadata-tables` → `row-level-updates` → `clustering-zorder` → `compaction-and-maintenance` → `branching-tagging` → integrations → `use-cases-by-domain`.

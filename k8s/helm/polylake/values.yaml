@@ -50,6 +50,24 @@ compaction:
     enabled: true
     schedule: "0 * * * *"
     concurrencyPolicy: Forbid
+    image: polylake/spark-jobs:0.1.0
+
+ingress:
+  enabled: false
+  className: nginx
+  hosts:
+    - host: minio.polylake.local
+      paths:
+        - path: /
+          serviceName: minio
+          servicePort: 9001
+
+hpa:
+  sensorgrid:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 10
+    targetCpuUtilization: 70
 
 iceberg:
   catalogUri: http://iceberg-rest:8181/

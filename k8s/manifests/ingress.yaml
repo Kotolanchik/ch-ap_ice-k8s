@@ -1,0 +1,55 @@
+# Ingress — L7 вход для UI/API PolyLake (нужен установленный Ingress Controller)
+# На kind: nginx ingress + extraPortMappings в cluster.yaml
+# Docs: docs/kubernetes/services-ingress.md
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: polylake-ingress
+  namespace: polylake
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "64m"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: minio.polylake.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: minio
+                port:
+                  number: 9001
+    - host: clickhouse.polylake.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: clickhouse
+                port:
+                  number: 8123
+---
+# Заглушка Trino UI — сервис появится при добавлении Trino chart
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: polylake-trino
+  namespace: polylake
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: trino.polylake.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: trino
+                port:
+                  number: 8080

@@ -1,0 +1,97 @@
+# HPA — Horizontal Pod Autoscaler: масштабирование реплик по метрикам
+# Требует metrics-server (на kind: kubectl apply -f metrics-server components)
+# Docs: docs/kubernetes/hpa-resources.md
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kafka-endpoints
+  namespace: polylake-gen
+data:
+  KAFKA_BOOTSTRAP: "redpanda.polylake.svc.cluster.local:9092"
+  TOPIC_TELEMETRY: "sensorgrid.telemetry.raw"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sensorgrid-generator
+  namespace: polylake-gen
+  labels:
+    app: sensorgrid-generator
+    domain: sensorgrid
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sensorgrid-generator
+  template:
+    metadata:
+      labels:
+        app: sensorgrid-generator
+        domain: sensorgrid
+        tier: generator
+    spec:
+      containers:
+        - name: generator
+          image: polylake/event-generator:0.1.0
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: kafka-endpoints
+          ports:
+            - name: metrics
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet: { path: /ready, port: 8080 }
+            periodSeconds: 5
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: sensorgrid-generator
+  namespace: polylake-gen
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: sensorgrid-generator
+  minReplicas: 1
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: marketpulse-clicks-consumer
+  namespace: polylake
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: marketpulse-clicks-consumer
+  minReplicas: 1
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 30
+    scaleDown:
+      stabilizationWindowSeconds: 300

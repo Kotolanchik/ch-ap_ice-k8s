@@ -25,7 +25,7 @@ Iceberg **не** хранит сами строки сам по себе и **н
 
 Частая ошибка на собесе: «Iceberg — это как Parquet». Нет: **Parquet = кодирование колонок**, **Iceberg = каталог версий и метаданных над файлами**.
 
-Минимальная иерархия Iceberg:
+Минимальная иерархия Iceberg (подробно с диаграммами и pruning: [architecture.md](./architecture.md)):
 
 ```
 Catalog (имя таблицы → metadata location)
@@ -36,17 +36,21 @@ Catalog (имя таблицы → metadata location)
                           └── Data files (+ delete files)
 ```
 
-Каждый успешный commit создаёт **новый snapshot**. Читатели видят согласованный снимок; писатели не перезаписывают «живой» metadata in-place без CAS/optimistic check.
+Каждый успешный commit создаёт **новый snapshot**. Читатели видят согласованный снимок; писатели не перезаписывают «живой» metadata in-place без **CAS** (compare-and-swap — атомарная замена указателя) / optimistic check. Транзакции: [acid-transactions.md](./acid-transactions.md).
 
 ---
 
 ## Зачем Iceberg PolyLake (продуктово)
 
+Без **table format** озеро — набор несвязанных Parquet и путей: нет единой версии, сложны concurrent writers, аудит «кто перезаписал папку» почти невозможен. **ACID**-семантика Iceberg снимает это для **object storage** (MinIO) без поднятия тяжёлой **RDBMS** (relational database — классическая SQL-СУБД) как центра данных.
+
 | Домен | Боль без table format | Что даёт Iceberg |
 |-------|----------------------|------------------|
-| **TransitPulse** | GPS/поездки льются мелкими файлами; споры по тарифу требуют «как было вчера» | Time travel, compaction, ACID append |
-| **MarketPulse** | Каталог SKU меняет атрибуты еженедельно | Schema evolution без полного rewrite |
-| **SensorGrid** | Меняем гранулярность партиций (час → день) при росте объёма | Partition evolution без переписывания истории |
+| **TransitPulse** | GPS/поездки льются мелкими файлами; споры по тарифу требуют «как было вчера» | Time travel, compaction, ACID append, MERGE тарифов |
+| **MarketPulse** | Каталог SKU меняет атрибуты еженедельно | Schema evolution без полного rewrite; CoW/MoR для заказов |
+| **SensorGrid** | Меняем гранулярность партиций (час → день) при росте объёма | Partition evolution без переписывания истории; sort/clustering |
+
+Первый hands-on: [first-table.md](./first-table.md). Операционная диагностика: [metadata-tables.md](./metadata-tables.md).
 
 ---
 

@@ -5,6 +5,7 @@ metadata:
   labels:
     app.kubernetes.io/part-of: polylake
     polylake.io/tier: platform
+    kubernetes.io/metadata.name: polylake
 ---
 apiVersion: v1
 kind: Namespace
@@ -13,3 +14,4 @@ metadata:
   labels:
     app.kubernetes.io/part-of: polylake
     polylake.io/tier: generators
+    kubernetes.io/metadata.name: polylake-gen

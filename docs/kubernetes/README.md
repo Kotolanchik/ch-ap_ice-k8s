@@ -1,6 +1,6 @@
-# Kubernetes в PolyLake — индекс (стиль Инженерка)
+# Kubernetes в PolyLake — индекс (стиль «Инженерка»)
 
-Kubernetes оркестрирует **платформу lakehouse**: MinIO, ClickHouse (+Keeper), Redpanda, Iceberg REST catalog, Spark/Trino jobs, генераторы нагрузки. Local-first: **kind** → манифесты → Helm chart `polylake`.
+**Kubernetes (K8s)** — оркестратор контейнеров: деплой, сеть, тома и масштабирование сервисов. В PolyLake K8s описывает **платформу lakehouse**: MinIO, ClickHouse (+ **ClickHouse Keeper** — координация реплик), Redpanda, **REST catalog** Iceberg (метаданные таблиц), задания Spark/Trino, генераторы нагрузки. Подход **local-first**: кластер **kind** (Kubernetes in Docker) → манифесты в `k8s/manifests/` → Helm chart `polylake`.
 
 Связь с продуктами:
 
@@ -31,6 +31,12 @@ Kubernetes оркестрирует **платформу lakehouse**: MinIO, Cli
 | 11 | Observability | [observability.md](./observability.md) |
 | 12 | Networking / NetPol | [networking.md](./networking.md) |
 | 13 | Troubleshooting | [troubleshooting.md](./troubleshooting.md) |
+| 14 | Docker → K8s | [docker-basics.md](./docker-basics.md) |
+| 15 | StatefulSet | [statefulset.md](./statefulset.md) |
+| 16 | Probes (углублённо) | [probes.md](./probes.md) |
+| 17 | Secrets management | [secrets-management.md](./secrets-management.md) |
+| 18 | CI GitHub Actions | [ci-github-actions.md](./ci-github-actions.md) |
+| 19 | Skaffold | [skaffold.md](./skaffold.md) |
 
 ---
 
@@ -40,8 +46,9 @@ Kubernetes оркестрирует **платформу lakehouse**: MinIO, Cli
 |------|------------|
 | `k8s/kind/cluster.yaml` | Конфиг kind-кластера |
 | `k8s/kind/README.md` | Как поднять |
-| `k8s/manifests/*.yaml` | Skeleton: ns, minio, clickhouse, redpanda |
-| `k8s/helm/polylake/` | Chart-каркас платформы |
+| `k8s/manifests/` | Skeleton: платформа + ingress, hpa, netpol, rbac, cronjob, monitoring |
+| `k8s/manifests/monitoring/` | Заглушки Prometheus / Grafana / Loki |
+| `k8s/helm/polylake/` | Chart-каркас платформы (+ ingress/hpa/cronjob templates) |
 
 Iceberg-слой документирован в [../iceberg/](../iceberg/).
 

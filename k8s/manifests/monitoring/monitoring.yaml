@@ -1,0 +1,79 @@
+# Observability stack — учебные заглушки Prometheus / Grafana / Loki
+# Прод: kube-prometheus-stack helm; здесь — минимальные ConfigMap + Service
+# Docs: docs/kubernetes/observability.md
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: polylake-monitoring
+  labels:
+    app.kubernetes.io/part-of: polylake
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-scrape-polylake
+  namespace: polylake-monitoring
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+    scrape_configs:
+      - job_name: clickhouse
+        static_configs:
+          - targets: ['clickhouse.polylake.svc.cluster.local:9363']
+      - job_name: minio
+        metrics_path: /minio/v2/metrics/cluster
+        static_configs:
+          - targets: ['minio.polylake.svc.cluster.local:9000']
+      - job_name: redpanda
+        static_configs:
+          - targets: ['redpanda.polylake.svc.cluster.local:9644']
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus-stub
+  namespace: polylake-monitoring
+  labels:
+    app: prometheus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        app: prometheus
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v2.54.1
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --web.enable-lifecycle
+          ports:
+            - containerPort: 9090
+          volumeMounts:
+            - name: config
+              mountPath: /etc/prometheus
+      volumes:
+        - name: config
+          configMap:
+            name: prometheus-scrape-polylake
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: polylake-monitoring
+spec:
+  type: NodePort
+  selector:
+    app: prometheus
+  ports:
+    - name: http
+      port: 9090
+      targetPort: 9090
+      nodePort: 30930

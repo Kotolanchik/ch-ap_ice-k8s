@@ -1,8 +1,8 @@
 # Lakehouse — PolyLake
 
-Холодный / исторический слой: **Apache Iceberg на MinIO**, каталог, Spark/Trino stubs и SQL-демо по трём доменам.
+Холодный / исторический слой: **Apache Iceberg на MinIO**, **REST catalog**, Spark/Trino stubs и SQL-демо по **TransitPulse**, **MarketPulse**, **SensorGrid**.
 
-Статус фазы 2: **stubs + docs** — REST catalog / Spark jobs ещё не полностью заведены в Compose; артефакты готовы для разбора и доработки.
+Статус: **stubs + docs** — REST catalog / Spark jobs могут быть не полностью заведены в Compose; артефакты готовы для курса и доработки.
 
 ---
 
@@ -11,74 +11,75 @@
 ```
 lakehouse/
 ├── catalogs/
-│   └── rest-catalog.env.example   # ENV: catalog URI + MinIO S3
-├── sql/iceberg/                   # DDL и демо Iceberg SQL
-│   ├── 01_create_transitpulse.sql
-│   ├── 02_create_marketpulse.sql
-│   ├── 03_create_sensorgrid.sql
-│   ├── 04_schema_evolution_demo.sql
-│   └── 05_time_travel_demo.sql
+│   └── rest-catalog.env.example
+├── sql/iceberg/                   # DDL + демо 01–12
 ├── spark/jobs/
-│   ├── ingest_transitpulse.py     # stub: seeds → Iceberg
-│   └── compact_sensorgrid.py      # stub: compaction
+│   ├── ingest_transitpulse.py
+│   ├── compact_sensorgrid.py
+│   └── expire_transitpulse_snapshots.py
 └── trino/catalog/
-    └── iceberg.properties         # Trino Iceberg REST connector
+    └── iceberg.properties
 ```
 
-| Путь | Зачем |
-|------|--------|
-| `catalogs/` | Шаблон переменных REST catalog + warehouse `s3://warehouse/` |
-| `sql/iceberg/` | CREATE TABLE / schema evolution / time travel (Spark/Trino SQL) |
-| `spark/jobs/` | Заготовки ingest и compact (пока print-stubs) |
-| `trino/catalog/` | Конфиг connector → REST catalog + MinIO |
+---
 
-Warehouse bucket в MinIO: `warehouse` (см. Compose).
+## SQL-плейлист (`sql/iceberg/`)
+
+| # | Файл | Тема |
+|---|------|------|
+| 01 | `01_create_transitpulse.sql` | DDL TransitPulse |
+| 02 | `02_create_marketpulse.sql` | DDL MarketPulse |
+| 03 | `03_create_sensorgrid.sql` | DDL SensorGrid |
+| 04 | `04_schema_evolution_demo.sql` | schema evolution |
+| 05 | `05_time_travel_demo.sql` | snapshots / AS OF |
+| 06 | `06_partitioning_evolution.sql` | partition evolution |
+| 07 | `07_cow_mor_updates.sql` | CoW / MoR / MERGE |
+| 08 | `08_branching_tagging.sql` | branches / tags |
+| 09 | `09_maintenance.sql` | rewrite / expire / orphans |
+| 10 | `10_clustering_zorder.sql` | sort / Z-order |
+| 11 | `11_metadata_tables.sql` | `.snapshots`, `.files`, … |
+| 12 | `12_acid_concurrency_notes.sql` | ACID / concurrency |
+
+Полная матрица: [`docs/iceberg/README.md`](../docs/iceberg/README.md).
 
 ---
 
 ## Как использовать
 
-1. Поднять infra: `scripts/bootstrap.*` (MinIO + ClickHouse + Redpanda).
-2. Скопировать/адаптировать `catalogs/rest-catalog.env.example` под локальный catalog (когда подключён).
-3. DDL — из Spark SQL или Trino против Iceberg catalog:
-
-```sql
--- пример: lakehouse/sql/iceberg/01_create_transitpulse.sql
-CREATE TABLE IF NOT EXISTS transitpulse.trips (...)
-USING iceberg
-PARTITIONED BY (days(started_at), route_id);
-```
-
-4. Spark stubs (из корня репо):
+1. Infra: `scripts/bootstrap.*` (MinIO, ClickHouse, Redpanda).
+2. ENV: скопируйте `catalogs/rest-catalog.env.example` → `rest-catalog.env` (не коммитьте секреты).
+3. Выполните SQL в Spark SQL / Trino с catalog `polylake` (см. [`docs/iceberg/first-table.md`](../docs/iceberg/first-table.md)).
+4. Spark stubs (без кластера — проверка каркаса):
 
 ```bash
 python lakehouse/spark/jobs/ingest_transitpulse.py
 python lakehouse/spark/jobs/compact_sensorgrid.py
+python lakehouse/spark/jobs/expire_transitpulse_snapshots.py
 ```
 
-5. Trino: смонтировать `trino/catalog/iceberg.properties` в каталог connector'ов Trino.
+5. С PySpark + Iceberg runtime — раскомментируйте `build_spark()` в job; `spark-submit` с packages `iceberg-spark-runtime` и env из `rest-catalog.env`.
 
-Чтение Iceberg из ClickHouse: `iceberg()` / Iceberg engine — см. docs ниже.
+6. Trino: смонтируйте `trino/catalog/iceberg.properties`.
+
+Чтение lake из ClickHouse: [`docs/iceberg/clickhouse-iceberg.md`](../docs/iceberg/clickhouse-iceberg.md).
 
 ---
 
 ## Домены
 
-| Домен | Iceberg-таблицы (типично) | Артефакты |
-|-------|---------------------------|-----------|
-| **TransitPulse** | `trips`, GPS, fare adjustments | `01_create_*`, `ingest_transitpulse.py`, time travel |
-| **MarketPulse** | `orders`, catalog, clicks | `02_create_*`, schema evolution |
-| **SensorGrid** | `telemetry`, devices, alerts | `03_create_*`, `compact_sensorgrid.py` |
+| Домен | Таблицы | Артефакты |
+|-------|---------|-----------|
+| **TransitPulse** | trips, gps, corrections | `01`, `05`, `07`, `ingest_*`, `expire_*` |
+| **MarketPulse** | orders, catalog, clicks | `02`, `04`, `07`, `10` |
+| **SensorGrid** | telemetry | `03`, `06`, `09`, `compact_*` |
 
-Горячий путь — ClickHouse (`clickhouse/sql/`); озеро — история, schema evolution, compaction.
+Горячий путь — ClickHouse (`clickhouse/sql/`); Iceberg — история, evolution, compliance.
 
 ---
 
 ## Документация
 
-- Индекс Iceberg: [`docs/iceberg/README.md`](../docs/iceberg/README.md)
-- Catalog / Spark / Trino: [`docs/iceberg/catalog.md`](../docs/iceberg/catalog.md), [`spark-integration.md`](../docs/iceberg/spark-integration.md), [`trino-integration.md`](../docs/iceberg/trino-integration.md)
-- ClickHouse ↔ Iceberg: [`docs/iceberg/clickhouse-iceberg.md`](../docs/iceberg/clickhouse-iceberg.md), [`docs/clickhouse/iceberg-read.md`](../docs/clickhouse/iceberg-read.md)
-- Data flow: [`docs/architecture/data-flow.md`](../docs/architecture/data-flow.md)
-- K8s (jobs/CronJobs): [`docs/kubernetes/README.md`](../docs/kubernetes/README.md)
-- Карта репо: [`docs/PROJECT_MAP.md`](../docs/PROJECT_MAP.md)
+- Индекс и матрица: [`docs/iceberg/README.md`](../docs/iceberg/README.md)
+- Архитектура metadata: [`docs/iceberg/architecture.md`](../docs/iceberg/architecture.md)
+- ACID: [`docs/iceberg/acid-transactions.md`](../docs/iceberg/acid-transactions.md)
+- K8s jobs: [`docs/kubernetes/README.md`](../docs/kubernetes/README.md)

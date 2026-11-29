@@ -67,13 +67,28 @@ ENGINE = Buffer(
 
 ## Distributed
 
-«Прокси» на шарды. См. [keeper-and-replication.md](./keeper-and-replication.md).
+**Distributed** — «прокси»-движок: при `SELECT` рассылает подзапросы на шарды кластера **ClickHouse**, при `INSERT` маршрутизирует строки по **sharding key** (ключу шардирования). См. [keeper-and-replication.md](./keeper-and-replication.md).
 
 ```sql
-ENGINE = Distributed(cluster, db, local_table, sharding_key)
+CREATE TABLE polylake.tp_trips_all AS polylake.tp_trips_local
+ENGINE = Distributed('polylake_cluster', 'polylake', 'tp_trips_local', cityHash64(trip_id));
 ```
 
-Сам по себе данные не хранит (кроме опциональной async queue на диск при `internal_replication` настройках/отложенной вставке).
+| Вопрос | Ответ |
+|--------|--------|
+| Хранит ли данные? | Нет (только метаданные/опциональная disk queue) |
+| Где живут facts? | Локальные `*MergeTree` на репликах |
+| global aggregations | частичная агрегация на шардах + merge на инициаторе |
+
+**TransitPulse:** ad-hoc по всем городам — `SELECT … FROM tp_trips_all`; ingest — INSERT в Distributed или MV с целевым local.
+
+Runnable (кластерный блок): [`24_distributed_and_replicated.sql`](../../clickhouse/sql/24_distributed_and_replicated.sql)
+
+---
+
+## Replicated* (на шардах)
+
+Парный слой с Distributed — локальные таблицы `ENGINE = ReplicatedMergeTree` / `ReplicatedReplacingMergeTree` / … Несколько копий одного шарда, координация через **Keeper**. Distributed не заменяет репликацию и наоборот.
 
 ---
 
@@ -189,8 +204,46 @@ ENGINE = Join(ANY, LEFT, sku_id);
 ## Kafka / PostgreSQL / MySQL / …
 
 - **Kafka** — [kafka-engine.md](./kafka-engine.md)
-- **PostgreSQL/MySQL** — federated таблицы к OLTP (осторожно с latency)
-- **Iceberg** — [iceberg-read.md](./iceberg-read.md)
+- **Iceberg** — ниже и [iceberg-read.md](./iceberg-read.md)
+- **PostgreSQL (заглушка federated)** — engine **PostgreSQL** читает/пишет во внешний **PostgreSQL** (реляционная СУБД) через сеть; подходит для редких JOIN dimensions, не для переливки всего MarketPulse OLTP.
+
+```sql
+-- Локальный стенд: нужен доступный PostgreSQL; иначе только как учебный DDL
+CREATE TABLE polylake.pg_sellers_stub
+(
+    seller_id UInt64,
+    name String
+)
+ENGINE = PostgreSQL('postgres:5432', 'market', 'sellers', 'ch_reader', 'secret');
+```
+
+Риски: latency, пушдаун ограничен, нагрузка на OLTP. В PolyLake — **Dictionary** или CDC → MergeTree вместо живого federated SELECT на фактах.
+
+**MySQL** engine — аналогичная идея. На собеседовании: «знаю, но на hot path не использую».
+
+---
+
+## Iceberg engine и S3 lake
+
+**Apache Iceberg** — open table format для data lake. В ClickHouse:
+
+1. Table function `iceberg('s3://…')` / `icebergS3` — read (и по версии write)
+2. Engine **Iceberg** — зарегистрированная таблица в **REST catalog** (каталог метаданных)
+
+```sql
+SELECT count()
+FROM iceberg('http://minio:9000/polylake/warehouse/mp_orders/', 'Parquet');
+```
+
+| S3 engine table | Iceberg |
+|-----------------|---------|
+| файлы по glob | снимки, schema evolution |
+| нет транзакций lake | snapshot id, time travel |
+| one-off export SensorGrid | канонический cold path PolyLake |
+
+Холодный path: Spark → Iceberg на MinIO; ClickHouse для ад-hoc и сверки с MarketPulse витринами.
+
+См. [iceberg-read.md](./iceberg-read.md).
 
 ---
 

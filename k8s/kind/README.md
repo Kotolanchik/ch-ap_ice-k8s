@@ -1,22 +1,52 @@
-# kind cluster для PolyLake
+# kind — локальный кластер PolyLake
 
-Локальный Kubernetes для платформы lakehouse (MinIO, ClickHouse, Redpanda, jobs).
+**kind** (**K**ubernetes **IN** **D**ocker) поднимает полноценный **Kubernetes**-кластер внутри Docker-контейнеров на ноутбуке: без облака, Yandex Managed K8s и т.п. Конфиг кластера — [`cluster.yaml`](cluster.yaml); приложения кладутся отдельно (`../manifests/` или Helm).
+
+В PolyLake kind — «песочница» для фазы 4: те же манифесты, что пойдут в прод-кластер, но storage class и сеть — локальные.
+
+---
+
+## Зачем этот каталог
+
+| Файл | Назначение |
+|------|------------|
+| `cluster.yaml` | Имя кластера `polylake`, 1 control-plane + 1 worker, **extraPortMappings** (NodePort → порты хоста) |
+| `README.md` | Быстрый старт и порты |
+
+**Control-plane** — узел с API Kubernetes и control-plane компонентами.  
+**Worker** — узел для workload’ов (у нас label `polylake.role=workload`).  
+**extraPortMappings** — проброс портов Docker-контейнера kind-ноды на `localhost`, чтобы с хоста ходить в MinIO/CH/Kafka как в Compose.
+
+---
 
 ## Требования
 
 - Docker Desktop / Docker Engine
 - [kind](https://kind.sigs.k8s.io/)
 - `kubectl`
-- (опционально) `helm`
+- опционально: `helm` (для `k8s/helm/polylake`)
 
-## Создание
+---
+
+## Создание кластера
+
+Из корня репозитория:
 
 ```bash
 kind create cluster --config k8s/kind/cluster.yaml
 kubectl cluster-info --context kind-polylake
+kubectl get nodes -o wide
 ```
 
-## Манифесты
+Ожидание: контекст `kind-polylake`, два Ready-узла.
+
+Теория и ограничения kind: [`docs/kubernetes/kind-local.md`](../../docs/kubernetes/kind-local.md).
+
+---
+
+## Дальше: платформа
+
+### Манифесты (основной путь)
 
 ```bash
 kubectl apply -f k8s/manifests/namespace.yaml
@@ -25,26 +55,66 @@ kubectl apply -f k8s/manifests/redpanda.yaml
 kubectl apply -f k8s/manifests/clickhouse.yaml
 ```
 
-Или Helm:
+Подробный порядок (RBAC, CronJob, HPA, monitoring): [`../manifests/README.md`](../manifests/README.md) и [`../README.md`](../README.md).
+
+### Helm (частичный chart)
 
 ```bash
-helm upgrade --install polylake k8s/helm/polylake -n polylake --create-namespace
+helm upgrade --install polylake k8s/helm/polylake \
+  -n polylake --create-namespace
 ```
 
-## Порты с хоста (см. cluster.yaml)
+Chart **не** деплоит MinIO/ClickHouse/Redpanda — только namespaces и опциональные CronJob/HPA/Ingress. См. [`../helm/polylake/README.md`](../helm/polylake/README.md).
 
-| Сервис | Host | NodePort |
-|--------|------|----------|
-| MinIO API | 9000 | 30090 |
+---
+
+## Порты с хоста
+
+Соответствие задано в `cluster.yaml` (`extraPortMappings`) и в Service `type: NodePort` манифестов:
+
+| Сервис | Host | NodePort в кластере |
+|--------|------|---------------------|
+| MinIO S3 API | 9000 | 30090 |
 | MinIO Console | 9001 | 30091 |
 | ClickHouse HTTP | 8123 | 30123 |
-| ClickHouse native | 9009 | 30900 |
+| ClickHouse native | **9009** (не 9000 — конфликт с MinIO) | 30900 |
 | Redpanda Kafka | 9092 | 30902 |
+
+Проверка после apply:
+
+```bash
+kubectl -n polylake get svc
+curl -s http://localhost:8123/ping
+```
+
+Если нужен **Ingress** (HTTP по `*.polylake.local`) — отдельно ставят Ingress Controller (часто nginx) и при необходимости дополняют port mappings; манифест: `../manifests/ingress.yaml`. В `cluster.yaml` сейчас заложены только NodePort’ы выше.
+
+---
+
+## Типичные проверки
+
+```bash
+kubectl get nodes
+kubectl -n polylake get pods,pvc
+kubectl describe node
+```
+
+PVC в Pending — смотрите default StorageClass / provisioner на kind (`docs/kubernetes/volumes-pvs.md`, `troubleshooting.md`).
+
+---
 
 ## Удаление
 
 ```bash
+# только приложения
+kubectl delete -f k8s/manifests/
+
+# весь кластер (диски kind-нод тоже уйдут)
 kind delete cluster --name polylake
 ```
 
-Документация: `docs/kubernetes/kind-local.md`.
+---
+
+## Связь с PolyLake
+
+kind — **где** крутится локальный K8s. Сами объекты lakehouse (MinIO warehouse, ClickHouse, Redpanda Kafka API) описаны в `manifests/`. Compose (`compose/`) по-прежнему проще для повседневной разработки v1; kind — для практики K8s и интервью.

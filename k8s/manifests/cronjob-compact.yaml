@@ -1,0 +1,76 @@
+# CronJob — SensorGrid Iceberg compaction (hourly, Forbid overlap)
+# Код: lakehouse/spark/jobs/compact_sensorgrid.py
+# Docs: docs/kubernetes/jobs-cronjobs.md
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: compact-sensorgrid
+  namespace: polylake
+  labels:
+    app.kubernetes.io/part-of: polylake
+    polylake.io/domain: sensorgrid
+spec:
+  schedule: "0 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            tier: lake-writer
+            domain: sensorgrid
+        spec:
+          serviceAccountName: polylake-compaction
+          restartPolicy: OnFailure
+          containers:
+            - name: compact
+              image: polylake/spark-jobs:0.1.0
+              imagePullPolicy: IfNotPresent
+              command: ["python", "/jobs/compact_sensorgrid.py"]
+              envFrom:
+                - secretRef:
+                    name: minio-credentials
+                - configMapRef:
+                    name: iceberg-catalog
+              resources:
+                requests:
+                  cpu: "200m"
+                  memory: "512Mi"
+                limits:
+                  cpu: "1"
+                  memory: "2Gi"
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: expire-transitpulse-snapshots
+  namespace: polylake
+  labels:
+    polylake.io/domain: transitpulse
+spec:
+  schedule: "30 2 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            tier: lake-writer
+            domain: transitpulse
+        spec:
+          serviceAccountName: polylake-spark
+          restartPolicy: OnFailure
+          containers:
+            - name: expire
+              image: polylake/spark-jobs:0.1.0
+              imagePullPolicy: IfNotPresent
+              command:
+                - python
+                - -c
+                - "print('PolyLake TransitPulse expire stub')"
+              envFrom:
+                - configMapRef:
+                    name: iceberg-catalog
