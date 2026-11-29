@@ -55,7 +55,7 @@ livenessProbe:
 
 ## Consumers и генераторы
 
-Паттерн readiness для Deployment в `polylake-gen`:
+Паттерн readiness для **Deployment** (контроллер для stateless-реплик) в `polylake-gen`:
 
 ```yaml
 readinessProbe:
@@ -78,8 +78,8 @@ readinessProbe:
 
 ## Связь с Ingress и HPA
 
-- Not Ready → Ingress controller не шлёт трафик на pod.
-- HPA смотрит на **resources** или custom metrics; readiness косвенно влияет на задержки при scale-out.
+- Not Ready → **Ingress** (входной HTTP(S)-трафик снаружи кластера) controller не шлёт трафик на pod.
+- **HPA** (Horizontal Pod Autoscaler — автомасштабирование подов по нагрузке) смотрит на **resources** или custom metrics; readiness косвенно влияет на задержки при scale-out.
 
 Подробнее метрики: [observability.md](./observability.md).
 

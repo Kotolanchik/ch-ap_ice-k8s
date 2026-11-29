@@ -21,7 +21,7 @@
 | ID | Файл | Что сравниваем | Домен | Зачем на собесе |
 |----|------|----------------|-------|-----------------|
 | **B01** | `b01_mergetree_vs_replacing.sql` | Обычный **MergeTree** vs **ReplacingMergeTree** при upsert-подобных обновлениях цен; цена `FINAL` / `OPTIMIZE` | MarketPulse (SKU × seller) | «Как хранить последнюю цену и чем платим на чтении» |
-| **B02** | `b02_mv_vs_projection.sql` | Incremental **MV → AggregatingMergeTree** vs **Projection** на агрегатах по часу | TransitPulse (поездки) | «Когда MV, когда projection, когда оба» |
+| **B02** | `b02_mv_vs_projection.sql` | Incremental **MV → AggregatingMergeTree** vs **projection** (проекция — альтернативная раскладка внутри MergeTree) на агрегатах по часу | TransitPulse (поездки) | «Когда MV, когда projection, когда оба» |
 | **B03** | `b03_ttl_impact.sql` | TTL DELETE WHERE + GROUP BY + DELETE → размер/число parts | SensorGrid (телеметрия) | «TTL срабатывает на merge; как смотреть `system.parts`» |
 
 ---

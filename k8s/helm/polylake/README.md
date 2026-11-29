@@ -10,13 +10,13 @@
 
 | Путь | Назначение |
 |------|------------|
-| `Chart.yaml` | Метаданные chart: имя `polylake`, version `0.1.0`, описание lakehouse |
-| `values.yaml` | Профиль kind: namespace’ы, образы/ports MinIO·CH·Redpanda (для будущего), флаги доменов, compaction, ingress, hpa, iceberg URI |
+| `Chart.yaml` | Метаданные chart: имя `polylake`, version `0.1.0`, описание **lakehouse** (озёрный склад) |
+| `values.yaml` | Профиль kind: **namespace** (пространства имён), образы/ports MinIO·CH·Redpanda (для будущего), флаги доменов, **compaction** (компактация), **ingress**, **hpa**, iceberg URI |
 | `templates/_helpers.tpl` | Именованные шаблоны: `polylake.name`, `fullname`, `labels`, `selectorLabels` |
 | `templates/namespace.yaml` | Namespace `polylake` + `polylake-gen` |
-| `templates/cronjob-compact.yaml` | CronJob SensorGrid compaction (если `compaction.sensorgrid.enabled`) |
-| `templates/hpa.yaml` | HPA на `sensorgrid-generator` (если domain + hpa включены) |
-| `templates/ingress.yaml` | Ingress по списку hosts (если `ingress.enabled`) |
+| `templates/cronjob-compact.yaml` | **CronJob** (задание по расписанию) SensorGrid compaction (если `compaction.sensorgrid.enabled`) |
+| `templates/hpa.yaml` | **HPA** (Horizontal Pod Autoscaler — автомасштаб по нагрузке) на `sensorgrid-generator` |
+| `templates/ingress.yaml` | **Ingress** (входной HTTP(S)-трафик) по списку hosts (если `ingress.enabled`) |
 
 **Чего нет:** `templates/minio.yaml`, clickhouse, redpanda, rbac, networkpolicy, monitoring. Эти объекты живут в [`../../manifests/`](../../manifests/).
 

@@ -90,10 +90,10 @@ helm rollback polylake 1 -n polylake
 
 ## Зачем Helm PolyLake на собесе
 
-1. Один релиз поднимает MinIO+CH+Redpanda+ CronJobs.
-2. Values отличают laptop profile vs CI profile (меньше PVC).
+1. Один релиз поднимает MinIO+CH+Redpanda+ **CronJob** (задание по расписанию).
+2. **values** (параметры чарта) отличают laptop profile vs CI profile (меньше **PVC** (PersistentVolumeClaim — запрос постоянного тома)).
 3. Checksum annotations на ConfigMap → авто-rollout.
-4. Позже subcharts: bitnami/minio, altinity clickhouse operator chart.
+4. Позже subcharts: bitnami/minio, altinity clickhouse operator **chart** (Helm-чарт — пакет шаблонов).
 
 ---
 

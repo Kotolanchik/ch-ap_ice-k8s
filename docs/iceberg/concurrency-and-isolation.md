@@ -24,7 +24,7 @@
 |-------|----------|----------|
 | **TransitPulse** | Два job правят `trips` за день | MERGE по ключу; избегать full overwrite |
 | **MarketPulse** | Price feed + catalog job | Разные таблицы; MoR + периодический rewrite |
-| **SensorGrid** | Ingest + compaction | Rewrite `days(event_ts) < today - 1` |
+| **SensorGrid** | **Ingest** (приём) + compaction | Rewrite `days(event_ts) < today - 1` |
 
 ## Вопросы для собеса
 

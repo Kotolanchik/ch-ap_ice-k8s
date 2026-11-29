@@ -1,8 +1,8 @@
-# Data Flow — Kafka → Iceberg / ClickHouse
+# Поток данных (data flow) — Kafka → Iceberg / ClickHouse
 
-Как данные движутся от события до аналитики.
+Как события движутся от генератора до аналитики (hot path в ClickHouse и cold path в Iceberg).
 
-## Happy path (target)
+## Happy path (целевой сценарий)
 
 ```mermaid
 sequenceDiagram
@@ -23,24 +23,24 @@ sequenceDiagram
 
 ## Paths by destination
 
-### A. Streaming → ClickHouse (serving — отдача данных потребителям)
+### A. Streaming (потоковая доставка) → ClickHouse (serving — отдача данных потребителям)
 
 1. Producer пишет в topic (`sensorgrid.telemetry`, …).
 2. ClickHouse **Kafka** table engine или внешний consumer → `INSERT` в MergeTree.
-3. Materialized View считает агрегаты в real-near-time.
+3. **Materialized View** (MV — материализованное представление: автопис в целевую таблицу при INSERT) считает агрегаты в real-near-time.
 4. TTL/merges чистят hot storage.
 
 **Когда:** дашборды, алерты, последние N дней.
 
-### B. Streaming / batch → Iceberg (lake)
+### B. Streaming / **batch** (пакетная запись) → Iceberg (lake — озёрный слой)
 
-1. Events land in `raw/` (JSON/Parquet) или пишутся writer'ом напрямую.
-2. Iceberg commit → новый snapshot в `warehouse/`.
-3. Compaction job переписывает мелкие файлы.
+1. Events land in `raw/` (JSON/Parquet) или пишутся **writer** (писатель таблиц) напрямую.
+2. **Commit** Iceberg (атомарная фиксация metadata) → новый **snapshot** (снимок состояния таблицы) в `warehouse/`.
+3. **Compaction** (компактация — объединение мелких файлов) job переписывает мелкие файлы.
 
-**Когда:** исторический анализ, time travel, multi-engine (Spark later).
+**Когда:** исторический анализ, **time travel** (чтение данных на момент в прошлом), multi-engine (Spark later).
 
-### C. Dual write (демо)
+### C. Dual write (двойная запись — параллельно в Kafka и lake/файлы)
 
 Generators умеют:
 
@@ -78,7 +78,7 @@ s3://clickhouse-backups/<cluster>/...
 |---------|------------|
 | Broker down | Buffer to disk/`data/out`, retry |
 | CH slow | Kafka lag; backpressure |
-| Small Iceberg files | Scheduled rewrite_data_files |
+| Small Iceberg files | Scheduled **compaction** (`rewrite_data_files`) |
 | Duplicate events | ReplacingMergeTree / idempotent keys |
 
 ## Related

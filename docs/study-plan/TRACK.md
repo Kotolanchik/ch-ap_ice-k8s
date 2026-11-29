@@ -2,7 +2,7 @@
 
 Один путь от нуля до mock interview. Отмечай `- [ ]` → `- [x]`. Оценки часов — ориентир; важнее **exit criteria** фазы.
 
-**Порядок приоритета:** ориентация + bootstrap → **глубина ClickHouse** → **Iceberg** → **Kubernetes** → синтез.
+**Порядок приоритета:** ориентация + **bootstrap** (первичная инициализация стенда) → **глубина ClickHouse** → **Iceberg** → **Kubernetes** → синтез.
 
 Связанные фазы: [`README.md`](README.md) · `00`–`09`.
 
@@ -87,7 +87,7 @@
 - [ ] [`06-iceberg-mutations-partitions-time-travel-branches.md`](06-iceberg-mutations-partitions-time-travel-branches.md)
 - [ ] Docs: schema/partition evolution, row-level, time-travel, branching, metadata, clustering, concurrency
 - [ ] SQL: `04`–`08`, `10`–`12`
-- [ ] CoW/MoR таблица + time travel рассказ
+- [ ] CoW/MoR (Copy-on-Write / Merge-on-Read) таблица + time travel рассказ
 - [ ] **Exit 06** выполнен
 
 ### День 21–22 · Фаза 07 (~5–7 ч)
@@ -105,7 +105,7 @@
 ### День 23–26 · Фаза 08
 
 - [ ] [`08-kubernetes-platform.md`](08-kubernetes-platform.md)
-- [ ] Docs: kind → pods → statefulset → services → config → hpa → cronjob → rbac → netpol → helm → troubleshooting
+- [ ] Docs: kind → pods → statefulset → services → config → HPA → CronJob → RBAC → netpol → helm → troubleshooting
 - [ ] kind up **или** полный разбор манифестов с конспектом
 - [ ] Пройти `k8s/manifests/*` и `k8s/helm/polylake/`
 - [ ] Связка CronJob ↔ compact jobs

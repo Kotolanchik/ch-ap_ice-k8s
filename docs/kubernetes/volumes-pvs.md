@@ -1,5 +1,7 @@
 # Volumes, PV, PVC в PolyLake
 
+**PVC** (PersistentVolumeClaim — запрос постоянного тома) — заявка приложения на постоянный диск; **PV** (PersistentVolume — том в кластере) — фактический том; **volume** (том — смонтированное хранилище в pod) связывается через `volumeMount`.
+
 ## Краткая модель
 
 ```
@@ -46,7 +48,7 @@ spec:
   storageClassName: standard
 ```
 
-StatefulSet `volumeClaimTemplates` предпочтительнее ручных PVC на реплику:
+**StatefulSet** (контроллер для stateful-приложений с стабильной идентичностью) `volumeClaimTemplates` предпочтительнее ручных PVC на реплику:
 
 ```yaml
 volumeClaimTemplates:

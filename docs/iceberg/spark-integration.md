@@ -83,7 +83,7 @@ Idempotent daily job SensorGrid: всегда `overwritePartitions` для `days
 
 ---
 
-## Maintenance (обслуживание Iceberg) из Spark
+## Maintenance (обслуживание — регулярные работы по компактации и очистке) из Spark
 
 ```sql
 CALL polylake.system.rewrite_data_files(table => 'sensorgrid.telemetry');
@@ -91,7 +91,7 @@ CALL polylake.system.expire_snapshots(table => 'sensorgrid.telemetry', retain_la
 CALL polylake.system.remove_orphan_files(table => 'sensorgrid.telemetry');
 ```
 
-Stubs jobs:
+**Stub** (заглушка) jobs:
 
 - `lakehouse/spark/jobs/ingest_transitpulse.py`
 - `lakehouse/spark/jobs/compact_sensorgrid.py`

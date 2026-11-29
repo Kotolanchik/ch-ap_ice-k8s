@@ -13,7 +13,7 @@
 
 Минимизировать blast radius:
 
-- Генераторы **не** должны писать напрямую в PVC ClickHouse API admin.
+- Генераторы **не** должны писать напрямую в **PVC** (PersistentVolumeClaim — запрос постоянного тома) ClickHouse API admin.
 - Внешний мир **не** должен читать MinIO bucket без **Ingress** (входной HTTP(S)-трафик снаружи кластера)/ключей.
 - TransitPulse PII-контур ограничить.
 

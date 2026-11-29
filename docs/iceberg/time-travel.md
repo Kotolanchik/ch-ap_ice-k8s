@@ -12,7 +12,7 @@
 - `operation` (`append`, `overwrite`, `delete`, …)
 - summary (кол-во добавленных файлов и т.д.)
 
-Читатель выбирает snapshot явно или берёт **current** из catalog.
+Читатель выбирает snapshot явно или берёт **current** из **catalog** (каталог метаданных таблиц).
 
 ---
 

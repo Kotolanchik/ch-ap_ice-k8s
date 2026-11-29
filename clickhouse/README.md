@@ -24,14 +24,14 @@
 | **AMT** (AggregatingMergeTree) | Движок для хранения **AggregateFunction**-состояний; финализация через `-Merge`. |
 | **RMT** (ReplacingMergeTree) | Движок: при merge оставляет одну версию строки по ключу сортировки (часто с колонкой версии). |
 | **CollapsingMergeTree** | Движок с колонкой `Sign` (±1): пары строк «отменяют» друг друга при merge. |
-| **Projection** | projection (проекция — альтернативный ORDER BY или агрегат внутри MergeTree) |
-| **Dictionary** | dictionary (словарь — справочник в памяти для быстрого `dictGet` без JOIN) |
+| **Projection** | Проекция — альтернативный ORDER BY или агрегат внутри MergeTree (`ADD PROJECTION`). |
+| **Dictionary** | Словарь — in-memory справочник для быстрого `dictGet` без JOIN. |
 | **Kafka Engine** | Движок-таблица, читающая топик Kafka/Redpanda; обычно + MV → MergeTree. |
 | **Keeper** (ClickHouse Keeper) | Сервис координации (аналог ZooKeeper) для репликации и распределённых DDL. |
 | **ReplicatedMergeTree** | MergeTree с репликацией через Keeper: несколько реплик одной таблицы. |
 | **Distributed** | Движок-«прокси»: раздаёт запросы/вставки по шардам кластера. |
 | **async_insert** | Режим: мелкие INSERT буферизуются на сервере и сбрасываются батчем. |
-| **mutation** | mutation (мутация — тяжёлая перепись parts через `ALTER … UPDATE/DELETE`); есть lightweight DELETE. |
+| **mutation** | Мутация — тяжёлая асинхронная перепись parts через `ALTER … UPDATE/DELETE`; есть lightweight DELETE. |
 | **MinIO** | S3-совместимое объектное хранилище; в PolyLake — бакеты `warehouse` (корень озера — префикс таблиц Iceberg на object storage), `clickhouse-backups`, `raw`. |
 | **Redpanda** | Брокер с протоколом Kafka; в Compose заменяет Kafka для локального стенда. |
 | **Compose** (Docker Compose) | Описание и запуск нескольких контейнеров одной командой — primary local stack v1. |

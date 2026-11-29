@@ -1,6 +1,6 @@
 # Apache Iceberg изнутри — ментальная модель
 
-Этот файл — **mental model** (мысленная модель) для собеседования: «файлы не правят на месте», слои метаданных, ACID, CoW/MoR, зачем maintenance. Детальная иерархия JSON — в [`docs/iceberg/architecture.md`](../iceberg/architecture.md).
+Этот файл — **mental model** (мысленная модель) для собеседования: «файлы не правят на месте», слои метаданных, ACID, **CoW/MoR** (Copy-on-Write / Merge-on-Read), зачем **maintenance** (обслуживание — регулярные работы по компактации и очистке). Детальная иерархия JSON — в [`docs/iceberg/architecture.md`](../iceberg/architecture.md).
 
 **Apache Iceberg** — открытый **table format** (табличный формат озера данных: схема + снимки + список файлов отдельно от байтов Parquet). В PolyLake таблицы лежат в **MinIO** (S3-совместимое object storage — объектное хранилище), указатель на актуальный снимок — в **catalog** (каталог метаданных таблиц). Это **cold path** (холодный путь — дешёвое долгое хранение) / lakehouse рядом с ClickHouse.
 
@@ -97,7 +97,7 @@ flowchart TD
 
 ---
 
-## 6. Зачем compaction / maintenance (small files)
+## 6. Зачем compaction (компактация) / maintenance (small files)
 
 Каждый мелкий commit → много маленьких Parquet. Читатели открывают тысячи файлов → деградация (та же болезнь, что «too many parts» в ClickHouse).
 

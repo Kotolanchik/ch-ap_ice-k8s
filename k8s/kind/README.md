@@ -1,8 +1,8 @@
 # kind — локальный кластер PolyLake
 
-**kind** (**K**ubernetes **IN** **D**ocker) поднимает полноценный **Kubernetes**-кластер внутри Docker-контейнеров на ноутбуке: без облака, Yandex Managed K8s и т.п. Конфиг кластера — [`cluster.yaml`](cluster.yaml); приложения кладутся отдельно (`../manifests/` или Helm).
+**kind** (Kubernetes in Docker — локальный K8s в контейнерах Docker) поднимает полноценный **Kubernetes** (K8s — оркестратор контейнеров)-кластер внутри Docker-контейнеров на ноутбуке: без облака, Yandex Managed K8s и т.п. Конфиг кластера — [`cluster.yaml`](cluster.yaml); приложения кладутся отдельно (**manifest** (манифест — YAML-описание ресурса) в `../manifests/` или **Helm** (пакетный менеджер K8s)).
 
-В PolyLake kind — «песочница» для фазы 4: те же манифесты, что пойдут в прод-кластер, но storage class и сеть — локальные.
+В PolyLake kind — «песочница» для фазы 4: те же manifest'ы, что пойдут в прод-кластер, но **StorageClass** (класс хранения — политика provisioner) и сеть — локальные.
 
 ---
 
@@ -10,7 +10,7 @@
 
 | Файл | Назначение |
 |------|------------|
-| `cluster.yaml` | Имя кластера `polylake`, 1 control-plane + 1 worker, **extraPortMappings** (NodePort → порты хоста) |
+| `cluster.yaml` | Имя кластера `polylake`, 1 control-plane + 1 worker, **extraPortMappings** (**NodePort** (порт на узле кластера) → порты хоста) |
 | `README.md` | Быстрый старт и порты |
 
 **Control-plane** (узел control plane — API и планирование) — узел с API Kubernetes и control-plane компонентами.  
@@ -55,22 +55,22 @@ kubectl apply -f k8s/manifests/redpanda.yaml
 kubectl apply -f k8s/manifests/clickhouse.yaml
 ```
 
-Подробный порядок (RBAC, CronJob, HPA, monitoring): [`../manifests/README.md`](../manifests/README.md) и [`../README.md`](../README.md).
+Подробный порядок (**RBAC** (Role-Based Access Control — ролевой доступ), **CronJob** (задание по расписанию), **HPA** (Horizontal Pod Autoscaler — автомасштабирование подов по нагрузке), monitoring): [`../manifests/README.md`](../manifests/README.md) и [`../README.md`](../README.md).
 
-### Helm (частичный chart)
+### Helm (частичный **chart** (Helm-чарт — пакет шаблонов))
 
 ```bash
 helm upgrade --install polylake k8s/helm/polylake \
   -n polylake --create-namespace
 ```
 
-Chart **не** деплоит MinIO/ClickHouse/Redpanda — только namespaces и опциональные CronJob/HPA/Ingress. См. [`../helm/polylake/README.md`](../helm/polylake/README.md).
+Chart **не** деплоит MinIO/ClickHouse/Redpanda — только **namespace** (пространство имён K8s) и опциональные CronJob/HPA/**Ingress** (входной HTTP(S)-трафик снаружи кластера). См. [`../helm/polylake/README.md`](../helm/polylake/README.md).
 
 ---
 
 ## Порты с хоста
 
-Соответствие задано в `cluster.yaml` (`extraPortMappings`) и в Service `type: NodePort` манифестов:
+Соответствие задано в `cluster.yaml` (`extraPortMappings`) и в **Service** (сервис — стабильный DNS) `type: NodePort` manifest'ов:
 
 | Сервис | Host | NodePort в кластере |
 |--------|------|---------------------|
@@ -99,7 +99,7 @@ kubectl -n polylake get pods,pvc
 kubectl describe node
 ```
 
-PVC в Pending — смотрите default StorageClass / provisioner на kind (`docs/kubernetes/volumes-pvs.md`, `troubleshooting.md`).
+**PVC** (PersistentVolumeClaim — запрос постоянного тома) в Pending — смотрите default StorageClass / provisioner на kind (`docs/kubernetes/volumes-pvs.md`, `troubleshooting.md`).
 
 ---
 

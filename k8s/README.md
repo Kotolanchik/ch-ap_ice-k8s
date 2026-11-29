@@ -15,31 +15,32 @@
 | **Kubernetes (K8s)** | Оркестратор контейнеров: Pod, Service, volume, масштабирование. |
 | **kind** (Kubernetes IN Docker) | Локальный K8s-кластер из Docker-контейнеров, без облака. |
 | **kubectl** | CLI к API Kubernetes (`apply`, `get`, `logs`, …). |
-| **манифест** | YAML с описанием объекта K8s (Namespace, Deployment, …). |
-| **namespace** | Логический отсек имён внутри кластера (`polylake`, `polylake-gen`, `polylake-monitoring`). |
-| **Pod** | Минимальная единица запуска: один/несколько контейнеров. |
-| **Deployment** | Контроллер для **stateless** приложений (реплики, rolling update). |
-| **StatefulSet** | Контроллер для **stateful** (БД, брокеры): стабильные имена, часто свой диск. |
-| **Service** | Стабильный сетевой endpoint к pod’ам (DNS внутри кластера). |
-| **NodePort** | Тип Service: порт на узле кластера → доступ с хоста (основной путь в kind). |
-| **Ingress** | HTTP(S)-маршрутизация по hostname/path; нужен Ingress Controller (nginx и т.п.). |
-| **Secret** | Секреты (пароли, ключи) → env или файл в pod. |
-| **ConfigMap** | Несекретная конфигурация (XML, URI catalog, scrape-config). |
-| **PVC** (PersistentVolumeClaim) | Заявка на постоянный диск; переживает рестарт pod. |
-| **PV** (PersistentVolume) | Сам том; на kind обычно создаётся dynamic provisioner’ом. |
-| **HPA** (Horizontal Pod Autoscaler) | Автомасштабирование реплик по CPU/метрикам (нужен metrics-server). |
-| **NetworkPolicy** | Firewall на уровне pod (нужен CNI с поддержкой NetPol). |
-| **RBAC** | Кто (ServiceAccount) что может делать с API K8s (Role + RoleBinding). |
-| **CronJob** | Расписание Job’ов (compaction, expire snapshots). |
-| **Helm** | Пакетный менеджер K8s: шаблоны + `values.yaml` → `install`/`upgrade`. |
-| **chart / release** | Пакет Helm / установленный экземпляр chart’а в кластере. |
+| **manifest** (манифест — YAML-описание ресурса) | YAML с описанием объекта K8s (Namespace, Deployment, …). |
+| **namespace** (пространство имён — логический отсек в кластере) | Отсек имён (`polylake`, `polylake-gen`, `polylake-monitoring`). |
+| **Pod** (под — минимальная единица запуска) | Один/несколько контейнеров. |
+| **Deployment** (контроллер для stateless-реплик) | Реплики, rolling update. |
+| **StatefulSet** (контроллер для stateful с стабильной идентичностью) | БД, брокеры: стабильные имена, часто свой диск. |
+| **Service** (сервис — стабильный DNS/endpoint к pod’ам) | Доступ внутри кластера. |
+| **NodePort** | Тип Service: порт на узле → доступ с хоста (основной путь в kind). |
+| **Ingress** (входной HTTP(S)-трафик снаружи кластера) | Маршрутизация по hostname/path; нужен Ingress Controller. |
+| **Secret** (секрет — чувствительные данные) | Пароли, ключи → env или файл в pod. |
+| **ConfigMap** (карта конфигурации без секретов) | XML, URI catalog, scrape-config. |
+| **PVC** (PersistentVolumeClaim — запрос постоянного тома) | Переживает рестарт pod. |
+| **PV** (PersistentVolume — сам том) | На kind обычно создаётся dynamic provisioner’ом. |
+| **HPA** (Horizontal Pod Autoscaler — автомасштабирование подов по нагрузке) | По CPU/метрикам (нужен metrics-server). |
+| **NetworkPolicy** (сетевая политика — firewall между pod’ами) | Нужен CNI с поддержкой NetPol. |
+| **RBAC** (Role-Based Access Control — ролевой доступ к API) | ServiceAccount + Role + RoleBinding. |
+| **CronJob** (задание по расписанию) | Job’ы compaction / expire snapshots. |
+| **Helm** (пакетный менеджер K8s) | Шаблоны + `values.yaml` → `install`/`upgrade`. |
+| **chart** (Helm-чарт — пакет шаблонов) / **release** (установленный экземпляр) | Пакет Helm / экземпляр в кластере. |
+| **values** (параметры чарта) | Переопределения в `values.yaml`. |
 
 Компоненты PolyLake в этих YAML:
 
-- **MinIO** — S3-совместимое object storage (warehouse Iceberg).
+- **MinIO** — S3-совместимое object storage (**warehouse** — склад данных / бакет озера Iceberg).
 - **ClickHouse** — аналитическая СУБД (hot-витрины).
 - **Redpanda** — брокер с Kafka API (шина доменов).
-- **Iceberg** — таблицы поверх S3; REST catalog в манифестах пока только как ConfigMap URI, без Deployment catalog.
+- **Iceberg** — таблицы поверх S3; REST **catalog** (каталог метаданных) в манифестах пока только как ConfigMap URI, без Deployment catalog.
 
 ---
 

@@ -112,7 +112,7 @@ Labels для consumers:
 
 Запрос в Grafana: `{namespace="polylake", domain="transitpulse"} |= "ingest error"`.
 
-Позже — **Promtail** / Grafana Agent DaemonSet на нодах; в скелете достаточно `kubectl logs` + Loki stub для рассказа на интервью.
+Позже — **Promtail** / Grafana Agent DaemonSet на нодах; в скелете достаточно `kubectl logs` + Loki **stub** (заглушка — учебный каркас без полного стека) для рассказа на интервью.
 
 ---
 

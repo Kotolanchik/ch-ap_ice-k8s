@@ -1,6 +1,6 @@
-# Compose — PolyLake local stack
+# Compose — локальный стек PolyLake
 
-Сервисы: **MinIO**, **Redpanda**, **ClickHouse Keeper**, **ClickHouse-01** (+ опционально CH-02).
+Сервисы: **MinIO** (через образ `pgsty/silo` — S3-совместимый fork после снятия `minio/minio` с Docker Hub), **Redpanda** (брокер Kafka API), **ClickHouse Keeper** (координация реплик), **ClickHouse-01** (+ опционально CH-02).
 
 ## Ports
 
@@ -34,11 +34,11 @@ docker compose -f compose/docker-compose.yml --env-file compose/.env down
 # + volumes: down -v
 ```
 
-Или: `.\scripts\bootstrap.ps1` / `./scripts/bootstrap.sh`
+Или **bootstrap** (первичная инициализация стенда): `.\scripts\bootstrap.ps1` / `./scripts/bootstrap.sh`
 
 ## Buckets (minio-init)
 
-- `warehouse` — Iceberg
+- `warehouse` — корневой бакет **Apache Iceberg** (table format — метаданные и snapshot поверх Parquet)
 - `clickhouse-backups` — бэкапы CH
 - `raw` — сырые выгрузки
 

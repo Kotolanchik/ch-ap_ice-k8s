@@ -1,8 +1,8 @@
-# Metadata tables (системные таблицы метаданных): snapshots, files, manifests, history, partitions
+# Metadata tables (системные таблицы метаданных): snapshot (снимки), files, manifests, history, partitions
 
 Движки с **Iceberg SQL extensions** (расширения SQL для `table.snapshots` и т.п.) экспонируют **metadata tables** — виртуальные таблицы `table.$имя`, отражающие слои метаданных — без обхода S3 вручную.
 
-В PolyLake это основной инструмент **операторов** и **интервью**: отладить ingest **TransitPulse**, размер озера **MarketPulse**, skew партиций **SensorGrid**.
+В PolyLake это основной инструмент **операторов** и **интервью**: отладить **ingest** (приём данных в lake) **TransitPulse**, размер озера **MarketPulse**, skew партиций **SensorGrid**.
 
 Слои «снизу вверх»: [architecture.md](./architecture.md).
 

@@ -153,9 +153,10 @@ docker compose -f compose/docker-compose.yml --env-file compose/.env up -d --for
 Проверка списка (через образ `mc` — MinIO Client):
 
 ```powershell
-docker run --rm --network polylake minio/mc `
-  alias set local http://minio:9000 minioadmin minioadmin
-# удобнее одной командой после alias в том же entrypoint — или открыть Console
+# Образ minio/mc снят с Docker Hub (2026-09); используем pgsty/silo (внутри есть mc)
+docker run --rm --network polylake --entrypoint /bin/sh pgsty/silo:latest `
+  -c "mc alias set local http://minio:9000 minioadmin minioadmin && mc ls local"
+# или открыть Console: http://127.0.0.1:9001
 ```
 
 Практичнее открыть Console → Buckets → `warehouse` и смотреть префиксы вроде `transitpulse/`, `marketpulse/`, `sensorgrid/` **после** появления реальных Iceberg-таблиц.

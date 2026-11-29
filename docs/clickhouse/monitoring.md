@@ -58,7 +58,7 @@ ORDER BY metric;
 3. **Replication delay** max  
 4. **Query p95** readonly users  
 5. **Kafka lag** `transitpulse.trip_events`  
-6. **TTL / disk by volume** hot vs cold path  
+6. **TTL / disk by volume** — **hot path** (горячий путь — Kafka/MergeTree realtime) vs **cold path** (холодный путь — озеро Iceberg)  
 7. **Dictionary** (словарь) reload failures  
 8. **Backup success** (`system.backups`)
 

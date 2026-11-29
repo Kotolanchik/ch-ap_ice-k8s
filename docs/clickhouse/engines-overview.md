@@ -119,7 +119,7 @@ CREATE TABLE demo.ext_http
 ENGINE = URL('https://example.com/data.json', JSONEachRow);
 ```
 
-**MarketPulse:** редкий pull прайсинга; лучше Dictionary HTTP для lookup.
+**MarketPulse:** редкий pull прайсинга; лучше **Dictionary** (словарь — in-memory справочник для `dictGet`) HTTP для lookup.
 
 ---
 
@@ -241,7 +241,7 @@ FROM iceberg('http://minio:9000/polylake/warehouse/mp_orders/', 'Parquet');
 | нет транзакций lake | **snapshot** (снимок) id, **time travel** (путешествие во времени) |
 | one-off export SensorGrid | канонический **cold path** (холодный путь) PolyLake |
 
-**Cold path**: Spark → Iceberg на MinIO; ClickHouse для ад-hoc и сверки с MarketPulse витринами.
+**cold path** (холодный путь — озеро Iceberg на MinIO, не realtime CH): Spark → Iceberg на MinIO; ClickHouse для ад-hoc и сверки с MarketPulse витринами.
 
 См. [iceberg-read.md](./iceberg-read.md).
 

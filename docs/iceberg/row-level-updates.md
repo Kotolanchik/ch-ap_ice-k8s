@@ -6,8 +6,8 @@ Iceberg изначально силён в **immutable append** (дописыв�
 
 | Сигнал | Режим | Таблица-пример |
 |--------|-------|----------------|
-| Пишем редко, читаем часто | CoW | `marketpulse.product_catalog` |
-| CDC / частые правки / refunds | MoR | `marketpulse.orders`, `transitpulse.trips` |
+| Пишем редко, читаем часто | **CoW** | `marketpulse.product_catalog` |
+| CDC / частые правки / refunds | **MoR** | `marketpulse.orders`, `transitpulse.trips` |
 | Массовый DELETE по партиции | CoW rewrite или INSERT OVERWRITE partition | `sensorgrid.telemetry` (час) |
 | Аудит без физического DELETE | Append-only correction table | `transitpulse.trip_corrections` |
 

@@ -4,7 +4,7 @@
 
 ClickHouse — append-friendly OLAP: «править строку» физически означает переписать часть данных. На собеседовании сравнивают четыре подхода:
 
-1. **ALTER TABLE … UPDATE/DELETE** (тяжёлые **мутации**, mutations)
+1. **ALTER TABLE … UPDATE/DELETE** (тяжёлая **mutation** (мутация — асинхронная перезапись parts))
 2. **Lightweight DELETE** (лёгкое удаление, маркировка без немедленной перезаписи)
 3. **Логическое удаление** через движок (`ReplacingMergeTree`, `CollapsingMergeTree`, `is_deleted`)
 4. **TTL DELETE** — фоновое удаление по возрасту/условию

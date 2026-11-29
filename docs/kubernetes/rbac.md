@@ -87,7 +87,7 @@ Consumer читает Secret через mount (kubelet), ему не нужно 
 ## Product narrative
 
 - TransitPulse correction job — SA `polylake-spark` в namespace `polylake`.
-- Генераторы в `polylake-gen` — отдельный SA без доступа к PVC ClickHouse.
+- Генераторы в `polylake-gen` — отдельный SA без доступа к **PVC** (PersistentVolumeClaim — запрос постоянного тома) ClickHouse.
 - Audit: кто создал Job compaction — по SA + Event history.
 
 ---

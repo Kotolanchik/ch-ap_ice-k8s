@@ -1,4 +1,4 @@
-# Jobs и CronJobs
+# Job (задание — одноразовый batch) и CronJob (задание по расписанию)
 
 ## Job (задание — одноразовый batch)
 
@@ -32,11 +32,11 @@ spec:
 
 ---
 
-## CronJob (задание по расписанию)
+## CronJob (задание по расписанию — периодический Job в K8s)
 
 Расписание в cron-синтаксисе.
 
-**Критично для SensorGrid compaction:**
+**Критично для SensorGrid compaction** (компактация Iceberg — `rewrite_data_files`):
 
 ```yaml
 apiVersion: batch/v1
@@ -79,7 +79,7 @@ spec:
 
 ---
 
-## Связь с Iceberg maintenance
+## Связь с Iceberg maintenance (обслуживание — компактация и очистка)
 
 Порядок в одном скрипте/последовательных CronJob:
 

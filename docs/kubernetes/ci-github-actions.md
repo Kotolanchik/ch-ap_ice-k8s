@@ -17,7 +17,7 @@ push/PR → lint YAML → build spark-jobs image → kind e2e (optional) → hel
 | `kubectl apply --dry-run=client` (**dry-run** — проверка без записи в API) | синтаксис `k8s/manifests/` | платформа |
 | `helm template` | рендер `k8s/helm/polylake` | все домены |
 | `kubeconform` / `kube-linter` | схема API | — |
-| kind job | apply ns + minio + redpanda | smoke |
+| kind job | apply ns + minio + redpanda | **smoke** (дымовая проверка — быстрый smoke-тест) |
 | push image | `polylake/spark-jobs` | SensorGrid compact |
 
 ---

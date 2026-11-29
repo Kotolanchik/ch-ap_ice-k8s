@@ -6,7 +6,7 @@
 
 ## Connector basics
 
-Файл каталога: `lakehouse/trino/catalog/iceberg.properties`.
+Файл **Trino catalog** (конфиг connector в кластере, не путать с Iceberg catalog): `lakehouse/trino/catalog/iceberg.properties`.
 
 Ключевые свойства:
 

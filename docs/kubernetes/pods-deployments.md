@@ -12,7 +12,7 @@
 
 | Компонент | Почему Deployment |
 |-----------|-------------------|
-| Iceberg REST catalog | Stateless, state в MinIO + backend DB |
+| Iceberg REST **catalog** (каталог метаданных таблиц) | Stateless, state в MinIO + backend DB |
 | Kafka/Redpanda **consumers** (ingest) | Горизонтальное масштабирование |
 | Генераторы событий | Легко масштабировать **HPA** (Horizontal Pod Autoscaler — автомасштабирование подов по нагрузке) |
 | Trino coordinator/worker* | Часто StatefulSet/спец-чарты, но концепт «реплики» тот же |

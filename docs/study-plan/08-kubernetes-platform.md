@@ -19,7 +19,7 @@
 - [ ] Service, Ingress
 - [ ] ConfigMap / Secret (+ обзор secrets management)
 - [ ] HPA / resources
-- [ ] Job / CronJob (compact)
+- [ ] Job / **CronJob** (задание по расписанию — compact Iceberg)
 - [ ] RBAC, NetworkPolicy
 - [ ] Helm **chart** (чарт — пакет шаблонов) / **values** (values — параметры chart) `polylake`
 - [ ] Observability stubs, troubleshooting

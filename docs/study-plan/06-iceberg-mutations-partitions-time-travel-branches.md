@@ -14,7 +14,7 @@
 
 - [ ] Schema evolution: add/rename/reorder/type widen
 - [ ] Partition evolution / hidden partitioning
-- [ ] Row-level: MERGE, DELETE; CoW vs MoR
+- [ ] Row-level: MERGE, DELETE; **CoW** (Copy-on-Write) vs **MoR** (Merge-on-Read)
 - [ ] Time travel AS OF, rollback to snapshot
 - [ ] Branches и tags (аудит, «prod» vs «experimental»)
 - [ ] Metadata tables: `.snapshots`, `.files`, `.manifests`, …

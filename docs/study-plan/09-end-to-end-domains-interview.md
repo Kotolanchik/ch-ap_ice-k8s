@@ -6,7 +6,7 @@
 
 ## Почему эта фаза сейчас
 
-Все зависимости закрыты: ты умеешь hot path, cold path и платформу. Здесь нет «новой теории ради теории» — только синтез, пробелы и давление таймера.
+Все зависимости закрыты: ты умеешь **hot path** (горячий путь — низкая задержка в ClickHouse), **cold path** (холодный путь — дешёвое долгое хранение в Iceberg) и платформу. Здесь нет «новой теории ради теории» — только синтез, пробелы и давление таймера.
 
 ---
 
@@ -44,7 +44,7 @@
 | Домен | ClickHouse | Iceberg | K8s |
 |-------|------------|---------|-----|
 | TransitPulse | `12_kafka_pipeline.sql`, Collapsing `14`/`16` | `01`, `05`, `expire_transitpulse_snapshots.py` | ingest + expire narratives |
-| MarketPulse | `02` RMT, `11` dict, `19` bloom | `02`, `04` schema | HPA clicks |
+| MarketPulse | `02` RMT, `11` dict, `19` bloom | `02`, `04` schema | **HPA** (Horizontal Pod Autoscaler — автомасштаб) clicks |
 | SensorGrid | `04`–`09` TTL, `17` Graphite, `27` arrays, `22` async | `03`, `09`, `compact_sensorgrid.py` | `cronjob-compact.yaml` |
 
 ---
@@ -81,7 +81,7 @@
 ### Лаба 4 — SensorGrid E2E
 
 1. Выбери 2 TTL-скрипта (`04`/`07`/`09`) + `17` или `27` + `22`.
-2. Iceberg `03` + `09` maintenance + `compact_sensorgrid.py`.
+2. Iceberg `03` + `09` **maintenance** (обслуживание) + `compact_sensorgrid.py`.
 3. Покажи `cronjob-compact.yaml`: Forbid, schedule.
 4. **Артефакт:** политика хранения (7d hot / 30d / cold) — одна схема.
 

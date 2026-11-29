@@ -1,6 +1,6 @@
 # ClickHouse Docker configs — PolyLake
 
-XML-конфигурация **ClickHouse Server**, которую Docker Compose монтирует в контейнеры `polylake-ch-01` / `polylake-ch-02`. Это не «второй ClickHouse», а **настройки** к образу `clickhouse/clickhouse-server:24.8`.
+XML-конфигурация **ClickHouse Server**, которую Docker Compose монтирует в контейнеры `polylake-ch-01` / `polylake-ch-02`. Это не «второй ClickHouse», а **настройки** к образу `clickhouse/clickhouse-server:24.8`. В `storage.xml` задаётся **hot path** (горячий путь — быстрый локальный том) / **cold path** (холодный путь — tier на отдельном диске/volume); **quota** (квота — лимиты ресурсов за интервал) — в `users.d/`.
 
 ---
 

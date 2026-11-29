@@ -1,4 +1,4 @@
-# Branches (ветки метаданных) и tags (именованные snapshot)
+# Branches (ветки метаданных) и tags (именованные snapshot — закреплённый снимок таблицы)
 
 ## Зачем
 
@@ -14,7 +14,7 @@
 Модели:
 
 1. **Iceberg table branches/refs** (встроенные refs в metadata таблицы).
-2. **Nessie catalog** — git-like для многих таблиц сразу (catalog-level commits).
+2. **Nessie catalog** (каталог git-like — ветки/теги на уровне всего озера) — для многих таблиц сразу (catalog-level commits).
 
 На собесе различайте: *table-level branch* vs *catalog-level branch (Nessie)*.
 

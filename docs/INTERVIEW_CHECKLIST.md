@@ -84,11 +84,11 @@
 | Catalogs (REST, HMS, Glue) | ✅ | [catalog.md](iceberg/catalog.md) | [`rest-catalog.env.example`](../lakehouse/catalogs/rest-catalog.env.example) |
 | First table | ✅ | [first-table.md](iceberg/first-table.md) | `01` |
 | ACID / concurrency | ✅ | [acid-transactions.md](iceberg/acid-transactions.md), [concurrency-and-isolation.md](iceberg/concurrency-and-isolation.md) | [`12`](../lakehouse/sql/iceberg/12_acid_concurrency_notes.sql) |
-| CoW vs MoR updates/deletes | ✅ | [row-level-updates.md](iceberg/row-level-updates.md) | [`07`](../lakehouse/sql/iceberg/07_cow_mor_updates.sql) |
+| CoW (Copy-on-Write — копия при записи) vs MoR (Merge-on-Read — слияние при чтении) | ✅ | [row-level-updates.md](iceberg/row-level-updates.md) | [`07`](../lakehouse/sql/iceberg/07_cow_mor_updates.sql) |
 | Schema evolution | ✅ | [schema-evolution.md](iceberg/schema-evolution.md) | [`04`](../lakehouse/sql/iceberg/04_schema_evolution_demo.sql) |
 | Partitioning / evolution | ✅ | [partition-evolution.md](iceberg/partition-evolution.md) | [`06`](../lakehouse/sql/iceberg/06_partitioning_evolution.sql) |
 | Clustering / Z-order | ✅ | [clustering-zorder.md](iceberg/clustering-zorder.md) | [`10`](../lakehouse/sql/iceberg/10_clustering_zorder.sql) |
-| Time travel / rollback | ✅ | [time-travel.md](iceberg/time-travel.md) | [`05`](../lakehouse/sql/iceberg/05_time_travel_demo.sql) |
+| Time travel (чтение на момент в прошлом) / rollback | ✅ | [time-travel.md](iceberg/time-travel.md) | [`05`](../lakehouse/sql/iceberg/05_time_travel_demo.sql) |
 | Branching & tagging | ✅ | [branching-tagging.md](iceberg/branching-tagging.md) | [`08`](../lakehouse/sql/iceberg/08_branching_tagging.sql) |
 | Metadata tables | ✅ | [metadata-tables.md](iceberg/metadata-tables.md) | `11` |
 | maintenance (обслуживание — регулярные работы по компактации и очистке) | ✅ | [compaction-and-maintenance.md](iceberg/compaction-and-maintenance.md) | [`09`](../lakehouse/sql/iceberg/09_maintenance.sql) + Spark stub (заглушка) |
@@ -109,14 +109,14 @@
 | Docker basics → K8s | ✅ | [docker-basics.md](kubernetes/docker-basics.md) | — |
 | kind bootstrap (первичная инициализация кластера) | ✅ | [kind-local.md](kubernetes/kind-local.md) | [`k8s/kind/`](../k8s/kind/) |
 | Pods / Deployments | ✅ | [pods-deployments.md](kubernetes/pods-deployments.md) | core manifests |
-| StatefulSet + PVC | ✅ | [statefulset.md](kubernetes/statefulset.md), [volumes-pvs.md](kubernetes/volumes-pvs.md) | [`statefulset-clickhouse.yaml`](../k8s/manifests/statefulset-clickhouse.yaml) |
-| Services / Ingress | ✅ | [services-ingress.md](kubernetes/services-ingress.md) | [`ingress.yaml`](../k8s/manifests/ingress.yaml) |
+| StatefulSet (stateful-контроллер) + PVC (PersistentVolumeClaim — постоянный том) | ✅ | [statefulset.md](kubernetes/statefulset.md), [volumes-pvs.md](kubernetes/volumes-pvs.md) | [`statefulset-clickhouse.yaml`](../k8s/manifests/statefulset-clickhouse.yaml) |
+| Services / Ingress (входной HTTP(S)-трафик) | ✅ | [services-ingress.md](kubernetes/services-ingress.md) | [`ingress.yaml`](../k8s/manifests/ingress.yaml) |
 | ConfigMap / Secret | ✅ | [configmaps-secrets.md](kubernetes/configmaps-secrets.md) | [`configmap-clickhouse.yaml`](../k8s/manifests/configmap-clickhouse.yaml) |
 | Secrets management (SOPS/ESO) | 🟡 | [secrets-management.md](kubernetes/secrets-management.md) | концепт + local Secret |
 | Jobs / CronJobs | ✅ | [jobs-cronjobs.md](kubernetes/jobs-cronjobs.md) | [`cronjob-compact.yaml`](../k8s/manifests/cronjob-compact.yaml) |
-| HPA / resources | ✅ | [hpa-resources.md](kubernetes/hpa-resources.md) | [`hpa.yaml`](../k8s/manifests/hpa.yaml) |
-| Probes | ✅ | [probes.md](kubernetes/probes.md) | в CH manifests |
-| RBAC | ✅ | [rbac.md](kubernetes/rbac.md) | [`rbac.yaml`](../k8s/manifests/rbac.yaml) |
+| HPA (Horizontal Pod Autoscaler — автомасштаб по нагрузке) / resources | ✅ | [hpa-resources.md](kubernetes/hpa-resources.md) | [`hpa.yaml`](../k8s/manifests/hpa.yaml) |
+| Probes (проверки живости/готовности) | ✅ | [probes.md](kubernetes/probes.md) | в CH manifests |
+| RBAC (Role-Based Access Control — ролевой доступ) | ✅ | [rbac.md](kubernetes/rbac.md) | [`rbac.yaml`](../k8s/manifests/rbac.yaml) |
 | NetworkPolicy | ✅ | [networking.md](kubernetes/networking.md) | [`networkpolicy.yaml`](../k8s/manifests/networkpolicy.yaml) |
 | Helm | ✅ | [helm-basics.md](kubernetes/helm-basics.md) | [`k8s/helm/polylake/`](../k8s/helm/polylake/) |
 | Operators | 🟡 | [operators-pattern.md](kubernetes/operators-pattern.md) | обзор без CRD install |

@@ -1,6 +1,6 @@
-# Data Generators — PolyLake
+# Генераторы данных (data generators) — PolyLake
 
-Синтетические события для трёх доменов. UTF-8 JSON/CSV. Работают **offline** (без Docker).
+Синтетические события для трёх доменов. UTF-8 JSON/CSV. Работают **offline** (офлайн — без Docker и брокера).
 
 ## Setup
 

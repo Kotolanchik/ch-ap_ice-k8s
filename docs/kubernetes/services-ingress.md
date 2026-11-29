@@ -1,4 +1,4 @@
-# Services и Ingress для query API PolyLake
+# Service (сервис — стабильный DNS) и Ingress (входной HTTP(S)-трафик снаружи кластера) для query API PolyLake
 
 ## Типы Service (сервис — стабильный DNS и балансировка к pod'ам)
 

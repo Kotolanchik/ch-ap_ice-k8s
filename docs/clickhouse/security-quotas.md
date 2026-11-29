@@ -79,7 +79,7 @@ CREATE USER analyst IDENTIFIED BY '…' SETTINGS PROFILE marketpulse_safe;
 
 ## Quotas (квоты)
 
-**Quota** (квота — лимиты потребления за интервал времени) ограничивает: queries, errors, result rows/bytes, read/write rows/bytes.
+**quota** (квота — лимиты потребления за интервал времени) ограничивает: queries, errors, result rows/bytes, read/write rows/bytes.
 
 ```sql
 CREATE QUOTA IF NOT EXISTS sensorgrid_burst

@@ -56,7 +56,7 @@ CR `SparkApplication` → driver/executor pods, **RBAC** (Role-Based Access Cont
 - Одноразовый Job.
 - Учебный кластер kind с 8GB RAM — не ставьте 5 операторов сразу.
 
-Фраза: «Operator — для сложного stateful lifecycle; не для каждого Deployment.»
+Фраза: «Operator — для сложного stateful lifecycle; не для каждого **Deployment** (контроллер для stateless-реплик).»
 
 ---
 

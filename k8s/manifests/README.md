@@ -2,9 +2,9 @@
 
 **manifest** (манифест — YAML-описание ресурса) — файл с объектами **Kubernetes** (K8s — оркестратор контейнеров). Здесь они «плоские»: без Helm-шаблонов, каждый ресурс читается целиком. Удобно для учёбы и разбора на интервью.
 
-Namespace’ы: **`polylake`** (платформа), **`polylake-gen`** (генераторы), **`polylake-monitoring`** (observability stubs).
+**Namespace** (пространство имён): **`polylake`** (платформа), **`polylake-gen`** (генераторы), **`polylake-monitoring`** (observability stubs — заглушки наблюдаемости).
 
-**Статус:** учебные скелеты. Часть ссылается на образы/сервисы, которых в репо ещё нет (`polylake/spark-jobs`, `trino`, Deployment consumer’а для HPA).
+**Статус:** учебные скелеты. Часть ссылается на образы/сервисы, которых в репо ещё нет (`polylake/spark-jobs`, `trino`, **Deployment** consumer’а для **HPA** (Horizontal Pod Autoscaler — автомасштабирование подов по нагрузке)).
 
 ---
 
@@ -12,7 +12,7 @@ Namespace’ы: **`polylake`** (платформа), **`polylake-gen`** (ген�
 
 - Поднять MinIO / ClickHouse / Redpanda в kind **сейчас** (основной путь).
 - Разобрать **Secret** (секрет — чувствительные данные) → **PVC** (PersistentVolumeClaim — запрос постоянного тома) → **Deployment** (контроллер для stateless-реплик)/StatefulSet → **Service** (стабильный DNS), **probe** (проверка живости/готовности пода), labels.
-- Показать на собесе Ingress, HPA, NetworkPolicy, RBAC, CronJob на реальных файлах.
+- Показать на собесе **Ingress** (входной HTTP(S)-трафик), HPA, **NetworkPolicy** (сетевая политика), **RBAC** (Role-Based Access Control — ролевой доступ), **CronJob** (задание по расписанию) на реальных файлах.
 
 Для единого `install/upgrade` смотрите [`../helm/polylake/`](../helm/polylake/) — но workload’ы платформы пока живут **здесь**.
 
@@ -25,7 +25,7 @@ Namespace’ы: **`polylake`** (платформа), **`polylake-gen`** (ген�
 | Файл | Объекты | Зачем в PolyLake |
 |------|---------|------------------|
 | `namespace.yaml` | 2× **Namespace** | `polylake`, `polylake-gen` |
-| `minio.yaml` | **Secret**, **PVC**, **Deployment**, **Service** (NodePort) | S3 warehouse под Iceberg |
+| `minio.yaml` | **Secret**, **PVC**, **Deployment**, **Service** (NodePort) | S3 **warehouse** (склад данных — бакет/префикс озера) под Iceberg |
 | `clickhouse.yaml` | **ConfigMap**, **PVC**, **StatefulSet**, **Service** (NodePort) | Монолитный single-node CH |
 | `redpanda.yaml` | **PVC**, **StatefulSet**, **Service**, **ConfigMap** топиков | Kafka API / event bus |
 
