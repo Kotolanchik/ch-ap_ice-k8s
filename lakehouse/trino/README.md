@@ -1,0 +1,35 @@
+# Trino catalog — PolyLake
+
+**Trino** — распределённый SQL-движок для интерактивных запросов к разным источникам. В PolyLake — типичный **reader** поверх тех же таблиц Iceberg, что пишет Spark.
+
+---
+
+## Что в папке
+
+| Путь | Назначение |
+|------|------------|
+| `catalog/iceberg.properties` | Пример файла каталога для Trino 435+: connector Iceberg, **REST catalog**, native S3 → MinIO, Parquet + ZSTD |
+
+Поместите (или смонтируйте) в `etc/catalog/iceberg.properties` контейнера/пода Trino. Имена ключей сверяйте с docs вашей версии Trino.
+
+---
+
+## Важные свойства (смысл)
+
+| Ключ | Смысл |
+|------|--------|
+| `connector.name=iceberg` | Включить Iceberg connector |
+| `iceberg.catalog.type=rest` | Тот же REST, что у Spark |
+| `iceberg.rest-catalog.uri` | В примере Docker DNS `http://iceberg-rest:8181` |
+| `fs.native-s3.enabled` + `s3.endpoint` | Доступ к MinIO (`path-style-access=true`) |
+| `iceberg.file-format=PARQUET` | Согласовано с DDL `01`–`03` |
+
+Учётки MinIO в файле — **демо** (`minioadmin`); для shared env вынесите в Secret.
+
+---
+
+## Статус
+
+Сервиса Trino в [`compose/`](../../compose/) и полноценных манифестов в `k8s/` **пока нет**. Файл — контракт конфигурации для курса и будущего контейнера.
+
+Когда Spark vs когда Trino: [`../README.md`](../README.md). Теория: [`docs/iceberg/trino-integration.md`](../../docs/iceberg/trino-integration.md).
