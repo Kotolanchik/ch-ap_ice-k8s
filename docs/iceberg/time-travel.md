@@ -1,8 +1,8 @@
-# Time Travel, Snapshots и Rollback
+# Time travel (чтение данных на момент в прошлом), snapshot (снимок состояния таблицы) и rollback
 
 ## Snapshots
 
-Каждый успешный commit таблицы создаёт **snapshot** — неизменяемую версию содержимого (ссылки на manifests → data/delete files).
+Каждый успешный **commit** таблицы создаёт **snapshot** — неизменяемую версию содержимого (ссылки на manifests → data/delete files).
 
 Метаданные хранят:
 
@@ -16,7 +16,7 @@
 
 ---
 
-## As-of queries
+## As-of queries (запросы «на момент» — time travel в SQL)
 
 ### Spark SQL (типично)
 

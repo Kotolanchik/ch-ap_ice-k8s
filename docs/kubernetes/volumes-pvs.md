@@ -4,12 +4,12 @@
 
 ```
 Pod → volumeMount
-        → PersistentVolumeClaim (запрос)
-              → PersistentVolume (реальный диск)
-                    → StorageClass (provisioner)
+        → PVC (PersistentVolumeClaim — запрос постоянного тома)
+              → PV (PersistentVolume — реальный том в кластере)
+                    → StorageClass (класс хранения — политика provisioner)
 ```
 
-На kind обычно dynamic provisioning через `standard` / `local-path`.
+На kind обычно **dynamic provisioning** (динамическое создание PV по запросу PVC) через `standard` / `local-path`.
 
 ---
 
@@ -73,7 +73,7 @@ volumeClaimTemplates:
 
 ---
 
-## emptyDir tradeoffs (явно для собеса)
+## emptyDir (том в памяти/на диске ноды — только на время жизни pod)
 
 **Плюсы:** просто, быстро, нет квоты storage.  
 **Минусы:** данные умирают с pod; на node reboot — всё чисто.
@@ -100,7 +100,7 @@ volumeClaimTemplates:
 **Q: PV vs PVC?**  
 A: PVC — claim со стороны приложения; PV — ресурс кластера. Dynamic provisioning создаёт PV автоматически.
 
-**Q: Что такое StorageClass?**  
+**Q: Что такое StorageClass (класс хранения — политика provisioner)?**  
 A: Класс политики (provisioner, reclaimPolicy, volumeBindingMode).
 
 **Q: reclaimPolicy Retain vs Delete?**  

@@ -1,6 +1,6 @@
-# Troubleshooting PolyLake на Kubernetes
+# Troubleshooting (устранение неполадок) PolyLake на Kubernetes
 
-## 1. CrashLoopBackOff
+## 1. CrashLoopBackOff (цикл падения и перезапуска контейнера)
 
 **Симптом:** pod рестартует, `Restart Count` растёт.
 
@@ -14,14 +14,14 @@ kubectl -n polylake logs <pod> --previous
 | Неверный конфиг | CH, catalog | Починить ConfigMap, проверить mount path |
 | Нет доступа к MinIO | Spark job, CH S3 disk | Secret, NetPol, endpoint URL |
 | OOM | CH query, Spark driver | Поднять memory limit / уменьшить нагрузку |
-| Liveness слишком злой | CH | startupProbe, ослабить liveness |
+| **Liveness** (проба живости) слишком злой | CH | **startupProbe** (проба старта), ослабить liveness |
 | Неверный entrypoint | consumer image | Починить command/args |
 
 **TransitPulse tip:** consumer без Kafka bootstrap → crash; проверьте ConfigMap `kafka-endpoints`.
 
 ---
 
-## 2. Pending + PVC
+## 2. Pending (под не назначен на ноду) + PVC (PersistentVolumeClaim — запрос постоянного тома)
 
 **Симптом:** pod `Pending`, Events: `persistentvolumeclaim ... not bound` / `no persistent volumes available`.
 
@@ -36,7 +36,7 @@ kubectl get storageclass
 1. Нет default StorageClass.
 2. Запросили RWX, а local-path только RWO.
 3. Недостаточно disk на Docker Desktop.
-4. `volumeBindingMode: WaitForFirstConsumer` — PVC ждёт scheduling (нормально, смотрите pod events).
+4. `volumeBindingMode: WaitForFirstConsumer` (том создаётся после scheduling pod) — PVC ждёт scheduling (нормально, смотрите pod events).
 
 Фикс: уменьшить size, поменять accessMode, поставить local-path provisioner, почистить старые PVC.
 
@@ -61,7 +61,7 @@ kubectl -n polylake get pod <pod> -o yaml | findstr reason
 
 ---
 
-## 4. ImagePullBackOff
+## 4. ImagePullBackOff (не удалось скачать образ)
 
 - Опечатка тега образа
 - Нет pull secret для private registry
@@ -75,9 +75,9 @@ kind load docker-image polylake/spark-jobs:0.1.0 --name polylake
 
 ## 5. Service есть, снаружи не коннектится
 
-1. Это ClusterIP? С host нужен NodePort/Ingress/port-forward.
+1. Это **ClusterIP** (виртуальный VIP внутри кластера)? С host нужен **NodePort** (порт на узле)/Ingress/**port-forward** (проброс порта с pod на localhost).
 2. kind `extraPortMappings` совпадает с nodePort?
-3. readiness fail → endpoints пустые:
+3. **readiness** (проба готовности) fail → endpoints пустые:
 
 ```bash
 kubectl -n polylake get endpoints clickhouse

@@ -1,10 +1,10 @@
-# Partition Evolution и Hidden Partitioning
+# Эволюция партиций (partition evolution — смена spec без полного rewrite) и hidden partitioning (скрытое партиционирование)
 
 ## Hidden partitioning
 
 В Hive партиции часто **явные**: колонка `dt` в пути `.../dt=2026-11-29/`, и пользователь обязан писать `WHERE dt = ...`.
 
-В Iceberg партиционирование задаётся **transforms** над колонками источника; значения партиций **вычисляются** и хранятся в метаданных. Пользователь фильтрует по `event_ts`, а engine сам делает partition pruning по `days(event_ts)`.
+В Iceberg партиционирование задаётся **transforms** (трансформы — `days`, `bucket`, … над колонкой) над колонками источника; значения партиций **вычисляются** и хранятся в метаданных. Пользователь фильтрует по `event_ts`, а engine сам делает **partition pruning** (отсечение партиций по метаданным) по `days(event_ts)`.
 
 ```sql
 CREATE TABLE polylake.sensorgrid.telemetry (

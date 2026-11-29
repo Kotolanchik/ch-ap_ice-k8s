@@ -1,6 +1,6 @@
 # Apache Iceberg в PolyLake — индекс курса (SubQuery-style)
 
-**Apache Iceberg** — открытый **table format** (формат таблицы озера: метаданные, снимки, эволюция схемы отдельно от файлов данных). Карта тем по мотивам Iceberg Fundamentals, привязанная к доменам PolyLake:
+**Apache Iceberg** — открытый **table format** (формат таблицы озера: метаданные, **snapshot** (снимки), эволюция схемы отдельно от файлов данных). Карта тем по мотивам Iceberg Fundamentals, привязанная к доменам PolyLake:
 
 | Домен | Продукт | Типичные таблицы Iceberg |
 |-------|---------|--------------------------|
@@ -26,7 +26,7 @@
 | 8 | Snapshots, time travel | [time-travel.md](./time-travel.md) | `05` | ✅ |
 | 9 | Metadata tables | [metadata-tables.md](./metadata-tables.md) | `11` | ✅ |
 | 10 | CoW vs MoR, deletes | [row-level-updates.md](./row-level-updates.md) | `07` | ✅ |
-| 11 | Compaction & maintenance | [compaction-and-maintenance.md](./compaction-and-maintenance.md) | `09` | ✅ |
+| 11 | Compaction и maintenance (обслуживание — регулярные работы по компактации и очистке) | [compaction-and-maintenance.md](./compaction-and-maintenance.md) | `09` | ✅ |
 | 12 | Clustering / Z-order | [clustering-zorder.md](./clustering-zorder.md) | `10` | ✅ |
 | 13 | Branches & tags | [branching-tagging.md](./branching-tagging.md) | `08` | ✅ |
 | 14 | Concurrency (кратко) | [concurrency-and-isolation.md](./concurrency-and-isolation.md) | `12` | ✅ |
@@ -77,9 +77,9 @@
 |------|------------|
 | `lakehouse/catalogs/rest-catalog.env.example` | ENV REST catalog + MinIO |
 | `lakehouse/sql/iceberg/01–12` | DDL и демо SQL |
-| `lakehouse/spark/jobs/ingest_transitpulse.py` | Stub ingest |
-| `lakehouse/spark/jobs/compact_sensorgrid.py` | Stub compaction + expire (telemetry) |
-| `lakehouse/spark/jobs/expire_transitpulse_snapshots.py` | Stub expire (trips) |
+| `lakehouse/spark/jobs/ingest_transitpulse.py` | stub (заглушка) ingest |
+| `lakehouse/spark/jobs/compact_sensorgrid.py` | stub (заглушка) compaction + expire (telemetry) |
+| `lakehouse/spark/jobs/expire_transitpulse_snapshots.py` | stub (заглушка) expire (trips) |
 | `lakehouse/trino/catalog/iceberg.properties` | Trino connector |
 | `k8s/*` | [../kubernetes/](../kubernetes/) |
 
@@ -87,14 +87,14 @@
 
 ## Чеклист собеседования
 
-1. Table format vs file format; иерархия metadata ([architecture](./architecture.md)).
+1. **Table format** vs **file format**; иерархия metadata ([architecture](./architecture.md)).
 2. REST vs HMS vs Glue ([catalog](./catalog.md)).
-3. Optimistic commit + snapshot isolation ([acid-transactions](./acid-transactions.md)).
-4. Hidden partitioning + evolution (`06`).
-5. Time travel + metadata tables (`05`, `11`).
-6. CoW vs MoR (`07`).
-7. Maintenance (`09`, spark jobs).
-8. Lake (Iceberg) vs hot OLAP (ClickHouse).
+3. **Optimistic commit** (оптимистичный commit) + **snapshot isolation** ([acid-transactions](./acid-transactions.md)).
+4. **Hidden partitioning** + evolution (`06`).
+5. **Time travel** + metadata tables (`05`, `11`).
+6. **CoW** vs **MoR** (`07`).
+7. maintenance (обслуживание — регулярные работы по компактации и очистке) — `09`, spark jobs.
+8. Lake (Iceberg, cold path — холодный путь) vs hot OLAP (ClickHouse, hot path — горячий путь).
 
 ---
 

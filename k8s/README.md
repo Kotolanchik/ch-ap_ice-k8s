@@ -1,10 +1,10 @@
 # Kubernetes — PolyLake
 
-**Kubernetes** (часто **K8s**) — система оркестрации контейнеров: запускает приложения в **pod**’ах, следит за здоровьем, даёт сеть и диски, масштабирует и обновляет без ручного SSH.
+**Kubernetes** (K8s — оркестратор контейнеров) — запускает приложения в **Pod** (под — минимальная единица запуска), следит за здоровьем, даёт сеть и диски, масштабирует и обновляет без ручного SSH.
 
-Эта папка — **фаза 4** PolyLake: перенос платформы lakehouse (**MinIO**, **ClickHouse**, **Redpanda**) из Docker Compose в **локальный** Kubernetes. Compose остаётся primary для local-first v1; здесь — учебные скелеты манифестов и каркас Helm-чарта.
+Эта папка — **фаза 4** PolyLake: перенос платформы lakehouse (**MinIO**, **ClickHouse**, **Redpanda**) из Docker Compose в **локальный** Kubernetes. Compose остаётся primary для local-first v1; здесь — учебные скелеты **manifest** (манифест — YAML-описание ресурса) и каркас **chart** (Helm-чарт — пакет шаблонов).
 
-**Статус:** скелеты + docs — **не** production-ready. Образы вроде `polylake/spark-jobs` / `polylake/event-generator` в манифестах — заглушки для разбора на интервью; части объектов (Ingress→Trino, HPA→consumer) ссылаются на сервисы, которых в репо ещё нет.
+**Статус:** скелеты + docs — **не** production-ready. Образы вроде `polylake/spark-jobs` / `polylake/event-generator` в манифестах — заглушки для разбора на интервью; части объектов (**Ingress** (входной HTTP(S)-трафик снаружи кластера)→Trino, **HPA** (Horizontal Pod Autoscaler — автомасштабирование подов по нагрузке)→consumer) ссылаются на сервисы, которых в репо ещё нет.
 
 ---
 

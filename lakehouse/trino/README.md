@@ -1,6 +1,6 @@
-# Trino catalog — PolyLake
+# Каталог Trino (trino catalog — конфиг connector в кластере)
 
-**Trino** — распределённый SQL-движок для интерактивных запросов к разным источникам. В PolyLake — типичный **reader** поверх тех же таблиц Iceberg, что пишет Spark.
+**Trino** — распределённый SQL-движок для интерактивных запросов к разным источникам. В PolyLake — типичный **reader** (читатель lake без тяжёлого ETL-job) поверх тех же таблиц Iceberg, что пишет Spark.
 
 ---
 

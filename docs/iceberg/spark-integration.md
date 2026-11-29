@@ -1,6 +1,6 @@
 # Spark + Iceberg в PolyLake
 
-Apache Spark — основной **writer** lakehouse: ingest из Redpanda/Kafka, ETL bronze→silver, compaction, MERGE.
+**Apache Spark** — основной **writer** (писатель таблиц) **lakehouse** (озёрный склад): **ingest** (приём данных) из Redpanda/Kafka, ETL bronze→silver, **compaction** (компактация — объединение мелких файлов), MERGE.
 
 ---
 
@@ -83,7 +83,7 @@ Idempotent daily job SensorGrid: всегда `overwritePartitions` для `days
 
 ---
 
-## Maintenance из Spark
+## Maintenance (обслуживание Iceberg) из Spark
 
 ```sql
 CALL polylake.system.rewrite_data_files(table => 'sensorgrid.telemetry');
@@ -117,7 +117,7 @@ SELECT * FROM polylake.transitpulse.trips.manifests;
 1. Включайте **IcebergSparkSessionExtensions** иначе часть CALL/DDL недоступна.
 2. `format-version=2` нужен для row-level deletes.
 3. Контролируйте parallelism ingest'а: слишком много tasks → tiny files.
-4. Для Kafka source используйте micro-batch с **trigger и maxOffsets**, затем периодический compact.
+4. Для Kafka source используйте micro-batch с **trigger и maxOffsets**, затем периодический **compaction**.
 5. Не смешивайте path-based writes мимо catalog.
 
 ---

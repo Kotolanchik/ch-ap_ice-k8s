@@ -1,6 +1,6 @@
 # manifests/ — плоские YAML PolyLake
 
-**Манифест** — YAML-файл с объектами **Kubernetes**. Здесь они «плоские»: без Helm-шаблонов, каждый ресурс читается целиком. Удобно для учёбы и разбора на интервью.
+**manifest** (манифест — YAML-описание ресурса) — файл с объектами **Kubernetes** (K8s — оркестратор контейнеров). Здесь они «плоские»: без Helm-шаблонов, каждый ресурс читается целиком. Удобно для учёбы и разбора на интервью.
 
 Namespace’ы: **`polylake`** (платформа), **`polylake-gen`** (генераторы), **`polylake-monitoring`** (observability stubs).
 
@@ -11,7 +11,7 @@ Namespace’ы: **`polylake`** (платформа), **`polylake-gen`** (ген�
 ## Когда использовать
 
 - Поднять MinIO / ClickHouse / Redpanda в kind **сейчас** (основной путь).
-- Разобрать Secret → PVC → Deployment/StatefulSet → Service, probes, labels.
+- Разобрать **Secret** (секрет — чувствительные данные) → **PVC** (PersistentVolumeClaim — запрос постоянного тома) → **Deployment** (контроллер для stateless-реплик)/StatefulSet → **Service** (стабильный DNS), **probe** (проверка живости/готовности пода), labels.
 - Показать на собесе Ingress, HPA, NetworkPolicy, RBAC, CronJob на реальных файлах.
 
 Для единого `install/upgrade` смотрите [`../helm/polylake/`](../helm/polylake/) — но workload’ы платформы пока живут **здесь**.

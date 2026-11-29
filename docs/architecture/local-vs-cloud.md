@@ -5,7 +5,7 @@
 v1 целиком работает **на ноутбуке**:
 
 - Docker Compose: MinIO, Redpanda, ClickHouse (+ Keeper)
-- Python generators + seeds
+- Python generators + seed (начальное наполнение данными) в `data/seeds/`
 - Документация и interview checklist
 
 Kubernetes (kind) — phase 4, всё ещё local.
@@ -41,7 +41,7 @@ Kubernetes (kind) — phase 4, всё ещё local.
 
 1. Не добавлять в README/compose обязательные шаги с Yandex Cloud.
 2. Секреты облака — только в `.env` (gitignore), примеры — `.env.example` без реальных ключей.
-3. Любой cloud path документировать отдельно (`docs/architecture/cloud.md` — когда появится), не смешивать с bootstrap.
+3. Любой cloud path документировать отдельно (`docs/architecture/cloud.md` — когда появится), не смешивать с bootstrap (первичная инициализация локального стенда).
 
 ## Summary
 

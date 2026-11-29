@@ -8,8 +8,8 @@
 
 | Слой | Роль в PolyLake |
 |------|-----------------|
-| Iceberg @ MinIO | System of record / cold+warm history, schema evolution, time travel |
-| ClickHouse MergeTree | System of serve: низкая latency, MV, инкрементальные агрегаты |
+| Iceberg @ MinIO | **System of record** (источник истины — полная история в lake), cold+warm history, schema evolution, time travel |
+| ClickHouse MergeTree | **System of serve** (слой отдачи — низкая задержка дашбордов): низкая latency, MV, инкрементальные агрегаты |
 | Kafka/Redpanda | Буфер событий для hot path |
 
 Два паттерна часто живут вместе:

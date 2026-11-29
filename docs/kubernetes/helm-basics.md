@@ -1,6 +1,6 @@
 # Helm basics: chart `polylake`
 
-Helm — пакетный менеджер K8s: шаблоны манифестов + values + релизный lifecycle.
+**Helm** (пакетный менеджер K8s) — шаблоны **manifest** (манифест — YAML-описание ресурса) + **values** (параметры чарта) + **release** (установленный экземпляр chart в кластере).
 
 Каркас: `k8s/helm/polylake/`.
 
@@ -16,7 +16,7 @@ k8s/helm/polylake/
 
 ---
 
-## Chart.yaml
+## Chart (Helm-чарт — пакет шаблонов): Chart.yaml
 
 ```yaml
 apiVersion: v2
@@ -31,7 +31,7 @@ appVersion: "0.1.0"
 
 ---
 
-## values.yaml
+## values (параметры чарта): values.yaml
 
 Централизует доменные флаги:
 

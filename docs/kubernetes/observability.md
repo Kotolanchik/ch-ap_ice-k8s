@@ -1,12 +1,12 @@
-# Observability: probes, metrics, логи
+# Observability (наблюдаемость): probes, metrics, логи
 
-## Probes
+## Probes (probe — проверка живости/готовности пода)
 
 | Probe | Вопрос | Действие при fail |
 |-------|--------|-------------------|
-| **liveness** | Процесс жив? | Restart контейнера |
-| **readiness** | Готов принимать трафик? | Убрать из Service endpoints |
-| **startup** | Долгий старт (CH)? | Отложить liveness до готовности |
+| **liveness** (проба живости) | Процесс жив? | Restart контейнера |
+| **readiness** (проба готовности) | Готов принимать трафик? | Убрать из **Service** (сервис — стабильный DNS) endpoints |
+| **startup** (проба старта) | Долгий старт (CH)? | Отложить liveness до готовности |
 
 ### ClickHouse
 
@@ -38,7 +38,7 @@ livenessProbe:
 
 ## Metrics scraping
 
-Стек: **Prometheus** + ServiceMonitor (Prometheus Operator) или annotations.
+Стек: **Prometheus** (система мониторинга с pull-моделью) + **ServiceMonitor** (CRD для декларативного scrape) или annotations.
 
 Типичные метрики PolyLake:
 
@@ -50,7 +50,7 @@ livenessProbe:
 | Spark jobs | duration, failed commits |
 | App generators | events/sec по доменам |
 
-На kind достаточно `kubectl top` + логи; ниже — полный контур для собеса и заглушки в `k8s/manifests/monitoring/`.
+На **kind** (Kubernetes in Docker — локальный K8s в Docker) достаточно `kubectl top` + логи; ниже — полный контур для собеса и заглушки в `k8s/manifests/monitoring/`.
 
 ---
 
@@ -118,7 +118,7 @@ Labels для consumers:
 
 ## Связка метрик и HPA
 
-Custom metrics (lag) → **Prometheus Adapter** → HPA v2 `type: Pods` / `type: External`.
+Custom metrics (lag) → **Prometheus Adapter** (мост метрик в API autoscaler) → **HPA** (Horizontal Pod Autoscaler — автомасштабирование подов по нагрузке) v2 `type: Pods` / `type: External`.
 
 См. `k8s/manifests/hpa.yaml` (CPU demo) и [hpa-resources.md](./hpa-resources.md).
 

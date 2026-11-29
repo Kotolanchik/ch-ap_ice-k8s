@@ -1,8 +1,8 @@
-# Фаза 00 — Ориентация и bootstrap
+# Фаза 00 — Ориентация и bootstrap (первичный запуск стенда)
 
 ## Цель фазы
 
-Понять **что где лежит** в репозитории PolyLake, поднять локальный стенд через **Docker Compose** (описание мультиконтейнерного приложения), прогнать smoke-проверки и увидеть, как три домена связаны потоком данных. После фазы ты запускаешь лаборатории ClickHouse без «куда кликать дальше».
+Понять **что где лежит** в репозитории PolyLake, поднять локальный стенд через **Docker Compose** (описание мультиконтейнерного приложения), прогнать **smoke** (дымовая проверка — быстрый health-check стека) и увидеть, как три домена связаны потоком данных. После фазы ты запускаешь лаборатории ClickHouse без «куда кликать дальше».
 
 ## Почему эта фаза сейчас
 
@@ -15,8 +15,8 @@
 - [ ] Структура репозитория и роль каждой верхней папки
 - [ ] Три домена: TransitPulse, MarketPulse, SensorGrid
 - [ ] Стек: MinIO, Redpanda, ClickHouse (+ Keeper), зачем каждый слой
-- [ ] Bootstrap → smoke → seeds / generators
-- [ ] Data-flow: hot path (CH) vs cold path (Iceberg)
+- [ ] **bootstrap** (первичный запуск) → smoke → **seed** (фикстуры — маленькие датасеты в git) / generators
+- [ ] Data-flow: **hot path** (горячий путь — CH) vs **cold path** (холодный путь — Iceberg)
 - [ ] Где искать теорию vs runnable артефакты
 
 ---
@@ -74,9 +74,9 @@
 
 ---
 
-## Hands-on
+## Hands-on (практика)
 
-### Упражнение A — Bootstrap стенда
+### Упражнение A — bootstrap (первичный запуск) стенда
 
 1. Из корня репо:
    ```powershell
@@ -88,7 +88,7 @@
 3. **Наблюдай:** контейнеры `up`, smoke проходит (MinIO, Redpanda, `SELECT` в CH).
 4. **Ответь:** какие бакеты MinIO создаёт bootstrap и зачем `warehouse` vs `raw` vs `clickhouse-backups`? (подсказка: PROJECT_MAP + compose README)
 
-### Упражнение B — Seeds без генератора
+### Упражнение B — seed-фикстуры без генератора
 
 1. Прочитай `data/seeds/README.md`.
 2. Найди JSON/CSV для каждого домена под `data/seeds/`.
@@ -136,7 +136,7 @@ docker exec -i polylake-clickhouse clickhouse-client --query "SELECT version()"
 
 ## Self-check / вопросы к интервью
 
-1. Чем lakehouse в PolyLake отличается от «просто ClickHouse»?
+1. Чем **lakehouse** (озеро данных — Iceberg на object storage плюс SQL-слой) в PolyLake отличается от «просто ClickHouse»?
 2. Зачем MinIO, если есть ClickHouse?
 3. Зачем Redpanda, если можно INSERT напрямую в CH?
 4. Что такое **ClickHouse Keeper** (координатор реплик, аналог ZooKeeper для CH) и зачем он в Compose?

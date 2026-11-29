@@ -46,7 +46,7 @@ SQL **16–27** используют базу `polylake`; **01–15** — час
 | Документ | Тема | SQL-артефакт |
 |----------|------|--------------|
 | [mergetree-family.md](./mergetree-family.md) | MergeTree*, RMT, SMT, AMT, Collapsing, VersionedCollapsing, Graphite, Replicated | `01`–`03`, `14`–`17` |
-| [engines-overview.md](./engines-overview.md) | Log, Memory, Buffer, Distributed, Merge, S3, Iceberg, Null, PostgreSQL stub… | `24` |
+| [engines-overview.md](./engines-overview.md) | Log, Memory, Buffer, Distributed, Merge, S3, Iceberg, Null, PostgreSQL stub (заглушка — учебный federated-движок без полного стенда)… | `24` |
 | [partitioning-and-keys.md](./partitioning-and-keys.md) | PARTITION BY, ORDER BY, skip indexes | `01`, `10`, `26` |
 | [ttl-complete.md](./ttl-complete.md) | Все варианты TTL | `04`–`09` |
 
@@ -104,7 +104,7 @@ SQL **16–27** используют базу `polylake`; **01–15** — час
 | [22_async_inserts.sql](../../clickhouse/sql/22_async_inserts.sql) | async_insert, JSONEachRow |
 | [23_backup_restore.sql](../../clickhouse/sql/23_backup_restore.sql) | BACKUP/RESTORE (S3/Disk) |
 | [24_distributed_and_replicated.sql](../../clickhouse/sql/24_distributed_and_replicated.sql) | Distributed / RMT (`CLUSTER ONLY`) |
-| [25_roles_quotas.sql](../../clickhouse/sql/25_roles_quotas.sql) | RBAC, quotas, row policies |
+| [25_roles_quotas.sql](../../clickhouse/sql/25_roles_quotas.sql) | RBAC (ролевой контроль доступа), quotas (квоты), row policies (политики строк) |
 | [26_partitions_attach_detach.sql](../../clickhouse/sql/26_partitions_attach_detach.sql) | DETACH/ATTACH PARTITION |
 | [27_joins_array_join.sql](../../clickhouse/sql/27_joins_array_join.sql) | JOIN + ARRAY JOIN |
 
@@ -127,11 +127,13 @@ SQL **16–27** используют базу `polylake`; **01–15** — час
 
 ## Типичная архитектура горячего пути
 
+**Hot path** (горячий путь — свежие события в Kafka и MergeTree за секунды) отделён от **cold path** (холодный путь — история и сверка через озеро Iceberg на MinIO).
+
 ```
 События домена
     │
     ▼
-  Kafka topic
+  Kafka topic (топик — именованный поток сообщений)
     │
     ▼
 ClickHouse Kafka Engine table  ──MV──►  MergeTree / AggregatingMergeTree
@@ -142,7 +144,7 @@ ClickHouse Kafka Engine table  ──MV──►  MergeTree / AggregatingMergeTr
              (альт. ORDER BY)         (SKU/категории)           (hot→cold→delete)
 ```
 
-Холодный путь: writers (Spark) → Iceberg на MinIO → `iceberg()` / Iceberg engine в ClickHouse для ad-hoc и сверки.
+**Cold path**: writers (Spark) → Iceberg на MinIO → `iceberg()` / Iceberg engine в ClickHouse для ad-hoc и сверки.
 
 ## Чеклист перед собеседованием
 

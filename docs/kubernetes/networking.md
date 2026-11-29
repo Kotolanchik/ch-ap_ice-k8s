@@ -1,10 +1,10 @@
-# Networking и NetworkPolicies
+# Networking (сеть pod'ов) и NetworkPolicy (сетевые правила firewall на уровне pod)
 
 ## Модель сети K8s (кратко)
 
-- Каждый Pod имеет IP.
-- Service даёт стабильный DNS/VIP.
-- CNI реализует маршрутизацию (kind: обычно kindnet).
+- Каждый **Pod** (под — минимальная единица запуска) имеет IP.
+- **Service** (сервис — стабильный DNS и балансировка) даёт стабильный DNS/VIP.
+- **CNI** (Container Network Interface — плагин сети кластера) реализует маршрутизацию (kind: обычно kindnet).
 - По умолчанию **pod ↔ pod разрешено** (если нет NetPol и политика CNI это поддерживает).
 
 ---
@@ -14,7 +14,7 @@
 Минимизировать blast radius:
 
 - Генераторы **не** должны писать напрямую в PVC ClickHouse API admin.
-- Внешний мир **не** должен читать MinIO bucket без Ingress/ключей.
+- Внешний мир **не** должен читать MinIO bucket без **Ingress** (входной HTTP(S)-трафик снаружи кластера)/ключей.
 - TransitPulse PII-контур ограничить.
 
 Требование: CNI с поддержкой NetworkPolicy (Calico/Cilium; на kindnet — проверьте/поставьте Calico для демо NetPol).
@@ -52,7 +52,7 @@ spec:
 
 ## Разделение доменов (мягкое)
 
-Не обязательно разные namespaces, но можно:
+Не обязательно разные **namespace** (пространство имён K8s), но можно:
 
 - `polylake` — платформа
 - `polylake-gen` — генераторы; NetPol: только egress на Redpanda

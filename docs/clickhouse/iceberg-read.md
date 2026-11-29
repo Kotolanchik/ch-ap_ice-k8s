@@ -2,14 +2,14 @@
 
 ## Концепция
 
-**Apache Iceberg** — table format поверх object storage (Parquet/ORC + metadata). В PolyLake озеро лежит на **MinIO (S3 API)**; ClickHouse используется как OLAP-движок, который умеет **читать** Iceberg для ad-hoc, сверки и «холодных» запросов.
+**Apache Iceberg** — table format (табличный формат озера — Parquet/ORC плюс слой метаданных) поверх **object storage** (объектное хранилище — файлы по ключам в S3/MinIO). В PolyLake озеро лежит на **MinIO (S3 API)**; ClickHouse используется как OLAP-движок, который умеет **читать** Iceberg для ad-hoc, сверки и запросов по **cold path** (холодному пути).
 
 Два основных способа:
 
 1. **Table function** `iceberg()` / `icebergS3()` (имя зависит от версии)
 2. **Engine Iceberg** — таблица-обёртка над путём/каталогом
 
-Запись в Iceberg из CH исторически ограничена/эволюционирует; в архитектуре PolyLake writers — Spark/Flink, CH — reader (+ свой MergeTree hot path).
+Запись в Iceberg из CH исторически ограничена/эволюционирует; в архитектуре PolyLake writers — Spark/Flink, CH — reader (+ свой MergeTree на **hot path** (горячем пути)).
 
 ---
 
@@ -23,7 +23,7 @@
 
 **MarketPulse:** сверка дневной выручки CH-витрины vs Iceberg silver.  
 **SensorGrid:** редкие forensic-запросы по сырой телеметрии в озере.  
-**TransitPulse:** time-travel по снимкам маршрутов в Iceberg.
+**TransitPulse:** **time travel** (путешествие во времени — чтение снимка таблицы по snapshot id) по маршрутам в Iceberg.
 
 ---
 
@@ -93,7 +93,7 @@ FROM s3('https://…/file.parquet')  -- одиночные файлы
 SELECT * FROM iceberg('s3://bucket/path/to/table');
 ```
 
-**Важно для интервью:** Iceberg table function читает **актуальный snapshot** (или указанный), понимает partition pruning на уровне метаданных Iceberg → меньше list/get объектов.
+**Важно для интервью:** Iceberg table function читает актуальный **snapshot** (снимок — консистентная версия таблицы в метаданных Iceberg) или указанный id, понимает partition pruning на уровне метаданных Iceberg → меньше list/get объектов.
 
 ---
 
@@ -106,23 +106,23 @@ ENGINE = Iceberg('http://minio:9000/polylake/warehouse/marketpulse/orders_silver
 SELECT count() FROM demo.mp_orders_iceberg;
 ```
 
-Удобно, когда путь стабилен и права выданы сервисному пользователю. Для локального демо иногда используют обёртки через `S3` + явные parquet paths, но это уже не «настоящий» Iceberg catalog semantics.
+Удобно, когда путь стабилен и права выданы сервисному пользователю. Для локального демо иногда используют обёртки через `S3` + явные parquet paths, но это уже не полная семантика зарегистрированной таблицы Iceberg (без каталога — см. ниже).
 
 ---
 
 ## Catalogs: REST / Hive / Nessie (обзор)
 
-В «взрослом» lakehouse путь таблицы резолвится через catalog:
+В «взрослом» **lakehouse** (озеро данных — hot и cold пути в одной платформе) путь таблицы резолвится через **catalog** (каталог — сервис имён и метаданных таблиц):
 
 - Hive Metastore
-- REST catalog
+- REST catalog (каталог по HTTP API)
 - Nessie (git-like)
 - Glue / Tabular / …
 
 ClickHouse постепенно расширяет поддержку catalog-интеграций. На собеседовании достаточно схемы:
 
 ```
-Catalog  →  metadata location  →  manifest lists  →  data files (Parquet on MinIO)
+Catalog  →  metadata location  →  manifest (манифест — список файлов снимка) lists  →  data files (Parquet on MinIO)
                 ▲
                 └── ClickHouse iceberg reader
 ```

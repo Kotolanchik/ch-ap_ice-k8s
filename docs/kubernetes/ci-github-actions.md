@@ -2,7 +2,7 @@
 
 **GitHub Actions** — встроенная в GitHub **CI/CD**-система (непрерывная интеграция и доставка): workflow по событиям репозитория (push, PR) запускает jobs на runner'ах.
 
-Цель для PolyLake: на каждый PR проверить манифесты, образы Spark jobs и (опционально) поднять **kind**-кластер с smoke-тестами ingest **TransitPulse**.
+Цель для PolyLake: на каждый PR проверить манифесты, образы Spark jobs и (опционально) поднять **kind** (Kubernetes in Docker — локальный K8s в Docker)-кластер со **smoke** (дымовая проверка — быстрый smoke-тест) ingest **TransitPulse**.
 
 ---
 
@@ -14,7 +14,7 @@ push/PR → lint YAML → build spark-jobs image → kind e2e (optional) → hel
 
 | Stage | Что проверяем | Домен |
 |-------|---------------|-------|
-| `kubectl apply --dry-run=client` | синтаксис `k8s/manifests/` | платформа |
+| `kubectl apply --dry-run=client` (**dry-run** — проверка без записи в API) | синтаксис `k8s/manifests/` | платформа |
 | `helm template` | рендер `k8s/helm/polylake` | все домены |
 | `kubeconform` / `kube-linter` | схема API | — |
 | kind job | apply ns + minio + redpanda | smoke |

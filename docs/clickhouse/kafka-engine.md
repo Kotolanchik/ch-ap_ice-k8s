@@ -2,7 +2,7 @@
 
 ## Концепция
 
-Движок **Kafka** в ClickHouse — это consumer-обёртка: таблица не хранит данные локально как MergeTree, а читает из топика при `SELECT` (и при работе Materialized View, которая непрерывно делает такой SELECT).
+Движок **Kafka** (Kafka engine — таблица-потребитель топика, consumer-обёртка) в ClickHouse не хранит данные локально как MergeTree, а читает из топика при `SELECT` (и при работе **Materialized View** (MV — материализованное представление на INSERT), которая непрерывно делает такой SELECT).
 
 Канонический паттерн PolyLake (**TransitPulse** trip events):
 
@@ -179,8 +179,8 @@ WHERE event_type IN ('started', 'completed', 'cancelled');
 
 ## Связь с Iceberg
 
-Hot path: Kafka → CH.  
-Cold/lake path: Kafka → Spark → Iceberg (MinIO).  
+**Hot path** (горячий путь): Kafka → CH.  
+**Cold path** (холодный путь): Kafka → Spark → Iceberg (MinIO).  
 Сверка: периодический `iceberg()` vs CH витрины.
 
 См. [iceberg-read.md](./iceberg-read.md).

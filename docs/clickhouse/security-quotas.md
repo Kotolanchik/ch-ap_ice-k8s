@@ -55,7 +55,7 @@ GRANT SELECT ON polylake.tp_* TO transitpulse_ro;
 
 ## Profiles (профили)
 
-**Profile** — набор query settings:
+**Profile** (профиль — набор query settings по умолчанию для пользователя):
 
 ```sql
 CREATE SETTINGS PROFILE marketpulse_safe
@@ -79,7 +79,7 @@ CREATE USER analyst IDENTIFIED BY '…' SETTINGS PROFILE marketpulse_safe;
 
 ## Quotas (квоты)
 
-**Quota** ограничивает использование за интервал времени: queries, errors, result rows/bytes, read/write rows/bytes.
+**Quota** (квота — лимиты потребления за интервал времени) ограничивает: queries, errors, result rows/bytes, read/write rows/bytes.
 
 ```sql
 CREATE QUOTA IF NOT EXISTS sensorgrid_burst
@@ -119,7 +119,7 @@ TO sensorgrid_ingest;
 
 ## Row policies (политики строк)
 
-**Row policy** — предикат, автоматически добавляемый к SELECT (и иногда INSERT) для роли/пользователя.
+**Row policy** (политика строк — предикат фильтрации, навешиваемый на SELECT для роли):
 
 ```sql
 CREATE ROW POLICY IF NOT EXISTS mp_seller_isolation

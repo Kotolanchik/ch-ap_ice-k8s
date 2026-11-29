@@ -2,7 +2,7 @@
 
 **StatefulSet** — контроллер Kubernetes для приложений со **стабильной идентичностью** pod'ов, упорядоченным развёртыванием/масштабированием и привязкой томов к конкретному экземпляру.
 
-Когда **Deployment** подходит для stateless (consumers **MarketPulse**, генераторы), StatefulSet — для MinIO (demo), Redpanda, ClickHouse, Keeper.
+Когда **Deployment** (контроллер для stateless-реплик) подходит для stateless (consumers **MarketPulse**, генераторы), StatefulSet — для MinIO (demo), Redpanda, ClickHouse, Keeper.
 
 ---
 
@@ -13,7 +13,7 @@
 | Имя pod'а | случайный суффикс | `clickhouse-0`, `clickhouse-1` |
 | PVC | обычно общий claim | `volumeClaimTemplates` → свой диск на pod |
 | Порядок scale | параллельно | rolling / ordered |
-| Сеть peers | через Service | **headless Service** + stable DNS |
+| Сеть peers | через Service | **headless Service** (Service без VIP — DNS на каждый pod) + stable DNS |
 
 Для **TransitPulse** аналитики в CH и hot-витрины критичен тот же том на `clickhouse-0` после рестарта.
 

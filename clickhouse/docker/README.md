@@ -8,12 +8,12 @@ XML-конфигурация **ClickHouse Server**, которую Docker Compos
 
 | Термин | Что это |
 |--------|---------|
-| **config.d/** | Каталог drop-in XML: файлы подмешиваются к основному `config.xml` сервера. |
-| **users.d/** | Drop-in для пользователей, профилей, квот (поверх `users.xml`). |
+| **config.d/** | Каталог **drop-in** (подключаемые фрагменты — XML подмешиваются к основному `config.xml`). |
+| **users.d/** | Drop-in для пользователей, **profiles** (профили — наборы settings по умолчанию), **quotas** (квоты — лимиты ресурсов). |
 | **ClickHouse Keeper** | Сервис координации для репликации (замена ZooKeeper в стеке ClickHouse). |
 | **macros** | Подстановки `{cluster}`, `{shard}`, `{replica}` в DDL Replicated-таблиц. |
 | **remote_servers** | Описание топологии кластера для движка **Distributed**. |
-| **storage policy** | Политика дисков/томов (hot/cold) для TTL TO VOLUME / TO DISK. |
+| **storage policy** | Политика дисков/томов (**hot** / **cold path** — горячий и холодный tier данных) для TTL TO VOLUME / TO DISK. |
 
 ---
 

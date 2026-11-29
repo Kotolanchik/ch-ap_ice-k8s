@@ -1,10 +1,10 @@
-# Iceberg Catalogs в PolyLake
+# Каталоги Iceberg (catalog — реестр имён таблиц и указателей на metadata)
 
 ## Роль каталога
 
 **Catalog** отвечает на вопрос: *«где metadata.json этой таблицы?»* и выполняет **атомарный commit** (сравнить-и-заменить указатель на metadata).
 
-Без каталога движки не знают актуальную версию таблицы. Object storage хранит файлы; catalog хранит **имена** (`namespace.table`) и **указатели**.
+Без каталога движки не знают актуальную версию таблицы. **Object storage** (объектное хранилище — S3/MinIO) хранит файлы; catalog хранит **имена** (`namespace.table`) и **указатели**.
 
 ```
 Spark/Trino/CH  →  Catalog API  →  metadata location в MinIO
@@ -19,7 +19,7 @@ Spark/Trino/CH  →  Catalog API  →  metadata location в MinIO
 
 - HTTP API по спецификации Iceberg REST.
 - Удобен для multi-engine и локальной разработки.
-- В PolyLake — **основной выбор для local-first**: один сервис, MinIO как warehouse.
+- В PolyLake — **основной выбор для local-first**: один сервис, MinIO как **warehouse** (корневой префикс озера для metadata и data).
 - Примеры реализаций: Apache Iceberg REST server, Tabular/Polaris-совместимые, Lakekeeper и др.
 
 **Когда говорить на собесе:** «REST catalog decouples compute from metastore lock-in».
@@ -124,9 +124,9 @@ CREATE NAMESPACE IF NOT EXISTS polylake.sensorgrid;
 
 ## Product use-case
 
-**MarketPulse:** аналитики Trino и nightly Spark ETL должны видеть **одну и ту же** таблицу `marketpulse.orders`. REST catalog — единый source of truth для имени и metadata location; MinIO хранит Parquet; никто не «угадывает» путь руками.
+**MarketPulse:** аналитики Trino и nightly Spark ETL должны видеть **одну и ту же** таблицу `marketpulse.orders`. REST catalog — единый **source of truth** (единый источник имён и указателей) для имени и metadata location; MinIO хранит Parquet; никто не «угадывает» путь руками.
 
-**SensorGrid:** compaction CronJob на K8s коммитит новый snapshot через тот же catalog — ClickHouse external table на следующий день читает уже уплотнённые файлы.
+**SensorGrid:** **compaction** (компактация) CronJob на K8s коммитит новый snapshot через тот же catalog — ClickHouse external table на следующий день читает уже уплотнённые файлы.
 
 ---
 

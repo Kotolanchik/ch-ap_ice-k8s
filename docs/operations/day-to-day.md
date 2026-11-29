@@ -1,4 +1,4 @@
-# Day-to-day — повседневные операции
+# Day-to-day (повседневная эксплуатация) — операции
 
 Практические команды для стенда PolyLake. Язык команд — **PowerShell** там, где это удобно на Windows; `docker`/`kubectl` одинаковы. Все пути — от **корня репозитория**.
 
@@ -6,7 +6,7 @@
 
 ---
 
-## 1. Bootstrap / старт стека
+## 1. bootstrap (первичный запуск) / старт стека
 
 ### Compose (основной путь v1)
 
@@ -20,7 +20,7 @@ python -m pip install -r requirements.txt
 # создаёт Kafka-топики, догоняет minio-init
 .\scripts\bootstrap.ps1
 
-# Проверка
+# Проверка (smoke — дымовая проверка стека)
 .\scripts\smoke.ps1
 ```
 
@@ -32,7 +32,7 @@ docker compose -f compose/docker-compose.yml --env-file compose/.env up -d
 docker compose -f compose/docker-compose.yml --env-file compose/.env ps
 ```
 
-Второй узел ClickHouse (профиль **`ha`** — high availability demo):
+Второй узел ClickHouse (профиль **`ha`** (high availability — отказоустойчивая демо-пара узлов)):
 
 ```powershell
 docker compose -f compose/docker-compose.yml --env-file compose/.env --profile ha up -d
@@ -146,7 +146,7 @@ docker compose -f compose/docker-compose.yml --env-file compose/.env up -d --for
 
 | Bucket | Назначение |
 |--------|------------|
-| `warehouse` | Iceberg warehouse (данные + metadata) |
+| `warehouse` | Iceberg **warehouse** (хранилище таблиц — корневой S3-префикс; данные + metadata) |
 | `clickhouse-backups` | BACKUP ClickHouse |
 | `raw` | Сырые выгрузки / landing |
 
@@ -160,7 +160,7 @@ docker run --rm --network polylake minio/mc `
 
 Практичнее открыть Console → Buckets → `warehouse` и смотреть префиксы вроде `transitpulse/`, `marketpulse/`, `sensorgrid/` **после** появления реальных Iceberg-таблиц.
 
-### Имя warehouse в stubs vs Compose
+### Имя warehouse в **stub** (заглушках) vs Compose
 
 В Compose бакет называется **`warehouse`**.  
 В `lakehouse/catalogs/rest-catalog.env.example` и docs часто фигурирует **`s3://polylake-warehouse/`**.
@@ -215,15 +215,15 @@ python data/generators/run_all.py --domain transitpulse --count 50 --out data/ou
 | Выход | Назначение |
 |-------|------------|
 | `data/out/` | Результат прогона (в `.gitignore`) |
-| `data/seeds/` | Маленькие фикстуры в git — демо офлайн без генератора |
+| `data/seeds/` | Маленькие **seed** (фикстуры) в git — демо офлайн без генератора |
 
 Streaming-режима «вечный цикл → Kafka» в репозитории **нет**: для шины используйте `rpk topic produce` или свои скрипты поверх `produce_kafka`.
 
 ---
 
-## 6. Iceberg catalog (REST) и ENV
+## 6. Iceberg **catalog** (каталог — реестр таблиц) (REST) и ENV
 
-**Apache Iceberg** — открытый табличный формат озера: данные в Parquet/ORC на object storage, версионируемые **snapshots** (снимки таблицы).  
+**Apache Iceberg** — открытый табличный формат озера: данные в Parquet/ORC на object storage, версионируемые **snapshot** (снимок — версия таблицы).  
 **REST Catalog** — HTTP-сервис имён таблиц и атомарных commit указателя на metadata.
 
 ### Что есть сейчас
@@ -247,7 +247,7 @@ Copy-Item lakehouse\catalogs\rest-catalog.env.example lakehouse\catalogs\rest-ca
 # Не коммитьте rest-catalog.env
 ```
 
-**Сервиса `iceberg-rest` в Compose пока нет.** Когда добавите (отдельный контейнер / chart):
+**Сервиса `iceberg-rest` в Compose пока нет.** Когда добавите (отдельный контейнер / **chart** (чарт Helm)):
 
 1. Выставьте `CATALOG_URI` на его DNS.
 2. Spark: раскомментируйте блок `spark.sql.catalog.polylake.*` в ENV / `spark-defaults.conf` (см. комментарии в example).
@@ -258,9 +258,9 @@ Copy-Item lakehouse\catalogs\rest-catalog.env.example lakehouse\catalogs\rest-ca
 
 ---
 
-## 7. Spark jobs (stubs)
+## 7. Spark jobs (**stub** — заглушка без кластера)
 
-Папка [`lakehouse/spark/jobs/`](../../lakehouse/spark/) — **каркас**, не готовый ETL-кластер.
+Папка [`lakehouse/spark/jobs/`](../../lakehouse/spark/) — **scaffold** (каркас — заготовка под будущий ETL), не готовый ETL-кластер.
 
 | Файл | Назначение | Ожидания |
 |------|------------|----------|
@@ -315,7 +315,7 @@ $env:AWS_SECRET_ACCESS_KEY = "minioadmin"
 
 ### Как подключить (когда Trino появится)
 
-1. Добавьте сервис Trino в Compose или Deployment в kind.
+1. Добавьте сервис Trino в Compose или **Deployment** (деплой stateless-нагрузки) в kind.
 2. Смонтируйте `iceberg.properties` в `etc/catalog/iceberg.properties` (имя файла = имя каталога в SQL: `iceberg`).
 3. Убедитесь, что DNS `iceberg-rest` и `minio` резолвятся из сети Trino.
 4. CLI / UI → запросы:
@@ -339,11 +339,11 @@ ORDER BY 2 DESC
 LIMIT 20;
 ```
 
-Сейчас в Compose Trino **не** поднят; Ingress в K8s указывает на бэкенд `trino` как учебную заглушку. Теория: [`docs/iceberg/trino-integration.md`](../iceberg/trino-integration.md).
+Сейчас в Compose Trino **не** поднят; **Ingress** (вход HTTP в кластер) в K8s указывает на бэкенд `trino` как учебную заглушку. Теория: [`docs/iceberg/trino-integration.md`](../iceberg/trino-integration.md).
 
 ---
 
-## 9. Kubernetes: правка манифестов и apply
+## 9. Kubernetes: правка **manifest** (манифестов) и apply
 
 Рабочий каталог: [`k8s/`](../../k8s/README.md).
 
@@ -356,17 +356,17 @@ LIMIT 20;
 ```powershell
 # Пример: правка MinIO → apply одного файла
 kubectl apply -f k8s/manifests/minio.yaml
-kubectl -n polylake get pods,svc,pvc
+kubectl -n polylake get pods,svc,pvc   # PVC (PersistentVolumeClaim — заявка на том)
 kubectl -n polylake rollout status deploy/minio   # имя объекта смотрите в YAML
 ```
 
 ### Helm
 
-Chart [`k8s/helm/polylake`](../../k8s/helm/polylake/README.md) **не** деплоит MinIO / ClickHouse / Redpanda — только namespaces и опциональные CronJob / HPA / Ingress.
+**Chart** (чарт — пакет шаблонов Helm) [`k8s/helm/polylake`](../../k8s/helm/polylake/README.md) **не** деплоит MinIO / ClickHouse / Redpanda — только **namespace** (пространство имён) и опциональные CronJob / **HPA** (автомасштабирование подов) / **Ingress**.
 
 ```powershell
 helm upgrade --install polylake k8s/helm/polylake -n polylake --create-namespace
-# После правки values.yaml:
+# После правки values (параметров chart).yaml:
 helm upgrade --install polylake k8s/helm/polylake -n polylake
 ```
 
@@ -379,19 +379,19 @@ helm upgrade --install polylake k8s/helm/polylake -n polylake
 | Вариант | Файлы |
 |---------|--------|
 | A — монолит | `clickhouse.yaml` |
-| B — split | `configmap-clickhouse.yaml` + `statefulset-clickhouse.yaml` |
+| B — split | `configmap-clickhouse.yaml` + **`statefulset-clickhouse.yaml`** (**StatefulSet** — стабильные имена подов и тома) |
 
 **Не применяйте A и B одновременно** — разные имена объектов, но дублирование смысла, портов/ресурсов и путаница на интервью/отладке. Выберите один путь.
 
 Также:
 
 - `ingress.yaml` — только после Ingress Controller; бэкенд Trino — stub.
-- `hpa.yaml` — нужен metrics-server; часть целей Deployment’ов ещё нет в репо.
-- `cronjob-compact.yaml` — нужен RBAC + образ-заглушка `polylake/spark-jobs`.
+- `hpa.yaml` — нужен metrics-server; часть целей **Deployment** (деплоев) ещё нет в репо.
+- `cronjob-compact.yaml` — нужен **RBAC** (роли и права API) + образ-заглушка `polylake/spark-jobs`.
 
 ---
 
-## 10. Smoke-скрипты
+## 10. **smoke** (дымовая проверка) — скрипты
 
 [`scripts/smoke.ps1`](../../scripts/smoke.ps1) / `smoke.sh` проверяют:
 

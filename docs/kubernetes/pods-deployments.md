@@ -1,12 +1,12 @@
 # Pods и Deployments в PolyLake
 
-## Pod
+## Pod (под — минимальная единица запуска в K8s)
 
-Минимальная единица: один или несколько контейнеров с shared network/volumes. **Не** создавайте «голые» Pod в проде для долгоживущих сервисов — используйте контроллеры.
+Минимальная единица: один или несколько контейнеров с общей сетью и томами. **Не** создавайте «голые» Pod в проде для долгоживущих сервисов — используйте контроллеры.
 
-## Deployment
+## Deployment (контроллер для stateless-реплик)
 
-Декларативное число реплик, rolling update, rollback. Подходит для **stateless** или «state во внешнем PVC/сервисе».
+Декларативное число реплик, **rolling update** (постепенное обновление — без простоя всех реплик), rollback. Подходит для **stateless** или «state во внешнем **PVC** (PersistentVolumeClaim — запрос постоянного тома)/сервисе».
 
 ### Что деплоим Deployment'ами
 
@@ -14,7 +14,7 @@
 |-----------|-------------------|
 | Iceberg REST catalog | Stateless, state в MinIO + backend DB |
 | Kafka/Redpanda **consumers** (ingest) | Горизонтальное масштабирование |
-| Генераторы событий | Легко масштабировать HPA |
+| Генераторы событий | Легко масштабировать **HPA** (Horizontal Pod Autoscaler — автомасштабирование подов по нагрузке) |
 | Trino coordinator/worker* | Часто StatefulSet/спец-чарты, но концепт «реплики» тот же |
 | Мини-API query gateway | Stateless |
 
@@ -24,7 +24,7 @@
 
 | Компонент | Лучше |
 |-----------|-------|
-| ClickHouse | StatefulSet / Operator |
+| ClickHouse | **StatefulSet** (контроллер для stateful-приложений с стабильной идентичностью) / Operator |
 | MinIO single-node demo | StatefulSet + PVC (или Deployment+PVC аккуратно) |
 | Keeper / ZooKeeper | StatefulSet |
 | Redpanda brokers | StatefulSet / Operator |
@@ -69,7 +69,7 @@ spec:
 
 ---
 
-## Rolling update стратегии
+## Rolling update (постепенное обновление реплик)
 
 ```yaml
 strategy:
@@ -93,7 +93,7 @@ domain: transitpulse|marketpulse|sensorgrid
 tier: ingest|query|storage|ops
 ```
 
-Нужны для Service, HPA, NetworkPolicy, метрик.
+Нужны для **Service** (сервис — стабильный DNS и балансировка), HPA, **NetworkPolicy** (сетевые правила на уровне pod), метрик.
 
 ---
 
@@ -106,4 +106,4 @@ A: Deployment — взаимозаменяемые реплики; StatefulSet �
 A: HA и параллелизм по партициям Kafka; для SensorGrid storm — плюс HPA.
 
 **Q: Что будет при kill pod?**  
-A: ReplicaSet создаст новый; in-flight без checkpoint могут дублировать → consumers должны быть idempotent (Iceberg overwritePartitions / dedup keys).
+A: **ReplicaSet** (контроллер числа реплик Deployment) создаст новый; in-flight без checkpoint могут дублировать → consumers должны быть idempotent (Iceberg overwritePartitions / dedup keys).

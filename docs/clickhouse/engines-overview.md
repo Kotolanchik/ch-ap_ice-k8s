@@ -67,7 +67,7 @@ ENGINE = Buffer(
 
 ## Distributed
 
-**Distributed** — «прокси»-движок: при `SELECT` рассылает подзапросы на шарды кластера **ClickHouse**, при `INSERT` маршрутизирует строки по **sharding key** (ключу шардирования). См. [keeper-and-replication.md](./keeper-and-replication.md).
+**Distributed** (распределённый движок — прокси без локальных facts) — при `SELECT` рассылает подзапросы на шарды кластера **ClickHouse**, при `INSERT` маршрутизирует строки по **sharding key** (ключу шардирования). См. [keeper-and-replication.md](./keeper-and-replication.md).
 
 ```sql
 CREATE TABLE polylake.tp_trips_all AS polylake.tp_trips_local
@@ -197,7 +197,7 @@ CREATE TABLE demo.mp_sku_join
 ENGINE = Join(ANY, LEFT, sku_id);
 ```
 
-Сегодня чаще предпочитают **Dictionary** или обычный MergeTree + hash join. Join engine знайте как legacy/спецслучай.
+Сегодня чаще предпочитают **Dictionary** (словарь — in-memory справочник для `dictGet`) или обычный MergeTree + hash join. Join engine знайте как legacy/спецслучай.
 
 ---
 
@@ -205,7 +205,7 @@ ENGINE = Join(ANY, LEFT, sku_id);
 
 - **Kafka** — [kafka-engine.md](./kafka-engine.md)
 - **Iceberg** — ниже и [iceberg-read.md](./iceberg-read.md)
-- **PostgreSQL (заглушка federated)** — engine **PostgreSQL** читает/пишет во внешний **PostgreSQL** (реляционная СУБД) через сеть; подходит для редких JOIN dimensions, не для переливки всего MarketPulse OLTP.
+- **PostgreSQL** (**stub** (заглушка — учебный federated-движок без полного OLTP-стенда) / federated) — engine читает/пишет во внешний PostgreSQL (реляционная СУБД) через сеть; подходит для редких JOIN dimensions, не для переливки всего MarketPulse OLTP.
 
 ```sql
 -- Локальный стенд: нужен доступный PostgreSQL; иначе только как учебный DDL
@@ -219,16 +219,16 @@ ENGINE = PostgreSQL('postgres:5432', 'market', 'sellers', 'ch_reader', 'secret')
 
 Риски: latency, пушдаун ограничен, нагрузка на OLTP. В PolyLake — **Dictionary** или CDC → MergeTree вместо живого federated SELECT на фактах.
 
-**MySQL** engine — аналогичная идея. На собеседовании: «знаю, но на hot path не использую».
+**MySQL** engine — аналогичная идея. На собеседовании: «знаю, но на **hot path** (горячем пути) не использую».
 
 ---
 
 ## Iceberg engine и S3 lake
 
-**Apache Iceberg** — open table format для data lake. В ClickHouse:
+**Apache Iceberg** — open table format (табличный формат озера) для **data lake** (озеро данных). В ClickHouse:
 
 1. Table function `iceberg('s3://…')` / `icebergS3` — read (и по версии write)
-2. Engine **Iceberg** — зарегистрированная таблица в **REST catalog** (каталог метаданных)
+2. Engine **Iceberg** — зарегистрированная таблица в **REST catalog** (каталог метаданных по HTTP)
 
 ```sql
 SELECT count()
@@ -238,10 +238,10 @@ FROM iceberg('http://minio:9000/polylake/warehouse/mp_orders/', 'Parquet');
 | S3 engine table | Iceberg |
 |-----------------|---------|
 | файлы по glob | снимки, schema evolution |
-| нет транзакций lake | snapshot id, time travel |
-| one-off export SensorGrid | канонический cold path PolyLake |
+| нет транзакций lake | **snapshot** (снимок) id, **time travel** (путешествие во времени) |
+| one-off export SensorGrid | канонический **cold path** (холодный путь) PolyLake |
 
-Холодный path: Spark → Iceberg на MinIO; ClickHouse для ад-hoc и сверки с MarketPulse витринами.
+**Cold path**: Spark → Iceberg на MinIO; ClickHouse для ад-hoc и сверки с MarketPulse витринами.
 
 См. [iceberg-read.md](./iceberg-read.md).
 

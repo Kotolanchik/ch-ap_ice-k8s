@@ -2,7 +2,7 @@
 
 ## Концепция
 
-Мониторинг CH = **метрики процесса** + **system tables** + **логи** + **бизнес-SLA** (лаг Kafka, свежесть витрин). Prometheus + Grafana — де-факто стандарт; Altinity/ClickHouse exporter или встроенный endpoint.
+Мониторинг CH = **метрики процесса** + **system tables** (служебные таблицы `system.*`) + **логи** + **бизнес-SLA** (лаг Kafka, свежесть витрин). **Prometheus** (сбор метрик) + **Grafana** (дашборды) — де-факто стандарт; Altinity/ClickHouse exporter или встроенный endpoint.
 
 Runnable диагностика: [`clickhouse/sql/13_system_tables_playbook.sql`](../../clickhouse/sql/13_system_tables_playbook.sql)
 
@@ -58,8 +58,8 @@ ORDER BY metric;
 3. **Replication delay** max  
 4. **Query p95** readonly users  
 5. **Kafka lag** `transitpulse.trip_events`  
-6. **TTL / disk by volume** hot vs cold  
-7. **Dictionary reload failures**  
+6. **TTL / disk by volume** hot vs cold path  
+7. **Dictionary** (словарь) reload failures  
 8. **Backup success** (`system.backups`)
 
 ---

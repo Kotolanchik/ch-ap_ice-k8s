@@ -1,24 +1,24 @@
 # Operations — практическая эксплуатация PolyLake
 
-Как пользоваться стендом **после** того, как компоненты подняты: Compose или kind, ClickHouse, MinIO, Redpanda, генераторы, stubs Iceberg (Spark / Trino), Kubernetes-манифесты и smoke-проверки.
+Как пользоваться стендом **после** того, как компоненты подняты: Compose или kind, ClickHouse, MinIO, Redpanda, генераторы, **stub** (заглушка — каркас без живого сервиса) Iceberg (Spark / Trino), Kubernetes-**manifest** (манифест — YAML описания ресурсов) и **smoke** (дымовая проверка — быстрый health-check стека).
 
 **Источник истины по портам и именам сервисов:** [`compose/docker-compose.yml`](../../compose/docker-compose.yml).  
 **Карта репо:** [`docs/PROJECT_MAP.md`](../PROJECT_MAP.md).
 
 ---
 
-## Что уже крутится, а что — stub
+## Что уже крутится, а что — stub (заглушка)
 
 | Компонент | Compose (`compose/`) | kind + `k8s/manifests/` | Статус |
 |-----------|----------------------|-------------------------|--------|
 | **MinIO** (S3-совместимое object storage) | ✅ `polylake-minio` | ✅ | Работает; бакеты создаёт `minio-init` / bootstrap |
 | **Redpanda** (брокер с Kafka API) | ✅ `polylake-redpanda` | ✅ | Работает; топики — bootstrap |
 | **ClickHouse** + **Keeper** | ✅ `polylake-ch-01`, `polylake-keeper-01` | ✅ | Работает; SQL `01`–`27` |
-| **Iceberg REST Catalog** | ❌ нет сервиса | ❌ нет Deployment | Только ENV-пример + ConfigMap URI |
-| **Apache Spark** | ❌ нет | CronJob со stub-образом | Jobs — Python stubs в `lakehouse/spark/jobs/` |
-| **Trino** | ❌ нет | Ingress → `trino` (заглушка) | Только `lakehouse/trino/catalog/iceberg.properties` |
+| **Iceberg REST Catalog** | ❌ нет сервиса | ❌ нет **Deployment** (деплой — контроллер stateless-нагрузки) | Только ENV-пример + ConfigMap URI |
+| **Apache Spark** | ❌ нет | **CronJob** (задача по расписанию) со stub-образом | Jobs — Python stubs в `lakehouse/spark/jobs/` |
+| **Trino** | ❌ нет | **Ingress** (вход HTTP в кластер) → `trino` (заглушка) | Только `lakehouse/trino/catalog/iceberg.properties` |
 
-Primary local stack v1 — **Docker Compose** + `scripts/bootstrap.*`. Kind — параллельный учебный трек K8s.
+Primary local stack v1 — **Docker Compose** + `scripts/bootstrap.*` (**bootstrap** — первичный запуск: сервисы, бакеты, топики). Kind — параллельный учебный трек K8s.
 
 ---
 
@@ -26,7 +26,7 @@ Primary local stack v1 — **Docker Compose** + `scripts/bootstrap.*`. Kind — 
 
 | Файл | Содержание |
 |------|------------|
-| [`day-to-day.md`](day-to-day.md) | Bootstrap, ClickHouse, MinIO, Redpanda, генераторы, catalog, Spark stubs, Trino, K8s, smoke — с командами |
+| [`day-to-day.md`](day-to-day.md) | bootstrap, ClickHouse, MinIO, Redpanda, генераторы, catalog (каталог), Spark stub, Trino, K8s, smoke — с командами |
 | [`spark-vs-trino.md`](spark-vs-trino.md) | Роли Spark vs Trino, папки `lakehouse/spark` и `lakehouse/trino`, связь с ClickHouse |
 
 Теория по слоям: [`docs/clickhouse/`](../clickhouse/README.md), [`docs/iceberg/`](../iceberg/README.md), [`docs/kubernetes/`](../kubernetes/README.md).

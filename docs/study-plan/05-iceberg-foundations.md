@@ -1,4 +1,4 @@
-# Фаза 05 — Iceberg: фундамент (зачем, архитектура, catalog, первая таблица)
+# Фаза 05 — Iceberg: фундамент (зачем, архитектура, catalog (каталог), первая таблица)
 
 ## Цель фазы
 
@@ -6,17 +6,17 @@
 
 ## Почему эта фаза сейчас
 
-Ты уже знаешь hot OLAP (фазы 01–04) и мост `iceberg-read`. Теперь — **cold path**. Архитектура metadata и catalog **обязательны до** time travel, CoW/MoR и maintenance: иначе «AS OF snapshot» звучит магией. Полный Spark в v1 может быть stub (🟡) — учим по SQL/докам репо и проговариваем запуск.
+Ты уже знаешь **hot path** (горячий путь — OLAP в CH; фазы 01–04) и мост `iceberg-read`. Теперь — **cold path** (холодный путь — долгое озеро на MinIO). Архитектура **metadata** (метаданные — цепочка JSON и manifest-файлов) и **catalog** (каталог — реестр имён таблиц) **обязательны до** **time travel** (путешествие во времени по снимкам), CoW/MoR и **maintenance** (обслуживание — compact и expire): иначе «AS OF **snapshot** (снимок — версия таблицы)» звучит магией. Полный Spark в v1 может быть **stub** (заглушка — каркас без живого кластера) (🟡) — учим по SQL/докам репо и проговариваем запуск.
 
 ---
 
 ## Чеклист тем
 
 - [ ] Table format vs file format; Iceberg vs Hive tables / Delta / Hudi (обзорно)
-- [ ] Metadata layers: table metadata → manifest list → manifests → data files
-- [ ] Snapshots, snapshot isolation (вводно)
+- [ ] Metadata layers: table metadata → manifest list → **manifest** (манифест — список data-файлов в срезе) → data files
+- [ ] **Snapshot** (снимок), snapshot isolation (вводно)
 - [ ] Catalogs: REST, HMS, Glue, Nessie — что выбирает PolyLake
-- [ ] Первая таблица: REST + MinIO warehouse
+- [ ] Первая таблица: REST + MinIO **warehouse** (корневой префикс таблиц в object storage)
 - [ ] DDL доменов TransitPulse / MarketPulse / SensorGrid
 - [ ] File formats (Parquet и сжатие) — обзор
 - [ ] ACID optimistic concurrency (вводно; детали — фаза 06/07)
@@ -53,7 +53,7 @@
 
 ---
 
-## Hands-on
+## Hands-on (практика)
 
 ### Упражнение A — Metadata chain на бумаге
 

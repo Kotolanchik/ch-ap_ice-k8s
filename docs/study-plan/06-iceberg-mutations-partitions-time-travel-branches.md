@@ -1,12 +1,12 @@
-# Фаза 06 — Iceberg: мутации, партиции, time travel, branches
+# Фаза 06 — Iceberg: мутации, партиции, time travel (путешествие во времени), branches
 
 ## Цель фазы
 
-Уверенно говорить про **schema evolution** (эволюция схемы без переписывания всех файлов), **hidden partitioning** и evolution спецификации, **CoW vs MoR** (Copy-on-Write / Merge-on-Read — стратегии row-level updates/deletes), **time travel** / rollback, **branches & tags**, metadata tables и clustering/Z-order.
+Уверенно говорить про **schema evolution** (эволюция схемы без переписывания всех файлов), **hidden partitioning** и evolution спецификации, **CoW vs MoR** (Copy-on-Write / Merge-on-Read — стратегии row-level updates/deletes), **time travel** (путешествие во времени по снимку) / rollback, **branch** (ветка) / **tag** (метка на снимке), metadata tables и clustering/Z-order.
 
 ## Почему эта фаза сейчас
 
-Все эти фичи опираются на snapshots и metadata chain (фаза 05). Time travel без понимания snapshot — заучивание синтаксиса. CoW/MoR без ACID intro — путаница с «как в Postgres UPDATE». Branching логично после snapshots. Maintenance (expire/compact) — **после**, иначе непонятно, что именно чистим (фаза 07).
+Все эти фичи опираются на **snapshot** (снимок — зафиксированная версия таблицы) и metadata chain (фаза 05). Time travel без понимания snapshot — заучивание синтаксиса. CoW/MoR без ACID intro — путаница с «как в Postgres UPDATE». **Branch** (ветка — именованный указатель на цепочку снимков) логично после snapshots. **Maintenance** (обслуживание — expire и compact) — **после**, иначе непонятно, что именно чистим (фаза 07).
 
 ---
 
@@ -53,7 +53,7 @@
 
 ---
 
-## Hands-on
+## Hands-on (практика)
 
 ### Упражнение A — Schema evolution MarketPulse
 

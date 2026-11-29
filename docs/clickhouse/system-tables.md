@@ -117,7 +117,7 @@ ALTER TABLE demo.sg_telemetry MATERIALIZE TTL;
 
 ```sql
 SELECT * FROM system.replicas WHERE absolute_delay > 0 OR queue_size > 0;
-SELECT * FROM system.zookeeper WHERE path = '/' LIMIT 10; -- connectivity smoke
+SELECT * FROM system.zookeeper WHERE path = '/' LIMIT 10; -- connectivity smoke (дымовой тест связи с Keeper)
 ```
 
 Keeper down → очередь растёт, inserts могут отказывать при `insert_quorum` и т.п.

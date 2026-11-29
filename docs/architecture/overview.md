@@ -1,6 +1,6 @@
 # Architecture Overview — PolyLake
 
-End-to-end локальная архитектура (v1): генераторы → streaming/object storage → lakehouse + OLAP.
+End-to-end локальная архитектура (v1): генераторы → потоки (streaming) / object storage → lakehouse (озёрный склад — таблицы на object storage + каталог) + OLAP.
 
 ## Diagram
 
@@ -53,11 +53,11 @@ flowchart TB
 
 | Layer | Role in PolyLake |
 |-------|------------------|
-| **Producers** | Synthetic + seed data for demos |
-| **Streaming** | Decouple producers; replay; multi-consumer |
-| **Object storage** | Durable raw + Iceberg warehouse + backups |
-| **Lakehouse** | Open table format, time travel, batch analytics |
-| **OLAP** | Sub-second serving, MV, TTL, dictionaries |
+| **Producers** | Синтетика + seed (начальное наполнение данными) для демо |
+| **Streaming** | Развязка продюсеров; replay; несколько потребителей |
+| **Object storage** | Сырьё, Iceberg warehouse, бэкапы |
+| **Lakehouse** | Открытый табличный формат, time travel, пакетная аналитика |
+| **OLAP** | serving (отдача данных потребителям) с низкой задержкой, MV, TTL, словари |
 
 ## Network (Compose)
 

@@ -1,6 +1,6 @@
 # Kubernetes в PolyLake — индекс (стиль «Инженерка»)
 
-**Kubernetes (K8s)** — оркестратор контейнеров: деплой, сеть, тома и масштабирование сервисов. В PolyLake K8s описывает **платформу lakehouse**: MinIO, ClickHouse (+ **ClickHouse Keeper** — координация реплик), Redpanda, **REST catalog** Iceberg (метаданные таблиц), задания Spark/Trino, генераторы нагрузки. Подход **local-first**: кластер **kind** (Kubernetes in Docker) → манифесты в `k8s/manifests/` → Helm chart `polylake`.
+**Kubernetes (K8s — оркестратор контейнеров)** — деплой, сеть, тома и масштабирование сервисов. В PolyLake K8s описывает **платформу lakehouse (озёрный склад — таблицы на object storage + каталог)**: MinIO, ClickHouse (+ **ClickHouse Keeper** — координация реплик), Redpanda, **REST catalog** Iceberg (метаданные таблиц), задания Spark/Trino, генераторы нагрузки. Подход **local-first**: кластер **kind** (Kubernetes in Docker — локальный K8s в контейнерах Docker) → **manifest** (манифест — YAML-описание ресурса) в `k8s/manifests/` → **chart** (Helm-чарт — пакет шаблонов) `polylake`.
 
 **Практика и дерево файлов:** подробный разбор `kind/` → `manifests/` → `helm/polylake/`, глоссарий, workflow с нуля и когда что выбирать — в [`k8s/README.md`](../../k8s/README.md). Этот каталог `docs/kubernetes/` — теория по темам для интервью.
 
@@ -8,11 +8,11 @@
 
 | Компонент K8s | TransitPulse | MarketPulse | SensorGrid |
 |---------------|--------------|-------------|------------|
-| Deployments consumers | ingest trips | clicks/orders | telemetry |
-| CronJobs | expire trips snapshots | finance compact | **compact telemetry** |
-| HPA | генераторы пиков | flash-sale clicks | storm датчиков |
-| PVC | CH hot витрины | CH + MinIO | MinIO доминирует |
-| NetworkPolicy | изоляция PII поездок | платежный контур | IoT VLAN-like |
+| **Deployment** (контроллер для stateless-реплик) — consumers | ingest trips | clicks/orders | telemetry |
+| **CronJob** (задание по расписанию) | expire trips snapshots | finance compact | **compact telemetry** |
+| **HPA** (Horizontal Pod Autoscaler — автомасштабирование подов по нагрузке) | генераторы пиков | flash-sale clicks | storm датчиков |
+| **PVC** (PersistentVolumeClaim — запрос постоянного тома) | CH hot витрины | CH + MinIO | MinIO доминирует |
+| **NetworkPolicy** (сетевые правила на уровне pod) | изоляция PII поездок | платежный контур | IoT VLAN-like |
 
 ---
 
@@ -60,7 +60,7 @@ Iceberg-слой документирован в [../iceberg/](../iceberg/).
 
 ## Чеклист собеседования
 
-1. Зачем Stateless Deployment vs StatefulSet для CH/MinIO.
+1. Зачем stateless **Deployment** vs **StatefulSet** для CH/MinIO.
 2. Разница emptyDir / PVC / hostPath в контексте Keeper.
 3. Как HPA масштабирует Kafka consumers (и чего не масштабирует).
 4. Почему compaction — CronJob с `concurrencyPolicy: Forbid`.

@@ -2,7 +2,7 @@
 
 ## Концепция
 
-Поведение ClickHouse сильно зависит от **settings** уровня сессии/запроса/профиля пользователя. На проде их разносят через `users.xml` / `users.d` и **profiles** / **roles** / **quotas**, а не крутят руками в BI.
+Поведение ClickHouse сильно зависит от **settings** (настройки запроса и сервера) уровня сессии/запроса/профиля пользователя. На проде их разносят через `users.xml` / `users.d` и **profiles** (профили — defaults settings), **roles** (роли RBAC), **quotas** (квоты — лимиты ресурсов), а не крутят руками в BI.
 
 Два кластера настроек в голове:
 
@@ -117,7 +117,7 @@ SETTINGS async_insert = 1, wait_for_async_insert = 0;
 </clickhouse>
 ```
 
-Роли (RBAC) в современных CH: `CREATE ROLE`, `GRANT SELECT ON demo.* TO role_analyst`.
+Роли (**RBAC** (ролевой контроль доступа)) в современных CH: `CREATE ROLE`, `GRANT SELECT ON demo.* TO role_analyst`.
 
 ---
 

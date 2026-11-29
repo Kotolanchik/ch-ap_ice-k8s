@@ -44,7 +44,7 @@ docker compose -f compose/docker-compose.yml --env-file compose/.env down
 
 ## Topics
 
-Создаются bootstrap-скриптом (`rpk topic create …`).
+Создаются скриптом bootstrap (первичная инициализация) — `rpk topic create …` в `scripts/bootstrap.*`.
 
 ## Volumes
 

@@ -1,6 +1,6 @@
-# File Formats и сжатие в Iceberg
+# File format (файловый формат — Parquet/ORC/Avro) и сжатие в Iceberg
 
-Iceberg отделяет **table format** от **file format**. Одна таблица обычно пишет один primary format (часто Parquet), но спецификация допускает Avro/ORC.
+Iceberg отделяет **table format** (формат таблицы — версии и метаданные над файлами) от **file format**. Одна таблица обычно пишет один primary format (часто Parquet), но спецификация допускает Avro/ORC.
 
 ---
 

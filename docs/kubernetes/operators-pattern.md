@@ -1,8 +1,8 @@
 # Operators pattern: зачем для ClickHouse и Kafka
 
-## Что такое Operator
+## Что такое Operator (оператор — контроллер с reconcile-циклом)
 
-Controller + **CRD** (Custom Resource Definition): вы пишете желаемое состояние (`ClickHouseInstallation`, `Kafka`), оператор создаёт StatefulSet/Service/PVC/config и чинит отклонения.
+**Controller** (контроллер — цикл observe→act в API) + **CRD** (Custom Resource Definition — пользовательский тип ресурса в API): вы пишете желаемое состояние (`ClickHouseInstallation`, `Kafka`), оператор создаёт **StatefulSet** (контроллер для stateful-приложений с стабильной идентичностью)/Service/**PVC** (PersistentVolumeClaim — запрос постоянного тома)/config и чинит отклонения.
 
 ```
 User → kubectl apply CHI/CR
@@ -21,10 +21,10 @@ ClickHouse в кластере требует:
 - репликацию + Keeper/ZooKeeper;
 - корректные `remote_servers` / macros;
 - осторожные rolling upgrades;
-- шардирование, PDB, probes;
+- шардирование, **probe** (проверка живости/готовности пода), **PDB** (PodDisruptionBudget — лимит одновременных эвакуаций);
 - иногда автоматическое добавление реплик.
 
-Ручной YAML быстро разъезжается. **Altinity ClickHouse Operator** (или managed) кодирует best practices.
+Ручной **manifest** (манифест — YAML-описание ресурса) быстро разъезжается. **Altinity ClickHouse Operator** (или managed) кодирует best practices.
 
 Для PolyLake v1 допустим skeleton StatefulSet (`k8s/manifests/clickhouse.yaml`) — на собесе объясните путь: *сначала skeleton → потом operator*.
 
@@ -44,7 +44,7 @@ Consumers (Deployments) **не** требуют operator; брокеры — д�
 
 ## Spark Operator
 
-CR `SparkApplication` → driver/executor pods, RBAC, volumes. Удобно для `ingest_transitpulse` / `compact_sensorgrid` без ручного Job YAML каждого разу.
+CR `SparkApplication` → driver/executor pods, **RBAC** (Role-Based Access Control — ролевой доступ), volumes. Удобно для `ingest_transitpulse` / `compact_sensorgrid` без ручного Job YAML каждого разу.
 
 Связь: [rbac.md](./rbac.md), [jobs-cronjobs.md](./jobs-cronjobs.md).
 
@@ -73,7 +73,7 @@ CR `SparkApplication` → driver/executor pods, RBAC, volumes. Удобно дл
 **Q: Operator vs Helm?**  
 A: Helm — пакетный install/upgrade шаблонов в момент релиза. Operator — непрерывный reconcile. Часто вместе: Helm ставит operator + CR.
 
-**Q: Что такое reconcile?**  
+**Q: Что такое reconcile (согласование желаемого и фактического)?**  
 A: Цикл: observe → diff → act до совпадения status с spec.
 
 **Q: CRD остаётся после удаления оператора?**  

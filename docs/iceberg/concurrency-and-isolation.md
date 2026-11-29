@@ -1,4 +1,4 @@
-# Concurrency и isolation в Iceberg
+# Concurrency (конкурентный доступ) и isolation (изоляция читателей) в Iceberg
 
 **Concurrency** (конкурентный доступ) в **Apache Iceberg** строится на **snapshot isolation** (изоляция снимка — читатель видит фиксированную версию таблицы) и **optimistic concurrency** (оптимистичные commit без блокировок строк). Полный протокол: [acid-transactions.md](./acid-transactions.md).
 

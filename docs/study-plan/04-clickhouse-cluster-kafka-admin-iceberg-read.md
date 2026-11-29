@@ -2,11 +2,11 @@
 
 ## Цель фазы
 
-Собрать горячий путь **Redpanda** (брокер с протоколом Kafka) → **Kafka engine** + MV → MergeTree; понять **репликацию** через **ClickHouse Keeper** и заготовки Distributed/Replicated; освоить ops-playbook (`system.*`, backup, roles/quotas); знать, как ClickHouse **читает** таблицы Iceberg (без полной глубины Iceberg — она в фазах 05–07).
+Собрать **hot path** (горячий путь — Redpanda → CH) **Redpanda** (брокер с протоколом Kafka) → **Kafka engine** + MV → MergeTree; понять **репликацию** через **ClickHouse Keeper** и заготовки Distributed/Replicated; освоить ops-playbook (`system.*`, backup, roles/quotas); знать, как ClickHouse **читает** таблицы Iceberg (без полной глубины Iceberg — она в фазах 05–07).
 
 ## Почему эта фаза сейчас
 
-Kafka pipeline бессмысленен без MV и MergeTree (фазы 01–03). Admin и backup нужны после того, как есть что бэкапить. Чтение Iceberg из CH — **мост** к блоку озера: сначала «как CH видит warehouse», потом «как устроен Iceberg внутри». Полный Spark-кластер в v1 не обязателен (статус 🟡).
+Kafka pipeline бессмысленен без MV и MergeTree (фазы 01–03). Admin и backup нужны после того, как есть что бэкапить. Чтение Iceberg из CH — **мост** к блоку озера: сначала «как CH видит **warehouse** (хранилище таблиц озера — корневой S3-префикс)», потом «как устроен Iceberg внутри». Полный Spark-кластер в v1 не обязателен (статус 🟡).
 
 ---
 
@@ -16,9 +16,9 @@ Kafka pipeline бессмысленен без MV и MergeTree (фазы 01–03
 - [ ] Keeper, ReplicatedMergeTree, шарды vs реплики, Distributed
 - [ ] system.parts / merges / mutations / query_log / metrics
 - [ ] BACKUP / RESTORE (в т.ч. S3/MinIO)
-- [ ] Roles, profiles, quotas, row policies
+- [ ] Roles, profiles, **quota** (квота — лимит ресурсов запроса/пользователя), row policies
 - [ ] Settings / profiles (users.xml)
-- [ ] iceberg() / Iceberg engine — модель чтения cold path
+- [ ] iceberg() / Iceberg engine — модель чтения **cold path** (холодный путь озера)
 - [ ] Monitoring-обзор для интервью
 
 ---
@@ -55,11 +55,11 @@ Kafka pipeline бессмысленен без MV и MergeTree (фазы 01–03
 
 ---
 
-## Hands-on
+## Hands-on (практика)
 
 ### Упражнение A — Kafka pipeline TransitPulse
 
-1. Убедись, что Redpanda и топики живы (smoke / compose README).
+1. Убедись, что Redpanda и топики живы (**smoke** (дымовая проверка) / compose README).
 2. Прочитай `kafka-engine.md`.
 3. Запусти `12_kafka_pipeline.sql`.
 4. При необходимости сгенерируй события:

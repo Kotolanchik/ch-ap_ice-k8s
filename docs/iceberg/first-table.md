@@ -1,6 +1,6 @@
 # Первая Iceberg-таблица: REST catalog + MinIO
 
-Пошаговый **hands-on** для PolyLake: поднять окружение, настроить **REST catalog** (Iceberg REST Catalog — HTTP-сервис имён таблиц и атомарных commit), **MinIO** как warehouse и создать таблицу домена **TransitPulse**, **MarketPulse** или **SensorGrid**.
+Пошаговый **hands-on** (практикум пошагово) для PolyLake: поднять окружение, настроить **REST catalog** (Iceberg REST Catalog — HTTP-сервис имён таблиц и атомарных commit), **MinIO** как **warehouse** (корневой S3-префикс для таблиц Iceberg) и создать таблицу домена **TransitPulse**, **MarketPulse** или **SensorGrid**.
 
 > Репозиторий в фазе **stubs**: полный Compose/K8s для REST catalog может быть не поднят у вас локально. Команды ниже — **реальные** для Spark/Trino при наличии catalog; если catalog нет — используйте SQL как учебный эталон и `python …/jobs/*.py` для проверки каркаса.
 

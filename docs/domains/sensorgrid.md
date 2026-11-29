@@ -66,10 +66,10 @@ TTL ts + INTERVAL 7 DAY TO VOLUME 'cold',
 | Iceberg rewrite | small parquet files | scan efficiency |
 | TTL merge | move/delete during merges | disk budget |
 
-## Generators & seeds
+## Generators & seed (начальное наполнение данными)
 
 - Generator: `data/generators/sensorgrid_gen.py`
-- Seeds: `data/seeds/sensorgrid/` (`devices.json`, `telemetry.csv`)
+- Фикстуры: `data/seeds/sensorgrid/` (`devices.json`, `telemetry.csv`)
 
 ## Interview angles
 
@@ -78,4 +78,4 @@ TTL ts + INTERVAL 7 DAY TO VOLUME 'cold',
 - ORDER BY `(device_id, ts)` — типичный IoT access pattern.
 - LowCardinality для `device_type` / `site_id`.
 - Dropping old partitions vs row TTL.
-- Почему raw → Iceberg, serving → CH с агрессивным TTL.
+- Почему raw → Iceberg (cold path — холодный путь), serving (отдача данных) → CH (hot path — горячий путь) с агрессивным TTL.

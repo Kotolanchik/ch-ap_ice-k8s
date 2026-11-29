@@ -13,9 +13,9 @@
 | `cluster.yaml` | Имя кластера `polylake`, 1 control-plane + 1 worker, **extraPortMappings** (NodePort → порты хоста) |
 | `README.md` | Быстрый старт и порты |
 
-**Control-plane** — узел с API Kubernetes и control-plane компонентами.  
-**Worker** — узел для workload’ов (у нас label `polylake.role=workload`).  
-**extraPortMappings** — проброс портов Docker-контейнера kind-ноды на `localhost`, чтобы с хоста ходить в MinIO/CH/Kafka как в Compose.
+**Control-plane** (узел control plane — API и планирование) — узел с API Kubernetes и control-plane компонентами.  
+**Worker** (рабочий узел — запуск pod'ов) — узел для workload’ов (у нас label `polylake.role=workload`).  
+**extraPortMappings** (доп. проброс портов) — проброс портов Docker-контейнера kind-ноды на `localhost`, чтобы с хоста ходить в MinIO/CH/Kafka как в Compose.
 
 ---
 
@@ -87,7 +87,7 @@ kubectl -n polylake get svc
 curl -s http://localhost:8123/ping
 ```
 
-Если нужен **Ingress** (HTTP по `*.polylake.local`) — отдельно ставят Ingress Controller (часто nginx) и при необходимости дополняют port mappings; манифест: `../manifests/ingress.yaml`. В `cluster.yaml` сейчас заложены только NodePort’ы выше.
+Если нужен **Ingress** (входной HTTP(S)-трафик снаружи кластера) по `*.polylake.local` — отдельно ставят **Ingress controller** (контроллер маршрутизации — часто nginx) и при необходимости дополняют port mappings; манифест: `../manifests/ingress.yaml`. В `cluster.yaml` сейчас заложены только NodePort’ы выше.
 
 ---
 

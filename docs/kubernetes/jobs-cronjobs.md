@@ -1,6 +1,6 @@
 # Jobs и CronJobs
 
-## Job
+## Job (задание — одноразовый batch)
 
 Одноразовый batch до `completions` успешных pod'ов. Используется для:
 
@@ -32,7 +32,7 @@ spec:
 
 ---
 
-## CronJob
+## CronJob (задание по расписанию)
 
 Расписание в cron-синтаксисе.
 
@@ -60,7 +60,7 @@ spec:
               command: ["python", "/jobs/compact_sensorgrid.py"]
 ```
 
-`concurrencyPolicy: Forbid` — не запускать второй compact, пока первый жив (снижает Iceberg commit conflicts). См. `docs/iceberg/concurrency-and-isolation.md`.
+`concurrencyPolicy: Forbid` (запрет параллельного запуска) — не запускать второй compact, пока первый жив (снижает Iceberg commit conflicts). См. `docs/iceberg/concurrency-and-isolation.md`.
 
 Другие CronJobs PolyLake:
 

@@ -2,7 +2,7 @@
 
 **ACID** (Atomicity, Consistency, Isolation, Durability — атомарность, согласованность, изолированность, долговечность) в контексте озера означает: читатель видит **целостный снимок** таблицы, а писатель **не портит** конкурентные изменения. **Apache Iceberg** реализует это через **immutable snapshots**, **optimistic concurrency** (оптимистичная конкуренция — commit без долгих блокировок, с проверкой версии) и **catalog-level atomic swap** указателя metadata.
 
-Связка с PolyLake: ночной Spark ingest **TransitPulse**, дневной compaction **SensorGrid** и CDC **MERGE** в **MarketPulse** могут идти параллельно — важно понимать протокол commit и retry.
+Связка с PolyLake: ночной Spark **ingest** (приём данных) **TransitPulse**, дневной **compaction** (компактация) **SensorGrid** и CDC **MERGE** в **MarketPulse** могут идти параллельно — важно понимать протокол commit и retry.
 
 ---
 

@@ -2,15 +2,17 @@
 
 ## Зачем kind
 
-**kind** (Kubernetes in Docker) — быстрый local cluster для ноутбука: без облака, совместим с манифестами/Helm, удобен для собесов и CI.
+**kind** (Kubernetes in Docker — локальный K8s в контейнерах Docker) — быстрый local cluster для ноутбука: без облака, совместим с **manifest** (манифест — YAML-описание ресурса)/**Helm** (пакетный менеджер K8s), удобен для собесов и CI.
 
-В PolyLake kind заменяет «прод Yandex Managed K8s» на этапе v1: те же Deployment/PVC/CronJob, другой storage class.
+В PolyLake kind заменяет «прод Yandex Managed K8s» на этапе v1: те же **Deployment** (контроллер для stateless-реплик)/**PVC** (PersistentVolumeClaim — запрос постоянного тома)/**CronJob** (задание по расписанию), другой **StorageClass** (класс хранения — политика provisioner).
 
 Артефакты: `k8s/kind/cluster.yaml`, `k8s/kind/README.md`.
 
 ---
 
 ## Типичная топология
+
+Ресурсы обычно в **namespace** (пространство имён K8s):
 
 ```
 kind control-plane

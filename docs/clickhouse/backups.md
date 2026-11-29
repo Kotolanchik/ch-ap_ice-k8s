@@ -9,7 +9,7 @@
 - выборочный restore одной таблицы или всей БД;
 - мониторинг через `system.backups`.
 
-Важно не путать с озером Iceberg: один и тот же MinIO может держать bucket `polylake/warehouse` (Parquet + metadata Iceberg) и отдельно `ch-backups` (нативные parts/метаданные CH). Это разные жизненные циклы.
+Важно не путать с озером Iceberg: один и тот же MinIO может держать bucket `polylake/warehouse` (**warehouse** — корневой префикс таблиц озера: Parquet + metadata Iceberg) и отдельно `ch-backups` (нативные parts/метаданные CH). Это разные жизненные циклы.
 
 ---
 
@@ -22,7 +22,7 @@
 | Защита от ошибочного DROP/мутации | бэкап (репликация **не** спасает от логического удаления) |
 | Долгое сырьё IoT | чаще Iceberg + TTL в CH, а не вечный backup raw |
 
-**Не заменяет:** бэкап `config.d` / `users.xml`, секретов, топиков Kafka, Iceberg warehouse.
+**Не заменяет:** бэкап `config.d` / `users.xml`, секретов, топиков Kafka, Iceberg warehouse (см. выше).
 
 ---
 
@@ -129,7 +129,7 @@ FROM S3(
 );
 ```
 
-Перед restore на непустую таблицу изучите settings вроде `allow_non_empty_tables` и политику «restore только в чистый namespace». Fire drill на staging обязателен.
+Перед restore на непустую таблицу изучите settings вроде `allow_non_empty_tables` и политику «restore только в чистый **namespace** (пространство имён — изолированная логическая зона в кластере K8s)». Fire drill на staging обязателен.
 
 ---
 
@@ -186,7 +186,7 @@ LIMIT 20;
 |----------|-------------|
 | ReplicatedMergeTree | падение диска/узла |
 | BACKUP | DROP, плохая мутация, ransomware логики, human error |
-| Iceberg snapshots | история озера / time travel lake |
+| Iceberg snapshots (снимки) | история озера / **time travel** (путешествие во времени по snapshot id) |
 | Kafka retention | краткоживущий буфер событий |
 
 На собеседовании фраза «у нас 3 реплики, бэкапы не нужны» — красный флаг.
@@ -209,7 +209,7 @@ LIMIT 20;
 |------------|-------------|
 | Native BACKUP/RESTORE | предпочтительно в современных версиях |
 | `clickhouse-backup` (community) | удобные обёртки, расписания |
-| Volume snapshots PVC | быстро, но осторожно с consistency |
+| Volume snapshots **PVC** (PersistentVolumeClaim — заявка на постоянный том в K8s) | быстро, но осторожно с consistency (согласованностью снимка) |
 | Только Iceberg | не восстанавливает MergeTree витрины как есть |
 
 ---

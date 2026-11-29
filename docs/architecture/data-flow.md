@@ -23,7 +23,7 @@ sequenceDiagram
 
 ## Paths by destination
 
-### A. Streaming → ClickHouse (serving)
+### A. Streaming → ClickHouse (serving — отдача данных потребителям)
 
 1. Producer пишет в topic (`sensorgrid.telemetry`, …).
 2. ClickHouse **Kafka** table engine или внешний consumer → `INSERT` в MergeTree.
@@ -45,7 +45,7 @@ sequenceDiagram
 Generators умеют:
 
 - `--out` → локальные файлы (`data/out/`)
-- stubs для MinIO (`common.upload_to_minio`)
+- stub (заглушка) для MinIO (`common.upload_to_minio`)
 - optional Kafka produce (если брокер доступен)
 
 Dual-write в прод требует идемпотентности — в интервью обсуждать outbox / exactly-once limits.
@@ -61,7 +61,7 @@ Dual-write в прод требует идемпотентности — в ин
 | `sensorgrid.telemetry` | SensorGrid | device metrics |
 | `sensorgrid.alerts` | SensorGrid | alerts |
 
-Создаются в `scripts/bootstrap.*`.
+Создаются при bootstrap (первичная инициализация) — `scripts/bootstrap.*`.
 
 ## Bucket layout
 

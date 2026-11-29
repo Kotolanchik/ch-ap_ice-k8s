@@ -1,24 +1,24 @@
-# Фаза 07 — Iceberg: maintenance, движки, интеграция с ClickHouse
+# Фаза 07 — Iceberg: maintenance (обслуживание), движки, интеграция с ClickHouse
 
 ## Цель фазы
 
-Закрыть эксплуатацию озера: **compaction**, **expire snapshots**, **orphan file removal**; понять роли **Spark** / **Trino** / **ClickHouse** как writers/readers; связать stub jobs репозитория с будущим CronJob в Kubernetes (фаза 08).
+Закрыть эксплуатацию озера: **compaction** (компактация — объединение мелких файлов), **expire snapshots** (истечение снимков), **orphan file removal** (удаление файлов-сирот); понять роли **Spark** / **Trino** / **ClickHouse** как writers/readers; связать **stub** (заглушка) jobs репозитория с будущим **CronJob** (задание по расписанию) в Kubernetes (фаза 08).
 
 ## Почему эта фаза сейчас
 
-Maintenance имеет смысл только после snapshots, deletes и partitioning (фаза 06): иначе непонятно, *что* expire удаляет и *зачем* rewrite data files. Интеграции — вишенка: ты уже знаешь и CH, и Iceberg. K8s CronJob `compact` ссылается на эти jobs — сначала смысл job, потом манифест.
+**Maintenance** (обслуживание — регулярные работы по компактации и очистке) имеет смысл только после snapshots, deletes и partitioning (фаза 06): иначе непонятно, *что* expire удаляет и *зачем* rewrite data files. Интеграции — вишенка: ты уже знаешь и CH, и Iceberg. K8s CronJob `compact` ссылается на эти jobs — сначала смысл job, потом **manifest** (манифест — YAML-описание ресурса).
 
 ---
 
 ## Чеклист тем
 
-- [ ] Compaction / rewrite data files
+- [ ] **compaction** (компактация) / rewrite data files
 - [ ] Expire snapshots + retain last N / older than
 - [ ] Remove orphan files (осторожность!)
 - [ ] Spark jobs stubs в репо: ingest, compact, expire
 - [ ] Trino как SQL-движок над Iceberg
 - [ ] ClickHouse ↔ Iceberg (чтение, сверка hot/cold)
-- [ ] Use cases по доменам — финальная сборка cold path
+- [ ] Use cases по доменам — финальная сборка **cold path** (холодный путь озера)
 
 ---
 
@@ -28,7 +28,7 @@ Maintenance имеет смысл только после snapshots, deletes и 
 
 | Путь | Тема |
 |------|------|
-| [`docs/iceberg/compaction-and-maintenance.md`](../iceberg/compaction-and-maintenance.md) | Maintenance |
+| [`docs/iceberg/compaction-and-maintenance.md`](../iceberg/compaction-and-maintenance.md) | Maintenance (обслуживание) |
 | [`docs/iceberg/spark-integration.md`](../iceberg/spark-integration.md) | Spark |
 | [`docs/iceberg/trino-integration.md`](../iceberg/trino-integration.md) | Trino |
 | [`docs/iceberg/clickhouse-iceberg.md`](../iceberg/clickhouse-iceberg.md) | CH ↔ Iceberg |
@@ -50,9 +50,9 @@ Maintenance имеет смысл только после snapshots, deletes и 
 
 ---
 
-## Hands-on
+## Hands-on (практика)
 
-### Упражнение A — Maintenance SQL
+### Упражнение A — Maintenance SQL (обслуживание)
 
 1. `compaction-and-maintenance.md` + `09_maintenance.sql`.
 2. **Ответь:**
@@ -106,7 +106,7 @@ Maintenance имеет смысл только после snapshots, deletes и 
 
 ## Продуктовые сценарии
 
-| Домен | Maintenance-фокус |
+| Домен | Фокус maintenance |
 |-------|-------------------|
 | **SensorGrid** | Частый compact мелких файлов телеметрии (`compact_sensorgrid.py`) |
 | **TransitPulse** | Expire старых snapshots после стабилизации ingest (`expire_transitpulse_snapshots.py`) |

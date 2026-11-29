@@ -1,6 +1,6 @@
 # Helm chart `polylake`
 
-**Helm** — пакетный менеджер для **Kubernetes**: вместо десятков ручных `kubectl apply` описываете **chart** (шаблоны YAML + `values.yaml`) и ставите **release** одной командой `helm upgrade --install`.
+**Helm** (пакетный менеджер K8s) — вместо десятков ручных `kubectl apply` описываете **chart** (Helm-чарт — пакет шаблонов YAML + **values** (параметры чарта)) и ставите **release** (установленный экземпляр chart в кластере) одной командой `helm upgrade --install`.
 
 Этот chart — каркас платформы PolyLake для профиля **laptop / kind**. Он **не** заменяет Docker Compose как primary local stack v1 и **пока не** содержит шаблонов Deployment/StatefulSet для MinIO, ClickHouse и Redpanda.
 

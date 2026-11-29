@@ -28,6 +28,8 @@
 
 ## Локальная проверка
 
+**bootstrap (первичная инициализация)** поднимает Compose и создаёт бакеты/топики; **smoke (дымовая проверка)** проверяет health-check сервисов.
+
 ```powershell
 pwsh -File scripts/bootstrap.ps1
 pwsh -File scripts/smoke.ps1
@@ -37,4 +39,4 @@ python data/generators/run_all.py --count 50 --out data/seeds
 ## PR
 
 - Не коммитьте `.env`, секреты, дампы volumes.
-- CI: `.github/workflows/smoke.yml` (синтаксис Python + `docker compose config`).
+- CI: `.github/workflows/smoke.yml` — дымовая проверка (синтаксис Python + `docker compose config`).

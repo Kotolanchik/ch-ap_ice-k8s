@@ -1,6 +1,6 @@
 # PROJECT_MAP — что / где / зачем / как
 
-Карта репозитория **PolyLake** (учебная lakehouse-платформа: озеро данных + OLAP). Каждый крупный путь описан по схеме **что → зачем → как запускать**.
+Карта репозитория **PolyLake** (учебная платформа lakehouse (озёрный склад — таблицы на object storage + каталог): озеро данных + OLAP). Каждый крупный путь описан по схеме **что → зачем → как запускать**.
 
 ---
 
@@ -8,7 +8,7 @@
 
 | Путь | Что | Зачем | Как |
 |------|-----|-------|-----|
-| [`README.md`](../README.md) | Обзор проекта, стек, быстрый старт | Точка входа для людей и рекрутеров | Читать → `scripts/bootstrap.*` |
+| [`README.md`](../README.md) | Обзор проекта, стек, быстрый старт | Точка входа для людей и рекрутеров | Читать → `scripts/bootstrap.*` (bootstrap — первичная инициализация) |
 | `requirements.txt` | Зависимости Python-генераторов | Единый список пакетов без Poetry в v1 | `pip install -r requirements.txt` |
 | `.gitignore` | Игнор `.env`, venv, дампов, kubeconfig kind | Не коммитить секреты и артефакты | Автоматически |
 
@@ -43,9 +43,9 @@
 
 | Путь | Что | Зачем | Как |
 |------|-----|-------|-----|
-| [`lakehouse/README.md`](../lakehouse/README.md) | Исчерпывающий обзор озера | MinIO→Iceberg→Spark/Trino/CH; stubs vs runnable | Читать |
-| `lakehouse/sql/iceberg/` | DDL и демо SQL (`01`–`12`) | Домены, evolution, CoW/MoR, maintenance, metadata | Spark SQL / Trino при живом REST catalog |
-| `lakehouse/spark/jobs/` | Stub jobs: ingest, compact, expire | TransitPulse / SensorGrid | `python …` → stub exit; кластера Spark в v1 нет |
+| [`lakehouse/README.md`](../lakehouse/README.md) | Исчерпывающий обзор озера | MinIO→Iceberg→Spark/Trino/CH; stub (заглушка) vs runnable | Читать |
+| `lakehouse/sql/iceberg/` | DDL и демо SQL (`01`–`12`) | Домены, evolution, CoW/MoR, maintenance (обслуживание — регулярные работы по компактации и очистке), metadata | Spark SQL / Trino при живом REST catalog |
+| `lakehouse/spark/jobs/` | stub (заглушка) jobs: ingest, compact, expire | TransitPulse / SensorGrid | `python …` → stub exit; кластера Spark в v1 нет |
 | `lakehouse/trino/` | `catalog/iceberg.properties` | Конфиг коннектора Trino | Смонтировать в Trino; сервиса в Compose нет |
 | `lakehouse/catalogs/` | `rest-catalog.env.example` | ENV REST + MinIO | Копировать в `rest-catalog.env` (не коммитить) |
 | [`docs/iceberg/`](iceberg/README.md) | Полный курс Iceberg в репо | Подготовка к собеседованию | См. [`docs/iceberg/README.md`](iceberg/README.md) |
@@ -58,8 +58,8 @@
 |------|-----|-------|-----|
 | [`k8s/README.md`](../k8s/README.md) | Обзор K8s-части | Деплой платформы в кластер | Читать |
 | `k8s/kind/` | Конфиг кластера kind (Kubernetes in Docker) | Локальный K8s на ноутбуке | См. `k8s/kind/README.md` |
-| `k8s/manifests/` | Платформа + Ingress, HPA, StatefulSet, NetPol, RBAC, CronJob, monitoring stubs | Учебный набор для kind | `kubectl apply -f k8s/manifests/` (не мешать SS и Deployment CH) |
-| `k8s/helm/polylake/` | Helm chart (шаблоны релизов K8s) | Упаковка платформы | `helm install` (каркас + ingress/hpa/cronjob) |
+| `k8s/manifests/` | Платформа + **Ingress** (входной HTTP(S)-трафик), **HPA** (Horizontal Pod Autoscaler — автомасштаб по нагрузке), **StatefulSet**, NetPol, **RBAC** (ролевой доступ), **CronJob**, monitoring stub (заглушка) | Учебный набор для kind | `kubectl apply -f k8s/manifests/` (не мешать SS и Deployment CH) |
+| `k8s/helm/polylake/` | Helm **chart** (чарт — пакет шаблонов) | Упаковка платформы | `helm install` (каркас + ingress/hpa/cronjob) |
 | [`docs/kubernetes/`](kubernetes/README.md) | 19 тем по K8s | Инженерка / собеседование | См. [`docs/kubernetes/README.md`](kubernetes/README.md) |
 
 ---
@@ -82,11 +82,11 @@
 |------|-----|-------|-----|
 | `PROJECT_MAP.md` | Этот файл | Навигация по репо | Читать |
 | [`INTERVIEW_CHECKLIST.md`](INTERVIEW_CHECKLIST.md) | Чеклист CH / Iceberg / K8s со статусами | Подготовка к интервью | Отмечать ✅🟡❌ |
-| **[`operations/`](operations/README.md)** | Практический гайд: bootstrap, CH, MinIO, Redpanda, Spark/Trino stubs, kind | Как пользоваться стендом day-to-day | [`operations/README.md`](operations/README.md) → [`day-to-day.md`](operations/day-to-day.md), [`spark-vs-trino.md`](operations/spark-vs-trino.md) |
+| **[`operations/`](operations/README.md)** | Практический гайд: bootstrap (первичная инициализация), CH, MinIO, Redpanda, Spark/Trino stub (заглушка), kind | Как пользоваться стендом day-to-day | [`operations/README.md`](operations/README.md) → [`day-to-day.md`](operations/day-to-day.md), [`spark-vs-trino.md`](operations/spark-vs-trino.md) |
 | `domains/` | Описание трёх доменов | Продуктовый контекст | [`domains/README.md`](domains/README.md) |
 | `architecture/` | E2E-диаграммы, data-flow, local-first | Большая картина | [`architecture/overview.md`](architecture/overview.md) |
 | **`clickhouse/`** | Статьи по ClickHouse | Глубина по OLAP | [`clickhouse/README.md`](clickhouse/README.md) |
-| **`iceberg/`** | Статьи по Iceberg | Глубина по lakehouse | [`iceberg/README.md`](iceberg/README.md) |
+| **`iceberg/`** | Статьи по Iceberg | Глубина по lakehouse (озёрный слой) | [`iceberg/README.md`](iceberg/README.md) |
 | **`kubernetes/`** | Статьи по Kubernetes | Деплой и эксплуатация | [`kubernetes/README.md`](kubernetes/README.md) |
 
 ---
@@ -95,8 +95,8 @@
 
 | Путь | Что | Зачем | Как |
 |------|-----|-------|-----|
-| `bootstrap.ps1` / `.sh` | Каталоги + Compose + ожидание + бакеты/топики | Инфраструктура «одной командой» | Из корня репо |
-| `smoke.ps1` / `.sh` | Health-check: MinIO, Redpanda, `SELECT` в CH | Быстрая проверка после bootstrap | После bootstrap |
+| `bootstrap.ps1` / `.sh` | Каталоги + Compose + ожидание + бакеты/топики | Инфраструктура «одной командой» (bootstrap) | Из корня репо |
+| `smoke.ps1` / `.sh` | Health-check: MinIO, Redpanda, `SELECT` в CH | smoke (дымовая проверка) после bootstrap | После bootstrap |
 | `generate-data.ps1` / `.sh` | Обёртка над `run_all.py` | Единый UX Windows/Linux | `-Count`, `-Domain` |
 
 ---
@@ -105,7 +105,7 @@
 
 | Путь | Что | Зачем | Как |
 |------|-----|-------|-----|
-| `smoke.yml` | CI: `py_compile` генераторов, проверка compose config | Лёгкий CI без полного стека | GitHub Actions на push/PR |
+| `smoke.yml` | CI: `py_compile` генераторов, проверка compose config | Дымовая проверка CI без полного стека | GitHub Actions на push/PR |
 
 ---
 
@@ -113,7 +113,7 @@
 
 1. **UTF-8** везде.
 2. Секреты только в `.env` (не в git).
-3. Генераторы пишут в `data/out/`; seeds — в git.
+3. Генераторы пишут в `data/out/`; seed (начальное наполнение) — в git (`data/seeds/`).
 4. Порты и имена сервисов — источник истины в `compose/docker-compose.yml`.
 5. Документация — понятный русский; при первом упоминании термина — расшифровка (см. `.cursor/rules/russian-docs-terminology.mdc`).
 

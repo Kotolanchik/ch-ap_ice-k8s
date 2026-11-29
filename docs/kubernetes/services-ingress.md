@@ -1,13 +1,13 @@
 # Services и Ingress для query API PolyLake
 
-## Service types
+## Типы Service (сервис — стабильный DNS и балансировка к pod'ам)
 
 | Type | Cluster access | Внешний доступ | PolyLake |
 |------|----------------|----------------|----------|
-| **ClusterIP** | Да | Нет (по умолчанию) | Внутрикластерный DNS: `minio`, `clickhouse`, `redpanda` |
-| **NodePort** | Да | Через IP ноды:порт | kind port-mapping на ноутбук |
-| **LoadBalancer** | Да | Cloud LB | Позже в YC; на kind часто эмулируется |
-| **Headless** | DNS на pod'ы | — | StatefulSet peers (Keeper, CH replicas) |
+| **ClusterIP** (виртуальный VIP внутри кластера) | Да | Нет (по умолчанию) | Внутрикластерный DNS: `minio`, `clickhouse`, `redpanda` |
+| **NodePort** (порт на узле кластера) | Да | Через IP ноды:порт | kind port-mapping на ноутбук |
+| **LoadBalancer** (облачный балансировщик) | Да | Cloud LB | Позже в YC; на kind часто эмулируется |
+| **Headless** (Service без VIP — DNS на каждый pod) | DNS на pod'ы | — | StatefulSet peers (Keeper, CH replicas) |
 
 ---
 
@@ -68,9 +68,9 @@ ports:
 
 ---
 
-## Ingress
+## Ingress (входной HTTP(S)-трафик снаружи кластера)
 
-Ingress — L7 вход (HTTP/HTTPS) через controller (nginx, traefik…).
+**Ingress** — L7 вход (HTTP/HTTPS) через **Ingress controller** (контроллер маршрутизации — nginx, traefik…).
 
 Сценарии PolyLake:
 

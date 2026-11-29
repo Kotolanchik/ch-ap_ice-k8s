@@ -1,6 +1,6 @@
 # Catalogs — PolyLake
 
-Каталог (**catalog**) Iceberg — реестр namespaces и таблиц: где лежит текущий metadata JSON в объектном хранилище. Без него Spark/Trino/Flink не знают, что такое `transitpulse.trips`.
+Каталог (**catalog** — реестр метаданных таблиц) Iceberg — реестр **namespaces** (логических «БД» в catalog) и таблиц: где лежит текущий metadata JSON в **object storage** (объектном хранилище MinIO/S3). Без него Spark/Trino/Flink не знают, что такое `transitpulse.trips`.
 
 ---
 
@@ -38,6 +38,6 @@ Copy-Item lakehouse\catalogs\rest-catalog.env.example lakehouse\catalogs\rest-ca
 
 Один URI для нескольких движков; проще поднять sidecar в K8s, чем полный HMS. Альтернативы (HMS, Glue, Nessie): [`docs/iceberg/catalog.md`](../../docs/iceberg/catalog.md).
 
-**Сейчас:** сервиса REST catalog в [`compose/`](../../compose/) **нет** — только бакет MinIO. ENV готовят к следующему шагу wiring.
+**Сейчас:** сервиса REST catalog в [`compose/`](../../compose/) **нет** — только бакет MinIO. ENV готовят к следующему шагу **wiring** (обвязка — связка сервисов, конфигов и зависимостей).
 
 Родитель: [`../README.md`](../README.md). Первая таблица: [`docs/iceberg/first-table.md`](../../docs/iceberg/first-table.md).

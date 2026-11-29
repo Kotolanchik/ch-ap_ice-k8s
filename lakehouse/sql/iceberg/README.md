@@ -1,8 +1,8 @@
 # SQL Iceberg — PolyLake
 
-Учебные скрипты на диалекте **Spark SQL** + процедуры `CALL system.*` Iceberg. Не путать с ClickHouse SQL из `clickhouse/sql/` — синтаксис и каталог другие.
+Учебные скрипты на диалекте **Spark SQL** + процедуры `CALL system.*` Iceberg (в т.ч. **maintenance** — компактация и expire). Не путать с ClickHouse SQL из `clickhouse/sql/` — синтаксис и каталог другие.
 
-**Предусловия для реального запуска:** REST catalog, warehouse на MinIO, сессия Spark SQL или Trino с catalog `polylake` (или аналог). В Compose v1 compute/catalog **не** подняты — скрипты всё равно полезны для разбора на собесе и как чеклист wiring.
+**Предусловия для реального запуска:** REST catalog, **warehouse** (корневой префикс озера в object storage) на MinIO, сессия Spark SQL или Trino с catalog `polylake` (или аналог). В Compose v1 compute/catalog **не** подняты — скрипты всё равно полезны для разбора на собесе и как чеклист **wiring** (обвязка — связка catalog, compute и S3).
 
 ---
 

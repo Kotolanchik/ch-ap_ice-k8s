@@ -24,9 +24,9 @@ PolyLake v1 стартует в **Docker Compose** (`compose/`); фаза 4 пе
 |----------------|------------|
 | `ports:` | `Service` (ClusterIP/NodePort), `Ingress` |
 | `networks:` | Pod network + `Service` DNS |
-| `volumes:` | `emptyDir`, `PersistentVolumeClaim` |
+| `volumes:` | `emptyDir` (том на время жизни pod), **PVC** (PersistentVolumeClaim — запрос постоянного тома) |
 | `environment:` / `env_file` | `env`, `envFrom` (ConfigMap/Secret) |
-| `depends_on:` | **не гарантия готовности** → `readinessProbe`, initContainers |
+| `depends_on:` | **не гарантия готовности** → **readinessProbe** (проба готовности), **initContainers** (init-контейнеры до основных) |
 
 Пример: consumer **TransitPulse** в Compose ждёт `redpanda:9092`; в K8s тот же bootstrap, но готовность — через **readinessProbe** и DNS `redpanda.polylake.svc.cluster.local`.
 
@@ -86,4 +86,3 @@ docker compose -f compose/docker-compose.yml ps
 3. Как доставить локальный образ в kind для **SensorGrid** compaction Job.
 4. Где хранятся секреты MinIO: в Compose `.env` vs K8s `Secret` ([secrets-management.md](./secrets-management.md)).
 
-См. также: [kind-local.md](./kind-local.md), [pods-deployments.md](./pods-deployments.md).

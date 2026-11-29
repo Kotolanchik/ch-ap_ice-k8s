@@ -10,9 +10,9 @@ Iceberg **не** хранит сами строки сам по себе и **н
 - схему (имена, типы, field IDs);
 - партиционирование;
 - статистику для pruning;
-- историю снимков (snapshots) для time travel и rollback.
+- историю **snapshot** (снимков состояния таблицы) для **time travel** (чтение данных на момент в прошлом) и rollback.
 
-В PolyLake Iceberg — слой **долговечного lakehouse**: сырые и обогащённые события TransitPulse / MarketPulse / SensorGrid живут в MinIO, а ClickHouse держит горячие витрины.
+В PolyLake Iceberg — слой **долговечного lakehouse** (озёрного склада — таблицы с ACID над object storage): сырые и обогащённые события TransitPulse / MarketPulse / SensorGrid живут в MinIO, а ClickHouse держит горячие витрины.
 
 ---
 
@@ -28,7 +28,7 @@ Iceberg **не** хранит сами строки сам по себе и **н
 Минимальная иерархия Iceberg (подробно с диаграммами и pruning: [architecture.md](./architecture.md)):
 
 ```
-Catalog (имя таблицы → metadata location)
+Catalog (каталог: имя таблицы → metadata location)
   └── metadata.json (текущий указатель на snapshot)
         └── Snapshot N
               └── Manifest list
@@ -46,7 +46,7 @@ Catalog (имя таблицы → metadata location)
 
 | Домен | Боль без table format | Что даёт Iceberg |
 |-------|----------------------|------------------|
-| **TransitPulse** | GPS/поездки льются мелкими файлами; споры по тарифу требуют «как было вчера» | Time travel, compaction, ACID append, MERGE тарифов |
+| **TransitPulse** | GPS/поездки льются мелкими файлами; споры по тарифу требуют «как было вчера» | Time travel, **compaction** (компактация), ACID append, MERGE тарифов |
 | **MarketPulse** | Каталог SKU меняет атрибуты еженедельно | Schema evolution без полного rewrite; CoW/MoR для заказов |
 | **SensorGrid** | Меняем гранулярность партиций (час → день) при росте объёма | Partition evolution без переписывания истории; sort/clustering |
 

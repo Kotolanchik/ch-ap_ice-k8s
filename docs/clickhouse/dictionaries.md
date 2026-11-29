@@ -2,7 +2,7 @@
 
 ## Концепция
 
-**Dictionary** — in-memory (или кэшируемый) key-value справочник для быстрого enrichment: `dictGet`, `dictGetOrDefault`, `dictHas`. Обновляется по `LIFETIME`, не требует JOIN к большой таблице измерений на каждый запрос.
+**Dictionary** (словарь — key-value справочник в памяти или с кэшем для обогащения `dictGet`) — не требует JOIN к большой таблице измерений на каждый запрос. Обновляется по `LIFETIME`.
 
 Идеальный fit для **MarketPulse**: SKU → category, brand, seller tier.
 

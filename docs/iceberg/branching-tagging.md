@@ -1,4 +1,4 @@
-# Branches и Tags (Nessie-style и Iceberg)
+# Branches (ветки метаданных) и tags (именованные snapshot)
 
 ## Зачем
 
@@ -34,7 +34,7 @@ ALTER TABLE polylake.marketpulse.orders CREATE TAG `finance_close_2026_11`
 SELECT * FROM polylake.marketpulse.orders VERSION AS OF 'finance_close_2026_11';
 ```
 
-Expire snapshots **не должен** сносить tagged refs (настройте retention так, чтобы теги жили дольше обычной истории).
+**Expire snapshots** **не должен** сносить tagged refs (настройте **retention** — срок хранения истории — так, чтобы теги жили дольше обычной истории).
 
 TransitPulse: tag `regulator_slice_2026_q3` на `trips` для регуляторного среза.
 

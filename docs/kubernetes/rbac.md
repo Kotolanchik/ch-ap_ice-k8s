@@ -1,12 +1,12 @@
-# RBAC для PolyLake (Spark operator style)
+# RBAC (Role-Based Access Control — ролевой доступ) для PolyLake (Spark operator style)
 
 ## Объекты
 
 | Объект | Назначение |
 |--------|------------|
-| **ServiceAccount** | Идентичность pod'а в API |
-| **Role / ClusterRole** | Набор permissions (verbs на resources) |
-| **RoleBinding / ClusterRoleBinding** | Связка SA ↔ Role |
+| **ServiceAccount** (учётная запись для pod в API) | Идентичность pod'а в API |
+| **Role / ClusterRole** (роль / кластерная роль — набор permissions) | Набор permissions (verbs на resources) |
+| **RoleBinding / ClusterRoleBinding** (привязка роли к SA) | Связка SA ↔ Role |
 
 Принцип least privilege: compaction job не должен удалять namespaces.
 

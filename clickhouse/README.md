@@ -24,15 +24,15 @@
 | **AMT** (AggregatingMergeTree) | Движок для хранения **AggregateFunction**-состояний; финализация через `-Merge`. |
 | **RMT** (ReplacingMergeTree) | Движок: при merge оставляет одну версию строки по ключу сортировки (часто с колонкой версии). |
 | **CollapsingMergeTree** | Движок с колонкой `Sign` (±1): пары строк «отменяют» друг друга при merge. |
-| **Projection** | Внутритабличный альтернативный ORDER BY / агрегат — оптимизатор может читать его вместо основной сортировки. |
-| **Dictionary** | Словарь: справочник в памяти (или с кэшем) для быстрого `dictGet` без тяжёлого JOIN. |
+| **Projection** | projection (проекция — альтернативный ORDER BY или агрегат внутри MergeTree) |
+| **Dictionary** | dictionary (словарь — справочник в памяти для быстрого `dictGet` без JOIN) |
 | **Kafka Engine** | Движок-таблица, читающая топик Kafka/Redpanda; обычно + MV → MergeTree. |
 | **Keeper** (ClickHouse Keeper) | Сервис координации (аналог ZooKeeper) для репликации и распределённых DDL. |
 | **ReplicatedMergeTree** | MergeTree с репликацией через Keeper: несколько реплик одной таблицы. |
 | **Distributed** | Движок-«прокси»: раздаёт запросы/вставки по шардам кластера. |
 | **async_insert** | Режим: мелкие INSERT буферизуются на сервере и сбрасываются батчем. |
-| **mutation** | Тяжёлая перепись parts (`ALTER … UPDATE/DELETE`); есть и lightweight DELETE. |
-| **MinIO** | S3-совместимое объектное хранилище; в PolyLake — бакеты `warehouse`, `clickhouse-backups`, `raw`. |
+| **mutation** | mutation (мутация — тяжёлая перепись parts через `ALTER … UPDATE/DELETE`); есть lightweight DELETE. |
+| **MinIO** | S3-совместимое объектное хранилище; в PolyLake — бакеты `warehouse` (корень озера — префикс таблиц Iceberg на object storage), `clickhouse-backups`, `raw`. |
 | **Redpanda** | Брокер с протоколом Kafka; в Compose заменяет Kafka для локального стенда. |
 | **Compose** (Docker Compose) | Описание и запуск нескольких контейнеров одной командой — primary local stack v1. |
 
@@ -58,7 +58,7 @@ clickhouse/
 | Путь | Зачем | Как пользоваться |
 |------|--------|------------------|
 | `docker/` | Конфиг серверов `clickhouse-01` / `clickhouse-02` | Правите XML → recreate контейнера; детали в [`docker/README.md`](docker/README.md) |
-| `sql/` | Пошаговые демо MergeTree-семейства, TTL, MV, ops | `clickhouse-client` / HTTP `:8123` после bootstrap |
+| `sql/` | Пошаговые демо MergeTree-семейства, TTL, MV, ops | `clickhouse-client` / HTTP `:8123` после bootstrap (первичный подъём — скрипт стартует Compose и зависимости) |
 | `benchmarks/` | Сравнение MT vs RMT, MV vs Projection, TTL | Те же команды; смотрите `system.query_log` / `parts` |
 
 Теория (статьи): [`docs/clickhouse/`](../docs/clickhouse/README.md). Карта репо: [`docs/PROJECT_MAP.md`](../docs/PROJECT_MAP.md).
@@ -80,7 +80,7 @@ clickhouse/
 Подъём:
 
 ```powershell
-# из корня репо
+# из корня репо (bootstrap — первичный подъём стенда Compose)
 .\scripts\bootstrap.ps1
 # или
 docker compose -f compose/docker-compose.yml up -d
@@ -175,7 +175,7 @@ docker compose -f compose/docker-compose.yml up -d --force-recreate clickhouse-0
 
 ## Почему так спроектировано (интервью / продукт)
 
-1. **Сначала MergeTree-демо, потом lake reads.** На собесе спрашивают parts, ORDER BY, TTL, MV — это отрабатывается на локальных таблицах за секунды. Iceberg/`iceberg()` — отдельный холодный путь ([`docs/clickhouse/iceberg-read.md`](../docs/clickhouse/iceberg-read.md), [`docs/iceberg/clickhouse-iceberg.md`](../docs/iceberg/clickhouse-iceberg.md)): нужен catalog + файлы на MinIO, в v1 Compose catalog ещё не поднят.
+1. **Сначала MergeTree-демо, потом lake reads.** На собесе спрашивают parts, ORDER BY, TTL, MV — это отрабатывается на локальных таблицах за секунды. Iceberg/`iceberg()` — отдельный **cold path** (холодный путь — чтение озера, не горячий ingest) ([`docs/clickhouse/iceberg-read.md`](../docs/clickhouse/iceberg-read.md), [`docs/iceberg/clickhouse-iceberg.md`](../docs/iceberg/clickhouse-iceberg.md)): нужен **catalog** (каталог метаданных таблиц) + файлы на MinIO, в v1 Compose catalog ещё не поднят.
 2. **Нумерация = учебный порядок.** `01`–`03` ядро движков → `04`–`09` TTL → ускорения (`10`–`12`) → ops (`13`) → остальные движки и продвинутые темы (`14`–`27`).
 3. **Домены в DDL.** Одни и те же абстракции объясняются на поездках / заказах / телеметрии — интервьюеры ценят продуктовый контекст.
 4. **Конфиги отдельно от SQL.** XML в `docker/` показывают Keeper, macros, remote_servers, hot/cold — то, что на собесе «как поднять реплику», без смешивания с учебными INSERT.
@@ -187,7 +187,7 @@ docker compose -f compose/docker-compose.yml up -d --force-recreate clickhouse-0
 
 Рекомендуемый маршрут (1–2 вечера + повторение):
 
-1. Поднять стенд: `scripts/bootstrap.*` → ping `:8123`.
+1. Поднять стенд: `scripts/bootstrap.*` (bootstrap — первичный подъём) → ping `:8123`.
 2. Прочитать [`docs/clickhouse/architecture.md`](../docs/clickhouse/architecture.md) + [`mergetree-family.md`](../docs/clickhouse/mergetree-family.md).
 3. Прогнать **`01` → `02` → `03` → `14` → `15` → `16`** (семейство движков).
 4. Весь блок TTL **`04`–`09`** + [`ttl-complete.md`](../docs/clickhouse/ttl-complete.md).
@@ -210,7 +210,7 @@ docker compose -f compose/docker-compose.yml up -d --force-recreate clickhouse-0
 | **MarketPulse** | RMT заказов; dictionaries SKU; Summing кликов; skip indexes; ACL по seller | `02`, `11`, `15`, `19`, `20`, `23`, `25` |
 | **SensorGrid** | AMT часовые агрегаты; все TTL; async_insert; arrays / ARRAY JOIN; Graphite | `03`–`07`, `17`, `22`, `27` |
 
-Горячий путь живёт здесь; история, schema evolution, time travel — в [`lakehouse/`](../lakehouse/README.md).
+Горячий путь (hot path) живёт здесь; история, **schema evolution** (эволюция схемы — безопасное изменение колонок в Iceberg) и **time travel** (путешествие во времени — чтение снимка озера по snapshot id) — в [`lakehouse/`](../lakehouse/README.md).
 
 ---
 
@@ -227,6 +227,6 @@ docker compose -f compose/docker-compose.yml up -d --force-recreate clickhouse-0
 - Iceberg-чтение из CH: [`docs/clickhouse/iceberg-read.md`](../docs/clickhouse/iceberg-read.md)
 - Compose: [`compose/README.md`](../compose/README.md)
 - Lakehouse: [`lakehouse/README.md`](../lakehouse/README.md)
-- K8s (скелеты CH): [`k8s/README.md`](../k8s/README.md)
+- K8s (scaffold (каркас — заготовки манифестов без полного prod wiring)): [`k8s/README.md`](../k8s/README.md)
 - Карта репо: [`docs/PROJECT_MAP.md`](../docs/PROJECT_MAP.md)
 - Чеклист: [`docs/INTERVIEW_CHECKLIST.md`](../docs/INTERVIEW_CHECKLIST.md)

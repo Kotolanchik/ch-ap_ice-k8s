@@ -17,7 +17,7 @@ Runnable: [`20_mutations_lightweight_delete.sql`](../../clickhouse/sql/20_mutati
 
 ## ALTER UPDATE / DELETE (мутации)
 
-**Mutation** — асинхронная перезапись parts с трансформацией строк. Очередь: `system.mutations`.
+**Mutation** (мутация — асинхронная перезапись parts с трансформацией строк). Очередь: `system.mutations`.
 
 ```sql
 ALTER TABLE polylake.mp_orders
@@ -49,7 +49,7 @@ WHERE database = 'polylake' AND is_done = 0;
 
 ## Lightweight DELETE
 
-**Lightweight DELETE** — `DELETE FROM table WHERE …` помечает строки как удалённые (версии ClickHouse 23+), без полной мутации-перезаписи сразу; физическое выталкивание происходит на последующих merges/оптимизациях.
+**Lightweight DELETE** (лёгкое удаление — пометка строк без немедленной полной перезаписи) — `DELETE FROM table WHERE …` помечает строки как удалённые (версии ClickHouse 23+), без полной мутации-перезаписи сразу; физическое выталкивание происходит на последующих merges/оптимизациях.
 
 ```sql
 DELETE FROM polylake.sg_debug WHERE device_id = 0;
@@ -125,7 +125,7 @@ TTL started_at + INTERVAL 90 DAY DELETE
 
 ## Взаимодействие с бэкапами
 
-Мутации и lightweight delete меняют parts асинхронно. **BACKUP** снимает consistent snapshot parts; restore может вернуть состояние «до» завершения mutation. См. [backups.md](./backups.md).
+Мутации и lightweight delete меняют parts асинхронно. **BACKUP** снимает consistent **snapshot** (снимок — согласованное состояние parts на момент бэкапа); restore может вернуть состояние «до» завершения mutation. См. [backups.md](./backups.md).
 
 ---
 

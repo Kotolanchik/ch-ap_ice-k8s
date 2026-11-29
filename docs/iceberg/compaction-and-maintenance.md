@@ -1,18 +1,18 @@
-# Compaction и Maintenance Iceberg
+# Compaction (компактация — объединение мелких файлов) и maintenance (обслуживание — регулярные работы по компактации и очистке) Iceberg
 
-Мелкие файлы — главный враг lakehouse на object storage. Streaming/ingest (SensorGrid телеметрия, клики MarketPulse, GPS TransitPulse) плодит тысячи tiny Parquet → медленный listing/planning, дорогой S3 API, слабый scan.
+Мелкие файлы — главный враг **lakehouse** (озеро данных — слой таблиц поверх object storage) на **object storage** (объектное хранилище — S3/MinIO без иерархии каталогов). **Streaming** (потоковая доставка) / **ingest** (приём данных) — SensorGrid-телеметрия, клики MarketPulse, GPS TransitPulse — плодит тысячи мелких Parquet → медленный **listing** (перечисление объектов) / **planning** (планирование scan), дорогой S3 API, слабый scan.
 
-Maintenance в Iceberg — **три разных операции** (не путать):
+**Maintenance** в Iceberg — **три разных операции** (не путать):
 
-1. **Rewrite data files** (compaction)
-2. **Expire snapshots**
-3. **Remove orphan files**
+1. **Rewrite data files** (перепись data files — компактация)
+2. **Expire snapshots** (удаление старых snapshot)
+3. **Remove orphan files** (файлы-сироты — объекты без ссылок в метаданных)
 
 ---
 
 ## 1. Rewrite data files (compaction)
 
-Объединяет мелкие data files в более крупные, обновляет manifests новым snapshot.
+**Compaction** объединяет мелкие data files в более крупные, обновляет manifests новым snapshot.
 
 ```sql
 CALL polylake.system.rewrite_data_files(
@@ -33,9 +33,9 @@ CALL polylake.system.rewrite_data_files(
 | `sort` | Переписать с сортировкой | Улучшить filter locality |
 | Z-order (где доступно) | Многомерная кластеризация | Ad-hoc фильтры по нескольким колонкам |
 
-**SensorGrid:** CronJob каждый час/сутки компактит вчерашний день:
+**SensorGrid:** **CronJob** (задание по расписанию) каждый час/сутки компактит вчерашний день:
 
-- Stub: `lakehouse/spark/jobs/compact_sensorgrid.py`
+- **Stub** (заглушка): `lakehouse/spark/jobs/compact_sensorgrid.py`
 - K8s: см. `docs/kubernetes/jobs-cronjobs.md`
 
 После rewrite старые файлы ещё держатся предыдущими snapshots → нужен expire.
@@ -44,7 +44,7 @@ CALL polylake.system.rewrite_data_files(
 
 ## 2. Expire snapshots
 
-Удаляет **метаданные** старых snapshot'ов (с политикой retention), чтобы можно было освободить файлы.
+Удаляет **метаданные** старых snapshot (с политикой **retention** — срок хранения истории), чтобы можно было освободить файлы.
 
 ```sql
 CALL polylake.system.expire_snapshots(
@@ -68,7 +68,7 @@ CALL polylake.system.expire_snapshots(
 
 ## 3. Remove orphan files
 
-Файлы в warehouse, на которые **нет ссылок** из живых metadata (сбой job'а, aborted commit, ручной мусор).
+**Orphan files** — файлы в warehouse, на которые **нет ссылок** из живых metadata (сбой job'а, aborted commit, ручной мусор).
 
 ```sql
 CALL polylake.system.remove_orphan_files(
@@ -92,7 +92,7 @@ rewrite_data_files  →  expire_snapshots  →  remove_orphan_files
 Дополнительно:
 
 - **rewrite_manifests** — уплотнить metadata, если манифестов слишком много.
-- **rewrite_position_delete_files** / apply deletes — материализовать MoR deletes в data files (ускорить чтение).
+- **rewrite_position_delete_files** / apply deletes — материализовать **MoR** (Merge-on-Read — слияние при чтении) deletes в data files (ускорить чтение).
 
 Для MarketPulse returns (MoR) периодически «прожимайте» deletes, иначе readers читают data + delete files.
 
@@ -126,7 +126,7 @@ SELECT * FROM polylake.sensorgrid.telemetry.manifests;
 GPS raw: компактить агрессивно. `trips` silver: реже, но expire осторожнее из-за аудита.
 
 ### MarketPulse
-Клики — как SensorGrid. `orders` — умеренный rewrite; важнее корректный MoR/CoW после returns.
+Клики — как SensorGrid. `orders` — умеренный rewrite; важнее корректный MoR/**CoW** (Copy-on-Write — копия при записи) после returns.
 
 ---
 
@@ -142,4 +142,4 @@ A: Старые файлы держатся старыми snapshots до expire
 A: Да, через optimistic commits; возможны retries при конфликте snapshot.
 
 **Q: Кто запускает в проде?**  
-A: Spark/Flink maintenance jobs, часто Kubernetes CronJob / Airflow / operator.
+A: Spark/Flink maintenance jobs, часто Kubernetes CronJob / Airflow / operator (оператор — контроллер, управляющий ресурсами).

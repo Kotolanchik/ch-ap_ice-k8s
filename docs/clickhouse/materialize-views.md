@@ -140,7 +140,7 @@ GROUP BY day, sku_id;
 
 ## Kafka + MV pipeline
 
-Канон PolyLake hot path:
+Канон PolyLake **hot path** (горячий путь ingest):
 
 ```
 Kafka Engine table (read-only consumer)
@@ -158,7 +158,7 @@ Kafka Engine table (read-only consumer)
 
 ## MV vs Projections vs Refreshable
 
-| Критерий | Incremental MV | Projection | Refreshable MV |
+| Критерий | Incremental MV | Projection (проекция) | Refreshable MV |
 |----------|----------------|------------|----------------|
 | Другой ORDER BY | отдельная таблица | встроенно в part | отдельный результат |
 | Агрегация | да, в dest | агрегатные проекции ограничены | полный SQL |

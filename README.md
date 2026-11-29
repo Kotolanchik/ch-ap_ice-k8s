@@ -1,6 +1,6 @@
 # PolyLake
 
-**Локальная аналитическая платформа (lakehouse):** озеро данных на **Apache Iceberg** (открытый табличный формат с версионируемыми снимками) + слой **ClickHouse** (колоночная СУБД для OLAP — аналитика в реальном времени) + оркестрация **Kubernetes (K8s)** + объектное хранилище **MinIO** (API, совместимый с S3) + потоки **Redpanda** (брокер с протоколом Kafka).
+**Локальная аналитическая платформа — lakehouse (озёрный склад — таблицы на object storage + каталог):** озеро данных на **Apache Iceberg** (открытый табличный формат с версионируемыми снимками) + слой **ClickHouse** (колоночная СУБД для OLAP — аналитика в реальном времени) + оркестрация **Kubernetes (K8s)** + объектное хранилище **MinIO** (API, совместимый с S3) + потоки **Redpanda** (брокер с протоколом Kafka).
 
 > GitHub: [@Kotolanchik](https://github.com/Kotolanchik) · Репозиторий: `ch-ap_ice-k8s`
 
@@ -41,6 +41,8 @@ PolyLake объединяет **холодное озеро (Iceberg на MinIO)
 
 ### Шаги
 
+**bootstrap (первичная инициализация)** поднимает стенд; **smoke (дымовая проверка)** — быстрая проверка после старта:
+
 ```powershell
 cd ch-ap_ice-k8s
 python -m pip install -r requirements.txt
@@ -52,7 +54,7 @@ python -m pip install -r requirements.txt
 Готовые выборки лежат в `data/seeds/` — демо работает **офлайн** без генераторов.
 
 Подробности Compose: [`compose/README.md`](compose/README.md)  
-Практика «стек уже поднят»: [`docs/operations/README.md`](docs/operations/README.md) (ClickHouse, MinIO, Redpanda, stubs Spark/Trino, kind)
+Практика «стек уже поднят»: [`docs/operations/README.md`](docs/operations/README.md) (ClickHouse, MinIO, Redpanda, stub (заглушка) jobs Spark/Trino, kind)
 
 ---
 
@@ -67,7 +69,7 @@ ch-ap_ice-k8s/
 │   ├── docker/                 # Конфиги CH и Keeper
 │   └── sql/                    # Runnable SQL-демо 01–27
 ├── lakehouse/                  # Iceberg: SQL 01–12, Spark stubs, Trino catalog
-├── k8s/                        # kind, manifests (+ingress/HPA/monitoring), Helm
+├── k8s/                        # kind, manifests (+Ingress/HPA/monitoring), Helm
 ├── data/
 │   ├── generators/
 │   └── seeds/
@@ -99,18 +101,24 @@ ch-ap_ice-k8s/
 
 | Фаза | Объём | Статус |
 |------|--------|--------|
-| **0** | Документация, генераторы, seeds, compose | ✅ Готово |
+| **0** | Документация, генераторы, seed (начальное наполнение данными), compose | ✅ Готово |
 | **1** | Compose: MinIO + Redpanda + ClickHouse (+ Keeper) | ✅ Запуск через `scripts/bootstrap` |
-| **2** | Iceberg: docs + SQL `01–12` + Spark/Trino stubs | 🟡 Контент полный; e2e Spark-кластер не поднят |
+| **2** | Iceberg: docs + SQL `01–12` + Spark/Trino stub (заглушка) jobs | 🟡 Контент полный; e2e Spark-кластер не поднят |
 | **3** | ClickHouse interview track | ✅ `clickhouse/sql/01–27` + полный `docs/clickhouse/` |
-| **4** | kind, манифесты (Ingress/HPA/SS/monitoring), Helm | 🟡 Apply-ready stubs + полный `docs/kubernetes/` |
+| **4** | kind, манифесты (**Ingress** — входной трафик; **HPA** — автомасштаб подов; SS/monitoring), Helm | 🟡 Apply-ready stub (заглушка) манифесты + полный `docs/kubernetes/` |
 | **5** | Облачный путь (опционально) | 🔲 Отложено; **без Yandex Cloud в v1** |
 
 ---
 
-## Подготовка к собеседованию
+## Подготовка к собеседованию / обучение
 
-[`docs/INTERVIEW_CHECKLIST.md`](docs/INTERVIEW_CHECKLIST.md) — темы CH / Iceberg / K8s со статусами **✅ покрыто** (док + демо), **🟡 заготовка** (только док или skeleton), **❌ нет в репо**.
+| Материал | Зачем |
+|----------|--------|
+| **[`docs/study-plan/`](docs/study-plan/README.md)** | Пошаговый учебный план: порядок тем, ссылки на реальные файлы, лабы, TRACK по неделям |
+| [`docs/INTERVIEW_CHECKLIST.md`](docs/INTERVIEW_CHECKLIST.md) | Чеклист тем CH / Iceberg / K8s со статусами **✅ покрыто** / **🟡 заготовка** / **❌ нет в репо** |
+| [`docs/PROJECT_MAP.md`](docs/PROJECT_MAP.md) | Карта репозитория «что / где / зачем» |
+
+Рекомендуемый старт обучения: [`docs/study-plan/00-orientation.md`](docs/study-plan/00-orientation.md) → линейный чеклист [`docs/study-plan/TRACK.md`](docs/study-plan/TRACK.md).
 
 ---
 

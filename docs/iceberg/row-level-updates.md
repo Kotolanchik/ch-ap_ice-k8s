@@ -1,6 +1,6 @@
-# Row-level Updates: CoW vs MoR, Deletes
+# Обновления на уровне строк (row-level updates — точечные UPDATE/DELETE)
 
-Iceberg изначально силён в **immutable append** (дописывание без изменения старых файлов). Обновления/удаления строк поддерживаются через модели **Copy-on-Write (CoW)** (копия при записи — переписываются затронутые data files) и **Merge-on-Read (MoR)** (слияние при чтении — delete files + данные) в **format v2+** delete files.
+Iceberg изначально силён в **immutable append** (дописывание без изменения старых файлов). Обновления/удаления строк поддерживаются через модели **Copy-on-Write (CoW)** (копия при записи — переписываются затронутые data files) и **Merge-on-Read (MoR)** (слияние при чтении — delete files + данные) в **format v2+** **delete files** (файлы удалений — метки строк для MoR).
 
 ### Быстрый выбор (PolyLake)
 

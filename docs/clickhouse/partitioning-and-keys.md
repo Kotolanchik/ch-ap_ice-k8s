@@ -6,11 +6,11 @@
 
 1. **PARTITION BY** — грубое физическое разбиение (отдельные директории parts)
 2. **ORDER BY / PRIMARY KEY** — сортировка внутри part + sparse index
-3. **Data-skipping indexes** — доп. отсев гранул (minmax, set, ngrambf, bloom)
+3. **Data-skipping indexes** (пропускающие индексы — отсев гранул без полного скана) — minmax, set, ngrambf, bloom
 
 Ошибка на любом слое → full scan, too many parts, или бесполезный индекс.
 
-См. SQL: [`01_mergetree_basics.sql`](../../clickhouse/sql/01_mergetree_basics.sql), [`10_projections.sql`](../../clickhouse/sql/10_projections.sql)
+См. SQL: [`01_mergetree_basics.sql`](../../clickhouse/sql/01_mergetree_basics.sql), [`10_projections.sql`](../../clickhouse/sql/10_projections.sql) (**Projection** (проекция) — альтернативный ORDER BY внутри MergeTree)
 
 ---
 

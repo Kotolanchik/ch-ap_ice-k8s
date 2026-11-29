@@ -24,7 +24,7 @@ Runnable: [`22_async_inserts.sql`](../../clickhouse/sql/22_async_inserts.sql)
 |--------------|-------------|
 | 10k–100k строк | типичный HTTP/клиент |
 | 1–16 MiB сжатых данных | альтернативная метрика |
-| 1 INSERT/сек на таблицу | верхняя граница без async на hot path |
+| 1 INSERT/сек на таблицу | верхняя граница без async на **hot path** (горячем пути ingest) |
 
 **MarketPulse** ETL: редкие крупные блоки ночью.  
 **SensorGrid**: агрегировать на шлюзе 5–30 сек перед INSERT.
@@ -70,7 +70,7 @@ FORMAT Parquet;
 
 ## async_insert (асинхронная вставка)
 
-**async_insert** — сервер накапливает мелкие INSERT в буфер и сбрасывает one block/part при порогах.
+**async_insert** (асинхронная вставка — сервер буферизует мелкие INSERT в один part) — сбрасывает block/part при порогах.
 
 Ключевые settings:
 

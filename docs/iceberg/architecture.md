@@ -6,7 +6,7 @@
 
 ## Зачем понимать слои
 
-На собесе просят нарисовать путь от `INSERT` до чтения. На проде — понять, почему вырос `metadata/`, зачем manifest, и где pruning по статистике. Один запрос Trino к `sensorgrid.telemetry` поднимает **catalog → table metadata → snapshot → manifest list → manifests → data files**.
+На собесе просят нарисовать путь от `INSERT` до чтения. На проде — понять, почему вырос `metadata/`, зачем **manifest** (манифест — перечень data/delete files), и где **pruning** (отсечение лишних файлов по статистике). Один запрос Trino к `sensorgrid.telemetry` поднимает **catalog** (каталог метаданных) → table metadata → snapshot → manifest list → manifests → data files.
 
 ---
 
@@ -145,7 +145,7 @@ s3://polylake-warehouse/
 
 | Домен | Таблица | Где «болит» metadata |
 |-------|---------|----------------------|
-| **TransitPulse** | `trips` | MoR deletes → больше manifest entries; нужен compaction |
+| **TransitPulse** | `trips` | MoR deletes → больше manifest entries; нужен **compaction** |
 | **MarketPulse** | `orders` | Частые append → много мелких файлов → manifest churn |
 | **SensorGrid** | `telemetry` | Высокий ingest → огромные manifest lists без binpack |
 

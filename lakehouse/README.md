@@ -2,7 +2,7 @@
 
 **Lakehouse** здесь — холодный / исторический слой: таблицы **Apache Iceberg** (открытый табличный формат озера данных: метаданные, снимки, эволюция схемы отдельно от файлов) поверх **MinIO** (S3-совместимое объектное хранилище), плюс конфиг **REST catalog** (сервис каталога таблиц по HTTP), заготовки jobs на **Apache Spark** (движок распределённой обработки) и коннектор **Trino** (SQL-движок federated-запросов).
 
-Горячий OLAP остаётся в [`clickhouse/`](../clickhouse/README.md). Iceberg — история, **time travel** (чтение на момент в прошлом), schema/partition evolution, ACID-снимки, compaction.
+Горячий OLAP остаётся в [`clickhouse/`](../clickhouse/README.md). Iceberg — история, **time travel** (чтение данных на момент в прошлом), schema/partition evolution, ACID-снимки, **compaction** (компактация — объединение мелких файлов).
 
 **Статус (честно):**
 
@@ -10,7 +10,7 @@
 |----------|-----------|
 | `sql/iceberg/01`–`12` | Учебный SQL (диалект Spark SQL / процедуры Iceberg); нужен catalog + compute |
 | `catalogs/rest-catalog.env.example` | Шаблон ENV; **REST catalog в Compose v1 не поднят** (есть только бакет MinIO `warehouse`) |
-| `spark/jobs/*.py` | **Stubs**: печатают план и выходят 0; `build_spark()` → `NotImplementedError` |
+| `spark/jobs/*.py` | **Stubs** (заглушки): печатают план и выходят 0; `build_spark()` → `NotImplementedError` |
 | `trino/catalog/iceberg.properties` | Пример свойств каталога Trino; сервиса Trino в Compose **нет** |
 | Docs в `docs/iceberg/` | Полный курс — основной способ «пройти тему» без полного lake-кластера |
 
@@ -20,21 +20,21 @@
 
 | Термин | Что это |
 |--------|---------|
-| **Apache Iceberg** | Table format: список файлов данных + снимки (snapshots) + схема; движки читают один логический «табличный» API. |
-| **table format vs file format** | Parquet/ORC — как упакованы строки в файле; Iceberg — как набор файлов становится версионируемой таблицей. |
+| **Apache Iceberg** | **Table format** (формат таблицы): список файлов данных + snapshot + схема; движки читают один логический «табличный» API. |
+| **table format vs file format** | Parquet/ORC — **file format** (как упакованы строки в файле); Iceberg — как набор файлов становится версионируемой таблицей. |
 | **Parquet** | Колоночный файловый формат; в DDL PolyLake — `write.format.default = parquet`. |
 | **MinIO** | Локальный S3: бакеты `warehouse` (Iceberg), `raw` (landing), `clickhouse-backups`. |
-| **catalog** | Реестр: namespace → таблица → указатель на metadata location. Без catalog движки не найдут таблицу. |
+| **catalog** (каталог метаданных таблиц) | Реестр: namespace → таблица → указатель на metadata location. Без catalog движки не найдут таблицу. |
 | **REST catalog** | Каталог Iceberg по HTTP API (удобно Spark/Trino/Flink с одним URI). |
-| **warehouse** | Корневой S3-префикс/бакет, где лежат metadata и data Iceberg. |
-| **namespace** | Логическая «БД» в catalog (`transitpulse`, `marketpulse`, `sensorgrid`). |
-| **snapshot** | Иммутабельная версия таблицы после commit. |
-| **time travel** | `TIMESTAMP AS OF` / `VERSION AS OF` — читать старый snapshot. |
-| **CoW** (Copy-on-Write) | Обновление переписывает data-файлы целиком (проще читать, дороже писать). |
-| **MoR** (Merge-on-Read) | Пишет delete/update files; читатель мержит на лету (дешевле частые правки, пока не сжать). |
-| **compaction / rewrite** | Перепись мелких файлов в крупные (`rewrite_data_files`) — критично для IoT. |
-| **orphan files** | Файлы в warehouse без ссылки из metadata (после aborted commit). |
-| **Spark** | Типичный **writer** lake: batch/stream → Iceberg; процедуры maintenance. |
+| **warehouse** (склад данных — корневой префикс/бакет) | Корневой S3-префикс/бакет, где лежат metadata и data Iceberg. |
+| **namespace** (пространство имён — логическая «БД») | Логическая «БД» в catalog (`transitpulse`, `marketpulse`, `sensorgrid`). |
+| **snapshot** (снимок состояния таблицы) | Иммутабельная версия таблицы после commit. |
+| **time travel** (чтение на момент в прошлом) | `TIMESTAMP AS OF` / `VERSION AS OF` — читать старый snapshot. |
+| **CoW** (Copy-on-Write — копия при записи) | Обновление переписывает data-файлы целиком (проще читать, дороже писать). |
+| **MoR** (Merge-on-Read — слияние при чтении) | Пишет delete/update files; читатель мержит на лету (дешевле частые правки, пока не сжать). |
+| **compaction** / rewrite (компактация) | Перепись мелких файлов в крупные (`rewrite_data_files`) — критично для IoT. |
+| **orphan files** (файлы-сироты без ссылок в метаданных) | Файлы в warehouse без ссылки из metadata (после aborted commit). |
+| **Spark** | Типичный **writer** lake: batch/stream → Iceberg; процедуры **maintenance** (обслуживание — компактация и очистка). |
 | **Trino** | Типичный **интерактивный reader** SQL ad-hoc / BI поверх того же catalog. |
 | **ClickHouse** | Опциональный reader (`iceberg()` / engine) для сверки с hot-витринами. |
 
@@ -101,7 +101,7 @@ lakehouse/
 | Интерактивный SQL, BI, «пощупать» metadata tables | **Trino** |
 | Низкая задержка дашбордов / Kafka MV | **ClickHouse** (hot), не lake |
 
-Maintenance (SensorGrid tiny files, expire TransitPulse для аудита) — SQL `09` + stubs в `spark/jobs/`; в K8s задуманы CronJob’ы ([`docs/kubernetes/jobs-cronjobs.md`](../docs/kubernetes/jobs-cronjobs.md)).
+**Maintenance** (обслуживание — compaction, expire, orphan cleanup; SensorGrid tiny files, expire TransitPulse для аудита) — SQL `09` + stubs в `spark/jobs/`; в K8s задуманы CronJob’ы ([`docs/kubernetes/jobs-cronjobs.md`](../docs/kubernetes/jobs-cronjobs.md)).
 
 ---
 
@@ -183,7 +183,7 @@ spark-submit --packages org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:<ver> 
 | **MarketPulse** | `product_catalog`, `orders`, `clicks` | `02`, `04`, `07`, `10` |
 | **SensorGrid** | `telemetry`, `device_registry` | `03`, `06`, `09`, `10`, `compact_*` |
 
-На собесе: «зачем lake, если есть ClickHouse?» — hot path (Kafka→MV→MergeTree, секунды) vs cold (годы истории, эволюция схемы, multi-engine, compliance time travel).
+На собесе: «зачем lake, если есть ClickHouse?» — **hot path** (горячий путь — низкая задержка; Kafka→MV→MergeTree, секунды) vs **cold path** (холодный путь — дешёвое долгое хранение; годы истории, эволюция схемы, multi-engine, compliance time travel).
 
 ---
 
@@ -192,7 +192,7 @@ spark-submit --packages org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:<ver> 
 1. [`docs/iceberg/overview.md`](../docs/iceberg/overview.md) → [`architecture.md`](../docs/iceberg/architecture.md) → [`catalog.md`](../docs/iceberg/catalog.md).
 2. Разобрать DDL `01`–`03` (даже без запуска).
 3. Schema / time travel / partitions / CoW-MoR: `04`–`07` + статьи.
-4. Maintenance + stubs jobs: `09` + `spark/jobs`.
+4. Maintenance + stub jobs: `09` + `spark/jobs`.
 5. Metadata + ACID: `11`–`12`.
 6. Интеграции: Spark, Trino, ClickHouse docs.
 7. Сравнить с hot SQL в `clickhouse/sql/`.

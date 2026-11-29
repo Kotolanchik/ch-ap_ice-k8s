@@ -7,7 +7,7 @@
 | Маркер | Значение |
 |--------|----------|
 | **✅** | **Покрыто:** есть статья в `docs/` **и** исполняемый артефакт (SQL / манифест / job) |
-| **🟡** | **Заготовка:** док + stub (нужен внешний Spark/полный кластер / demo без e2e) |
+| **🟡** | **Заготовка:** док + stub (заглушка — каркас без полного e2e; нужен внешний Spark/полный кластер) |
 | **❌** | **Нет в репо** |
 
 Индексы: [ClickHouse](clickhouse/README.md) · [Iceberg](iceberg/README.md) · [Kubernetes](kubernetes/README.md) · [PROJECT_MAP](PROJECT_MAP.md).
@@ -38,7 +38,7 @@
 | VersionedCollapsingMergeTree | ✅ | mergetree-family | [`16`](../clickhouse/sql/16_versioned_collapsing.sql) |
 | GraphiteMergeTree | ✅ | mergetree-family | [`17`](../clickhouse/sql/17_graphite_mergetree.sql) |
 | Replicated* + Keeper | ✅ | [keeper-and-replication.md](clickhouse/keeper-and-replication.md) | [`24`](../clickhouse/sql/24_distributed_and_replicated.sql) (cluster DDL) + Compose |
-| Прочие движки (Distributed, Buffer, Log, S3, Iceberg, PG…) | ✅ | [engines-overview.md](clickhouse/engines-overview.md) | `24` (+ stubs в тексте) |
+| Прочие движки (Distributed, Buffer, Log, S3, Iceberg, PG…) | ✅ | [engines-overview.md](clickhouse/engines-overview.md) | `24` (+ stub (заглушка) в тексте) |
 
 ### TTL, мутации, партиции
 
@@ -69,7 +69,7 @@
 | BACKUP / RESTORE | ✅ | [backups.md](clickhouse/backups.md) | [`23`](../clickhouse/sql/23_backup_restore.sql) |
 | Roles / quotas / profiles | ✅ | [security-quotas.md](clickhouse/security-quotas.md), [settings-and-profiles.md](clickhouse/settings-and-profiles.md) | [`25`](../clickhouse/sql/25_roles_quotas.sql) |
 
-**Практика:** Compose → smoke → `01`–`03` → один TTL → `19`/`20` → объяснить MV vs Projection на TransitPulse / MarketPulse.
+**Практика:** Compose → smoke (дымовая проверка) → `01`–`03` → один TTL → `19`/`20` → объяснить MV vs Projection на TransitPulse / MarketPulse.
 
 ---
 
@@ -89,14 +89,14 @@
 | Time travel / rollback | ✅ | [time-travel.md](iceberg/time-travel.md) | [`05`](../lakehouse/sql/iceberg/05_time_travel_demo.sql) |
 | Branching & tagging | ✅ | [branching-tagging.md](iceberg/branching-tagging.md) | [`08`](../lakehouse/sql/iceberg/08_branching_tagging.sql) |
 | Metadata tables | ✅ | [metadata-tables.md](iceberg/metadata-tables.md) | `11` |
-| Maintenance (expire/compact/orphan) | ✅ | [compaction-and-maintenance.md](iceberg/compaction-and-maintenance.md) | [`09`](../lakehouse/sql/iceberg/09_maintenance.sql) + Spark stubs |
-| Spark / Flink ecosystem | 🟡 | [spark-integration.md](iceberg/spark-integration.md) | job stubs (нет полного Spark-кластера) |
+| maintenance (обслуживание — регулярные работы по компактации и очистке) | ✅ | [compaction-and-maintenance.md](iceberg/compaction-and-maintenance.md) | [`09`](../lakehouse/sql/iceberg/09_maintenance.sql) + Spark stub (заглушка) |
+| Spark / Flink ecosystem | 🟡 | [spark-integration.md](iceberg/spark-integration.md) | job stub (заглушка; нет полного Spark-кластера) |
 | Trino | 🟡 | [trino-integration.md](iceberg/trino-integration.md) | `iceberg.properties` |
 | ClickHouse ↔ Iceberg | 🟡 | [clickhouse-iceberg.md](iceberg/clickhouse-iceberg.md) | doc + CH iceberg-read |
 | File formats | ✅ | [file-formats.md](iceberg/file-formats.md) | DDL |
 | Use cases по доменам | ✅ | [use-cases-by-domain.md](iceberg/use-cases-by-domain.md) | `01`–`03` |
 
-**Практика:** нарисовать metadata chain → schema evolution MarketPulse → hot CH vs cold Iceberg для SensorGrid.
+**Практика:** нарисовать metadata chain → schema evolution MarketPulse → hot path (горячий путь — ClickHouse) vs cold path (холодный путь — Iceberg) для SensorGrid.
 
 ---
 
@@ -105,7 +105,7 @@
 | Тема | Статус | Документ | Артефакт |
 |------|--------|----------|----------|
 | Docker basics → K8s | ✅ | [docker-basics.md](kubernetes/docker-basics.md) | — |
-| kind bootstrap | ✅ | [kind-local.md](kubernetes/kind-local.md) | [`k8s/kind/`](../k8s/kind/) |
+| kind bootstrap (первичная инициализация кластера) | ✅ | [kind-local.md](kubernetes/kind-local.md) | [`k8s/kind/`](../k8s/kind/) |
 | Pods / Deployments | ✅ | [pods-deployments.md](kubernetes/pods-deployments.md) | core manifests |
 | StatefulSet + PVC | ✅ | [statefulset.md](kubernetes/statefulset.md), [volumes-pvs.md](kubernetes/volumes-pvs.md) | [`statefulset-clickhouse.yaml`](../k8s/manifests/statefulset-clickhouse.yaml) |
 | Services / Ingress | ✅ | [services-ingress.md](kubernetes/services-ingress.md) | [`ingress.yaml`](../k8s/manifests/ingress.yaml) |
@@ -118,7 +118,7 @@
 | NetworkPolicy | ✅ | [networking.md](kubernetes/networking.md) | [`networkpolicy.yaml`](../k8s/manifests/networkpolicy.yaml) |
 | Helm | ✅ | [helm-basics.md](kubernetes/helm-basics.md) | [`k8s/helm/polylake/`](../k8s/helm/polylake/) |
 | Operators | 🟡 | [operators-pattern.md](kubernetes/operators-pattern.md) | обзор без CRD install |
-| Prometheus / Grafana / Loki | 🟡 | [observability.md](kubernetes/observability.md) | [`monitoring/`](../k8s/manifests/monitoring/) stubs |
+| Prometheus / Grafana / Loki | 🟡 | [observability.md](kubernetes/observability.md) | [`monitoring/`](../k8s/manifests/monitoring/) stub (заглушка) |
 | CI GitHub Actions | ✅ | [ci-github-actions.md](kubernetes/ci-github-actions.md) | [`.github/workflows/smoke.yml`](../.github/workflows/smoke.yml) |
 | Skaffold | 🟡 | [skaffold.md](kubernetes/skaffold.md) | пример в доке |
 | Troubleshooting | ✅ | [troubleshooting.md](kubernetes/troubleshooting.md) | — |

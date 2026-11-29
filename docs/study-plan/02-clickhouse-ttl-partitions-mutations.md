@@ -6,7 +6,7 @@
 
 ## Почему эта фаза сейчас
 
-TTL и мутации работают **поверх MergeTree**: срабатывают на merge / как фоновые задачи. Без фазы 01 непонятно, почему «DELETE не мгновенный». Партиции — главный рычаг дешёвого DROP старых данных SensorGrid. Iceberg time travel — другая модель; её учим позже, чтобы не смешивать.
+TTL и мутации работают **поверх MergeTree**: срабатывают на merge / как фоновые задачи. Без фазы 01 непонятно, почему «DELETE не мгновенный». Партиции — главный рычаг дешёвого DROP старых данных SensorGrid. Iceberg **time travel** (путешествие во времени — запрос к снимку таблицы) — другая модель; её учим позже, чтобы не смешивать.
 
 ---
 
@@ -14,7 +14,7 @@ TTL и мутации работают **поверх MergeTree**: срабат�
 
 - [ ] TTL DELETE, WHERE, GROUP BY … SET, TO DISK / TO VOLUME, RECOMPRESS, column TTL
 - [ ] Когда TTL применяется (merge / merge_with_ttl_timeout)
-- [ ] Mutations vs lightweight DELETE vs Replacing tombstone vs TTL
+- [ ] **mutation** (мутация — фоновый ALTER UPDATE/DELETE) vs lightweight DELETE vs Replacing tombstone vs TTL
 - [ ] DETACH / ATTACH / DROP / MOVE PARTITION
 - [ ] Тиры hot → warm → delete для IoT
 
@@ -48,7 +48,7 @@ TTL и мутации работают **поверх MergeTree**: срабат�
 
 ---
 
-## Hands-on
+## Hands-on (практика)
 
 ### Упражнение A — Полный проход TTL 04–09
 
@@ -93,7 +93,7 @@ docker exec -i polylake-clickhouse clickhouse-client --multiquery < clickhouse\s
 
 - 7 дней — hot в CH (полный detail)
 - 30 дней — агрегат / recompress
-- старше — delete из CH (cold остаётся в Iceberg — фазы 05–07)
+- старше — delete из CH (**cold path** (холодный путь) остаётся в Iceberg — фазы 05–07)
 
 Привяжи к конкретным директивам TTL из `04`–`09`.
 

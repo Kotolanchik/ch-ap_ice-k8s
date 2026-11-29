@@ -13,9 +13,9 @@
 - Events → Redpanda topics: `transitpulse.*`, `marketpulse.*`, `sensorgrid.*`
 - Raw landing → MinIO bucket `raw/`
 - Curated lake → Iceberg tables in `warehouse/`
-- Serving / OLAP → ClickHouse databases `transitpulse`, `marketpulse`, `sensorgrid`
+- serving (отдача данных потребителям) / OLAP → ClickHouse databases `transitpulse`, `marketpulse`, `sensorgrid`
 - Generators: `data/generators/*_gen.py`
-- Seeds: `data/seeds/<domain>/`
+- seed (начальное наполнение): `data/seeds/<domain>/`
 
 ## Why three domains?
 

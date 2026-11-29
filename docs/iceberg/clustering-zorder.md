@@ -1,6 +1,6 @@
-# Clustering, Z-ordering и sort order
+# Clustering (кластеризация данных в файлах), Z-ordering (многомерная упорядоченность) и sort order
 
-**Партиционирование** (partitioning) в **Apache Iceberg** отвечает за *грубую* отсечку по transforms (`days`, `bucket`, …). **Sort order** (порядок сортировки в файлах) и **clustering** (перемукание данных внутри партиции для локальности) отвечают за *тонкий* **file pruning** по min/max статистикам колонок и за сжатие Parquet.
+**Партиционирование** (partitioning) в **Apache Iceberg** отвечает за *грубую* отсечку по transforms (`days`, `bucket`, …). **Sort order** (порядок сортировки в файлах) и **clustering** отвечают за *тонкий* **file pruning** (отсечение файлов по min/max статистикам) и за сжатие Parquet.
 
 В PolyLake без продуманного sort IoT **SensorGrid** и клики **MarketPulse** дают «случайный» порядок строк в файлах — фильтр по `device_id` или `sku` читает лишние Parquet.
 

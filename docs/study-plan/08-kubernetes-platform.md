@@ -2,7 +2,7 @@
 
 ## Цель фазы
 
-Развернуть (или уверенно разобрать) платформу на **Kubernetes (K8s)** локально через **kind** (Kubernetes in Docker): Pods/Deployments, **StatefulSet** (контроллер для stateful-приложений с стабильной идентичностью), Services/Ingress, ConfigMap/Secret, PVC, HPA, Jobs/CronJobs, RBAC, NetworkPolicy, основы Helm; связать с ClickHouse и Iceberg maintenance.
+Развернуть (или уверенно разобрать) платформу на **Kubernetes (K8s)** локально через **kind** (Kubernetes in Docker): Pods/**Deployment** (деплой — контроллер без стабильных имён подов), **StatefulSet** (контроллер для stateful-приложений с стабильной идентичностью), Services/**Ingress** (вход — маршрутизация HTTP снаружи кластера), ConfigMap/Secret, **PVC** (PersistentVolumeClaim — заявка на постоянный том), **HPA** (Horizontal Pod Autoscaler — автомасштабирование подов), Jobs/**CronJob**, **RBAC** (Role-Based Access Control — роли и права в API K8s), NetworkPolicy, основы **Helm** (менеджер пакетов — chart и values); связать с ClickHouse и Iceberg **maintenance** (обслуживание озера).
 
 ## Почему эта фаза сейчас
 
@@ -13,17 +13,17 @@
 ## Чеклист тем
 
 - [ ] Docker → K8s мышление
-- [ ] kind bootstrap
-- [ ] Pod, Deployment, probes (liveness/readiness)
+- [ ] kind **bootstrap** (подъём локального кластера)
+- [ ] Pod, Deployment, **probe** (проба — liveness/readiness health-check контейнера)
 - [ ] StatefulSet + PVC для ClickHouse / Keeper
 - [ ] Service, Ingress
 - [ ] ConfigMap / Secret (+ обзор secrets management)
 - [ ] HPA / resources
 - [ ] Job / CronJob (compact)
 - [ ] RBAC, NetworkPolicy
-- [ ] Helm chart `polylake`
+- [ ] Helm **chart** (чарт — пакет шаблонов) / **values** (values — параметры chart) `polylake`
 - [ ] Observability stubs, troubleshooting
-- [ ] CI: GitHub Actions smoke
+- [ ] CI: GitHub Actions **smoke** (дымовая проверка в CI)
 - [ ] Operators / Skaffold — обзор 🟡
 
 ---
@@ -62,7 +62,7 @@
 | [`k8s/README.md`](../../k8s/README.md) | Обзор K8s-части |
 | [`k8s/kind/README.md`](../../k8s/kind/README.md) | Как поднять kind |
 | [`k8s/kind/cluster.yaml`](../../k8s/kind/cluster.yaml) | Конфиг кластера |
-| [`k8s/manifests/namespace.yaml`](../../k8s/manifests/namespace.yaml) | Namespace |
+| [`k8s/manifests/namespace.yaml`](../../k8s/manifests/namespace.yaml) | **Namespace** (пространство имён — изоляция объектов K8s) |
 | [`k8s/manifests/minio.yaml`](../../k8s/manifests/minio.yaml) | MinIO |
 | [`k8s/manifests/redpanda.yaml`](../../k8s/manifests/redpanda.yaml) | Redpanda |
 | [`k8s/manifests/clickhouse.yaml`](../../k8s/manifests/clickhouse.yaml) | ClickHouse Deployment-стиль |
@@ -74,14 +74,14 @@
 | [`k8s/manifests/rbac.yaml`](../../k8s/manifests/rbac.yaml) | RBAC |
 | [`k8s/manifests/networkpolicy.yaml`](../../k8s/manifests/networkpolicy.yaml) | NetworkPolicy |
 | [`k8s/manifests/monitoring/`](../../k8s/manifests/monitoring/) | Prometheus/Grafana/Loki stubs |
-| [`k8s/helm/polylake/`](../../k8s/helm/polylake/) | Chart + values + templates |
+| [`k8s/helm/polylake/`](../../k8s/helm/polylake/) | **chart** (чарт) + **values** (параметры) + templates |
 | [`.github/workflows/smoke.yml`](../../.github/workflows/smoke.yml) | CI smoke |
 
 > **Важно:** не применяй одновременно конфликтующие Deployment и StatefulSet для ClickHouse без чтения README — см. предупреждение в PROJECT_MAP.
 
 ---
 
-## Hands-on
+## Hands-on (практика)
 
 ### Упражнение A — kind up
 

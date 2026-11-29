@@ -1,6 +1,6 @@
 # Trino + Iceberg в PolyLake
 
-Trino — **интерактивный SQL** по lake: ad-hoc аналитика, проверки качества, сравнение snapshots, без тяжёлого Spark-submit.
+**Trino** — **интерактивный SQL** по lake: **ad-hoc** (разовые запросы без тяжёлого job) аналитика, проверки качества, сравнение **snapshot** (снимков таблицы), без тяжёлого Spark-submit.
 
 ---
 
@@ -84,7 +84,7 @@ WITH (
 );
 ```
 
-Тяжёлый MERGE/compaction всё же чаще оставляют Spark jobs.
+Тяжёлый MERGE/**compaction** всё же чаще оставляют Spark jobs.
 
 ---
 

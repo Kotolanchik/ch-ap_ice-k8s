@@ -1,6 +1,6 @@
 # Probes — liveness, readiness, startup
 
-**Probe** (проба) — периодическая проверка здоровья контейнера, которую kubelet выполняет по HTTP/TCP/exec. Результат влияет на рестарты и попадание pod'а в **Service** endpoints.
+**Probe** (probe — проверка живости/готовности пода) — периодическая проверка здоровья контейнера, которую kubelet выполняет по HTTP/TCP/exec. Результат влияет на рестарты и попадание pod'а в **Service** endpoints.
 
 В PolyLake пробы отделяют «процесс жив» от «готов принимать ingest/query» — критично для **ClickHouse** (долгий старт merges) и Kafka consumers **TransitPulse** / **SensorGrid**.
 
@@ -10,9 +10,9 @@
 
 | Probe | Вопрос | Действие при fail |
 |-------|--------|-------------------|
-| **startupProbe** | Завершился ли долгий старт? | Блокирует liveness до успеха |
-| **readinessProbe** | Можно слать трафик / считать в Service? | Pod исключается из endpoints |
-| **livenessProbe** | Процесс не завис? | **Restart** контейнера |
+| **startupProbe** (проба старта) | Завершился ли долгий старт? | Блокирует liveness до успеха |
+| **readinessProbe** (проба готовности) | Можно слать трафик / считать в Service? | Pod исключается из endpoints |
+| **livenessProbe** (проба живости) | Процесс не завис? | **Restart** контейнера |
 
 **readiness** не убивает pod — только снимает с балансировки. Типичная ошибка на собесе: путать с liveness.
 
