@@ -1,0 +1,26 @@
+<!-- MinIO S3 + named collections для iceberg() / icebergS3 / s3() -->
+<!-- Path-style HTTP URL: http://minio:9000/<bucket>/... — НЕ s3:// без endpoint -->
+<clickhouse>
+    <s3>
+        <endpoint>http://minio:9000</endpoint>
+        <path_style_access>true</path_style_access>
+        <use_environment_credentials>false</use_environment_credentials>
+    </s3>
+
+    <named_collections>
+        <minio_warehouse>
+            <url>http://minio:9000/warehouse/</url>
+            <access_key_id>minioadmin</access_key_id>
+            <secret_access_key>minioadmin</secret_access_key>
+            <format>Parquet</format>
+        </minio_warehouse>
+
+        <minio_iceberg_trips>
+            <!-- Путь таблицы после Spark/Trino CREATE в namespace transitpulse -->
+            <url>http://minio:9000/warehouse/transitpulse/trips/</url>
+            <access_key_id>minioadmin</access_key_id>
+            <secret_access_key>minioadmin</secret_access_key>
+            <format>Parquet</format>
+        </minio_iceberg_trips>
+    </named_collections>
+</clickhouse>

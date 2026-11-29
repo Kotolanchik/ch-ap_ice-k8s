@@ -136,6 +136,7 @@ services:
       - ../clickhouse/docker/config.d/remote_servers.xml:/etc/clickhouse-server/config.d/remote_servers.xml:ro
       - ../clickhouse/docker/config.d/storage.xml:/etc/clickhouse-server/config.d/storage.xml:ro
       - ../clickhouse/docker/config.d/graphite_rollup.xml:/etc/clickhouse-server/config.d/graphite_rollup.xml:ro
+      - ../clickhouse/docker/config.d/minio_iceberg.xml:/etc/clickhouse-server/config.d/minio_iceberg.xml:ro
       - ../clickhouse/docker/macros/ch-01.xml:/etc/clickhouse-server/config.d/macros.xml:ro
       - ../clickhouse/docker/users.d:/etc/clickhouse-server/users.d:ro
     networks:
@@ -175,6 +176,7 @@ services:
       - ../clickhouse/docker/config.d/remote_servers.xml:/etc/clickhouse-server/config.d/remote_servers.xml:ro
       - ../clickhouse/docker/config.d/storage.xml:/etc/clickhouse-server/config.d/storage.xml:ro
       - ../clickhouse/docker/config.d/graphite_rollup.xml:/etc/clickhouse-server/config.d/graphite_rollup.xml:ro
+      - ../clickhouse/docker/config.d/minio_iceberg.xml:/etc/clickhouse-server/config.d/minio_iceberg.xml:ro
       - ../clickhouse/docker/macros/ch-02.xml:/etc/clickhouse-server/config.d/macros.xml:ro
       - ../clickhouse/docker/users.d:/etc/clickhouse-server/users.d:ro
     networks:
@@ -267,8 +269,10 @@ services:
       - "${SPARK_UI_PORT:-4040}:4040"
       - "${SPARK_MASTER_PORT:-7077}:7077"
     volumes:
-      - ../lakehouse/spark:/opt/polylake/spark:ro
+      - ../lakehouse/spark:/opt/polylake/spark
+      - ../lakehouse/sql:/opt/polylake/sql:ro
       - ../lakehouse/catalogs:/opt/polylake/catalogs:ro
+      - spark_ivy:/opt/polylake/spark/.ivy2
     working_dir: /opt/polylake/spark
     # Keep container alive for docker exec spark-sql / spark-submit
     command: ["/bin/bash", "-c", "tail -f /dev/null"]
@@ -289,3 +293,4 @@ volumes:
   ch01_logs:
   ch02_data:
   ch02_logs:
+  spark_ivy:

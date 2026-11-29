@@ -1,8 +1,8 @@
-# Spark jobs — PolyLake (stubs)
+# Spark jobs — PolyLake
 
-**Apache Spark** — движок batch/stream; в **lakehouse** (озёрный склад — таблицы на object storage + каталог) PolyLake задуман как основной **writer** (писатель в озеро) и инструмент **maintenance** (обслуживание — регулярные работы по компактации и очистке) Iceberg (rewrite, expire).
+**Apache Spark** — движок batch/stream; в **lakehouse** (озёрный склад — таблицы на object storage + каталог) PolyLake — основной **writer** (писатель в озеро) и инструмент **maintenance** (обслуживание — регулярные работы по компактации и очистке) Iceberg.
 
-Все три файла — **stub** (заглушка) / каркас для интервью. Контейнер Spark в Compose есть (`polylake-spark`), но эти Python-jobs **ещё не** wired к Iceberg runtime — `build_spark()` → `NotImplementedError`.
+Jobs **реальные**: PySpark + Iceberg REST + MinIO через `bin/run-job.sh` (packages `iceberg-spark-runtime-3.5_2.12` + `iceberg-aws-bundle`).
 
 ---
 
@@ -10,40 +10,32 @@
 
 | Файл | Назначение | Домен |
 |------|------------|-------|
-| `ingest_transitpulse.py` | Batch с landing Parquet → `transitpulse.trips` (append / `overwritePartitions`); заготовка MERGE corrections | TransitPulse |
-| `compact_sensorgrid.py` | `rewrite_data_files` (binpack) → `expire_snapshots` → `remove_orphan_files` | SensorGrid |
-| `expire_transitpulse_snapshots.py` | Только expire с длинным retention (аудит тарифов) | TransitPulse |
+| `spark_session.py` | Shared builder: REST catalog `polylake`, S3A/MinIO | — |
+| `ingest_transitpulse.py` | Demo rows / landing Parquet → `transitpulse.trips` | TransitPulse |
+| `compact_sensorgrid.py` | `rewrite_data_files` (binpack) → `expire_snapshots` | SensorGrid |
+| `expire_transitpulse_snapshots.py` | `expire_snapshots` с длинным retention | TransitPulse |
 
 ---
 
-## Поведение stub
+## Запуск (Compose)
 
 ```powershell
-python lakehouse/spark/jobs/ingest_transitpulse.py
+docker exec polylake-spark bash /opt/polylake/spark/bin/run-job.sh `
+  /opt/polylake/spark/jobs/ingest_transitpulse.py
+
+docker exec polylake-spark bash /opt/polylake/spark/bin/run-job.sh `
+  /opt/polylake/spark/jobs/compact_sensorgrid.py
+
+docker exec polylake-spark bash /opt/polylake/spark/bin/run-job.sh `
+  /opt/polylake/spark/jobs/expire_transitpulse_snapshots.py
+
+# проверка
+docker exec polylake-trino trino --execute "SELECT count(*) FROM iceberg.transitpulse.trips"
 ```
 
-- Печатает назначение и docs-ссылки.
-- `build_spark()` бросает `NotImplementedError`.
-- `main` ловит исключение и возвращает **exit code 0** (`OK (stub exit)`), чтобы CI/`py_compile` не падали.
+ENV внутри контейнера: `CATALOG_URI`, `WAREHOUSE=s3://warehouse/`, `S3_ENDPOINT=http://minio:9000`, MinIO keys.
 
-Реальный builder (в комментариях): `IcebergSparkSessionExtensions`, catalog type `rest`, S3A endpoint → MinIO, ключи из ENV (`CATALOG_URI`, `WAREHOUSE`, `S3_ENDPOINT`, …) — см. [`../../catalogs/rest-catalog.env.example`](../../catalogs/rest-catalog.env.example).
+С хоста без Docker jars `python …/ingest_transitpulse.py` **не** поднимет Iceberg runtime — используйте `run-job.sh`.
 
----
-
-## Когда станет runnable
-
-1. Установить PySpark + jar `iceberg-spark-runtime` нужной версии Scala/Spark.
-2. Поднять REST catalog и заполнить ENV.
-3. Раскомментировать / реализовать `build_spark()`.
-4. Запуск:
-
-```bash
-spark-submit --master local[*] \
-  --packages org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:<ver> \
-  lakehouse/spark/jobs/compact_sensorgrid.py
-```
-
-В Kubernetes те же скрипты — кандидаты в CronJob ([`docs/kubernetes/jobs-cronjobs.md`](../../../docs/kubernetes/jobs-cronjobs.md)).
-
-Теория: [`docs/iceberg/spark-integration.md`](../../../docs/iceberg/spark-integration.md), [`docs/iceberg/compaction-and-maintenance.md`](../../../docs/iceberg/compaction-and-maintenance.md).  
+Теория: [`docs/iceberg/spark-integration.md`](../../../docs/iceberg/spark-integration.md).  
 Родитель: [`../../README.md`](../../README.md).

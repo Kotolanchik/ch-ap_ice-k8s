@@ -6,10 +6,10 @@
 
 Два основных способа:
 
-1. **Table function** `iceberg()` / `icebergS3()` (имя зависит от версии)
-2. **Engine Iceberg** — таблица-обёртка над путём/каталогом
+1. **Table function** `iceberg()` / `icebergS3()` (в CH 24.8 `iceberg` — alias `icebergS3`)
+2. **Engine Iceberg** / `IcebergS3` — таблица-обёртка над путём
 
-Запись в Iceberg из CH исторически ограничена/эволюционирует; в архитектуре PolyLake writers — Spark/Flink, CH — reader (+ свой MergeTree на **hot path** (горячем пути)).
+Запись в Iceberg из CH в архитектуре PolyLake не цель: writers — Spark/Trino, CH — reader (+ MergeTree на **hot path**).
 
 ---
 
@@ -23,121 +23,116 @@
 
 **MarketPulse:** сверка дневной выручки CH-витрины vs Iceberg silver.  
 **SensorGrid:** редкие forensic-запросы по сырой телеметрии в озере.  
-**TransitPulse:** **time travel** (путешествие во времени — чтение снимка таблицы по snapshot id) по маршрутам в Iceberg.
+**TransitPulse:** **time travel** (путешествие во времени — чтение снимка таблицы по snapshot id) лучше делать в Spark/Trino; в CH — сверка текущего среза.
 
 ---
 
-## MinIO / S3: доступ
+## MinIO / S3: wiring (обвязка) на стенде
 
-Типичные параметры:
+**Канон URI для ClickHouse:** HTTP **path-style**, не «голый» `s3://…`.
 
-- endpoint: `http://minio:9000`
-- keys: MinIO access/secret
-- bucket: `polylake` / `iceberg`
-- path-style access для MinIO
+| Параметр | Значение Compose |
+|----------|------------------|
+| endpoint | `http://minio:9000` (DNS сети `polylake`) |
+| bucket | `warehouse` (alias `polylake-warehouse` тоже есть) |
+| keys | `minioadmin` / `minioadmin` (демо) |
+| path-style | обязательно для MinIO |
 
-В `config.d` или именованном collection:
+Конфиг: [`clickhouse/docker/config.d/minio_iceberg.xml`](../../clickhouse/docker/config.d/minio_iceberg.xml) — `<s3>` + **named collections** (`minio_warehouse`, `minio_iceberg_trips`).
 
 ```xml
 <named_collections>
-  <minio_iceberg>
-    <url>http://minio:9000/polylake/warehouse/</url>
+  <minio_warehouse>
+    <url>http://minio:9000/warehouse/</url>
     <access_key_id>minioadmin</access_key_id>
     <secret_access_key>minioadmin</secret_access_key>
-  </minio_iceberg>
+  </minio_warehouse>
 </named_collections>
 ```
 
-Либо явно в функции (не коммитьте секреты — в демо стенда ok):
+### Типичная ошибка BAD_ARGUMENTS
+
+```text
+Code: 36. Bucket or key name are invalid in S3 URI
+```
+
+Причина: URI вида `s3://warehouse/...` **без** настроенного S3 endpoint / path-style.  
+Лечение: `http://minio:9000/warehouse/<namespace>/<table>/` + credentials.
+
+Путь таблицы после Spark/Trino CREATE (REST catalog, warehouse `s3://warehouse/`):
+
+```text
+http://minio:9000/warehouse/marketpulse/orders/
+http://minio:9000/warehouse/transitpulse/trips/
+```
+
+---
+
+## Рабочий demo (проверено на CH 24.8)
+
+После `lakehouse/sql/iceberg/01`–`03` + `00_seed` (или Spark jobs):
+
+```powershell
+Get-Content clickhouse\sql\28_iceberg_read.sql -Raw |
+  docker exec -i polylake-ch-01 clickhouse-client --multiquery
+```
+
+Ожидание: `orders_cnt >= 1`, `clicks_cnt >= 1`.
 
 ```sql
-SELECT *
+SELECT count() AS orders_cnt
 FROM iceberg(
-    'http://minio:9000/polylake/warehouse/marketpulse/orders_silver',
+    'http://minio:9000/warehouse/marketpulse/orders/',
     'minioadmin',
     'minioadmin'
-)
-LIMIT 100;
+);
 ```
 
-Точный сигнатурный вид (`iceberg` vs `icebergS3`, named collections) сверяйте с версией ClickHouse на стенде.
+Через named collection:
+
+```sql
+SELECT count() FROM iceberg(minio_iceberg_trips);
+-- может упасть, если на trips есть MoR delete-файлы (см. ниже)
+```
 
 ---
 
-## Table function iceberg()
+## Ограничения reader-а на CH 24.8 (честно)
 
-Идея: указать корень таблицы Iceberg (где `metadata/`).
-
-```sql
--- MarketPulse: чтение silver-заказов
-SELECT
-    toDate(order_ts) AS day,
-    count() AS orders,
-    sum(amount) AS revenue
-FROM icebergS3(
-    'http://minio:9000/polylake/warehouse/marketpulse.db/orders_silver',
-    'CSV',  -- формат параметра зависит от overload; часто отдельно credentials
-    -- предпочтительно named collection / settings
-)
-GROUP BY day
-ORDER BY day DESC
-LIMIT 30;
-```
-
-Практически на современном CH чаще:
-
-```sql
-SELECT *
-FROM s3('https://…/file.parquet')  -- одиночные файлы
--- vs
-SELECT * FROM iceberg('s3://bucket/path/to/table');
-```
-
-**Важно для интервью:** Iceberg table function читает актуальный **snapshot** (снимок — консистентная версия таблицы в метаданных Iceberg) или указанный id, понимает partition pruning на уровне метаданных Iceberg → меньше list/get объектов.
+1. **MoR deletes** (`positional` / `equality` delete files) — `UNSUPPORTED_METHOD`.  
+   Таблицы после `MERGE`/`DELETE` в режиме **merge-on-read** (слияние при чтении) ClickHouse 24.8 не читает.  
+   Для CH-demo используйте append-only таблицы (`marketpulse.orders`, `clicks`) или сделайте rewrite/compaction без delete-файлов в Spark.
+2. **Schema evolution** — при ADD COLUMN может потребоваться  
+   `SET iceberg_engine_ignore_schema_evolution = 1` (с оговоркой на корректность).
+3. Производительность ниже локального MergeTree (сеть + Parquet + cold).
+4. Запись в Iceberg из CH — не опирайтесь в system design PolyLake.
 
 ---
 
-## ENGINE = Iceberg
+## ENGINE = Iceberg / IcebergS3
 
 ```sql
 CREATE TABLE demo.mp_orders_iceberg
-ENGINE = Iceberg('http://minio:9000/polylake/warehouse/marketpulse/orders_silver', 'minioadmin', 'minioadmin');
+ENGINE = Iceberg(
+  'http://minio:9000/warehouse/marketpulse/orders/',
+  'minioadmin',
+  'minioadmin'
+);
 
 SELECT count() FROM demo.mp_orders_iceberg;
 ```
-
-Удобно, когда путь стабилен и права выданы сервисному пользователю. Для локального демо иногда используют обёртки через `S3` + явные parquet paths, но это уже не полная семантика зарегистрированной таблицы Iceberg (без каталога — см. ниже).
 
 ---
 
 ## Catalogs: REST / Hive / Nessie (обзор)
 
-В «взрослом» **lakehouse** (озеро данных — hot и cold пути в одной платформе) путь таблицы резолвится через **catalog** (каталог — сервис имён и метаданных таблиц):
-
-- Hive Metastore
-- REST catalog (каталог по HTTP API)
-- Nessie (git-like)
-- Glue / Tabular / …
-
-ClickHouse постепенно расширяет поддержку catalog-интеграций. На собеседовании достаточно схемы:
+В «взрослом» **lakehouse** путь таблицы резолвится через **catalog** (каталог — сервис имён и метаданных таблиц). ClickHouse постепенно добавляет `DataLakeCatalog`; на учебном стенде проще читать **по пути таблицы** в MinIO (metadata уже лежит рядом с data).
 
 ```
-Catalog  →  metadata location  →  manifest (манифест — список файлов снимка) lists  →  data files (Parquet on MinIO)
-                ▲
-                └── ClickHouse iceberg reader
+Catalog (REST)  →  metadata location  →  manifest lists  →  data files (Parquet on MinIO)
+                       ▲
+                       └── ClickHouse iceberg() по HTTP path к корню таблицы
 ```
-
-PolyLake local: часто filesystem/REST catalog + MinIO без облачного Glue.
-
----
-
-## Практические ограничения reader-а
-
-1. **Производительность** ниже, чем у локального MergeTree (сеть + parquet + cold)
-2. **Предикаты** — чем лучше pruning, тем меньше файлов; всё равно не замена ORDER BY MergeTree
-3. **Схема** — evolution в Iceberg; CH должен маппить типы (timestamp, decimal, list…)
-4. **Запись** — не строить архитектуру «CH единственный writer в Iceberg» без проверки текущих capabilities
-5. **Auth** — IAM/MinIO policies, не world-open buckets
 
 ---
 
@@ -148,46 +143,26 @@ PolyLake local: часто filesystem/REST catalog + MinIO без облачно
 SELECT day, sum(revenue) FROM demo.mp_revenue_daily GROUP BY day;
 
 -- Озеро
-SELECT toDate(order_ts) AS day, sum(amount)
-FROM demo.mp_orders_iceberg
+SELECT toDate(order_ts) AS day, sum(gmv_cents)
+FROM iceberg('http://minio:9000/warehouse/marketpulse/orders/', 'minioadmin', 'minioadmin')
 GROUP BY day;
-
--- Diff
-SELECT
-    coalesce(c.day, i.day) AS day,
-    c.rev AS ch_rev,
-    i.rev AS ice_rev,
-    c.rev - i.rev AS delta
-FROM ch_agg AS c
-FULL OUTER JOIN ice_agg AS i USING (day)
-WHERE delta != 0;
 ```
-
-Это любимый кейс MarketPulse на system design: dual-write paths + reconciliation.
-
----
-
-## Time travel (концепт)
-
-Iceberg snapshots позволяют читать «как было». Если версия CH/функции поддерживает snapshot_id / timestamp — используйте для аудита TransitPulse споров. Иначе time travel делают Spark/Trino, а в CH забирают уже подготовленный срез.
 
 ---
 
 ## Вопросы на собеседовании
 
 - Чем Iceberg отличается от «просто Parquet в S3»?
-- Как ClickHouse читает Iceberg с MinIO?
-- Почему hot path всё равно MergeTree, а не iceberg()?
+- Почему для MinIO нужен path-style HTTP URL, а не `s3://`?
+- Почему hot path всё равно MergeTree, а не `iceberg()`?
 - Что такое snapshot и manifest?
-- Как сделать сверку витрины и озера (MarketPulse)?
-- Ограничения federated read?
-- Path-style access — зачем для MinIO?
+- Почему MoR deletes ломают CH 24.8 reader?
 - Кто пишет в озеро в архитектуре PolyLake?
-- Schema evolution: кто consumer должен адаптироваться?
-- Когда Trino/Spark предпочтительнее CH для lake query?
 
 ## Связанные документы
 
+- SQL-демо: [`clickhouse/sql/28_iceberg_read.sql`](../../clickhouse/sql/28_iceberg_read.sql)
+- Конфиг: [`clickhouse/docker/config.d/minio_iceberg.xml`](../../clickhouse/docker/config.d/minio_iceberg.xml)
 - [kafka-engine.md](./kafka-engine.md) — hot path
 - [backups.md](./backups.md) — S3 также для бэкапов CH (это не Iceberg)
-- docs Iceberg в корне `docs/` репозитория
+- docs Iceberg: [`docs/iceberg/`](../iceberg/README.md)

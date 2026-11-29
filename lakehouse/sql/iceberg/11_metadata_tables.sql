@@ -33,8 +33,8 @@ FROM sensorgrid.telemetry.files
 ORDER BY file_size_in_bytes DESC
 LIMIT 25;
 
--- Manifests
-SELECT path, length, partition_summary, added_snapshot_id
+-- Manifests (Iceberg 1.6: partition_summaries, не partition_summary)
+SELECT path, length, partition_summaries, added_snapshot_id
 FROM sensorgrid.telemetry.manifests
 LIMIT 20;
 

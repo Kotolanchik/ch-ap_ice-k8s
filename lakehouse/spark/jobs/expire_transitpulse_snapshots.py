@@ -1,18 +1,9 @@
 """
-expire_transitpulse_snapshots.py — stub (заглушка) Spark-джоба: expire snapshots TransitPulse.
+expire_transitpulse_snapshots.py — expire_snapshots для TransitPulse trips.
 
-Зачем: урезать историю snapshot (снимок состояния таблицы) у trips с длинным retention
-для аудита тарифов; SensorGrid обычно короче (см. compact_sensorgrid.py).
-
-Запуск (когда есть PySpark + Iceberg runtime):
-  set CATALOG_URI=http://localhost:8181/
-  set WAREHOUSE=s3://polylake-warehouse/
-  set S3_ENDPOINT=http://localhost:9000
-  spark-submit --packages org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:<версия> \\
-    lakehouse/spark/jobs/expire_transitpulse_snapshots.py
-
-Stub без кластера:
-  python lakehouse/spark/jobs/expire_transitpulse_snapshots.py
+Запуск:
+  docker exec polylake-spark bash /opt/polylake/spark/bin/run-job.sh \\
+    /opt/polylake/spark/jobs/expire_transitpulse_snapshots.py
 """
 
 from __future__ import annotations
@@ -20,18 +11,27 @@ from __future__ import annotations
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-def build_spark():
-    raise NotImplementedError("Stub: подключите pyspark + iceberg-spark-runtime")
+from spark_session import build_spark  # noqa: E402
 
 
 def expire_trips(spark) -> None:
     table = os.environ.get("TRANSITPULSE_TABLE", "transitpulse.trips")
     retain_last = int(os.environ.get("EXPIRE_RETAIN_LAST", "100"))
-    older_than = os.environ.get(
-        "EXPIRE_OLDER_THAN",
-        "2025-01-01 00:00:00",
-    )
+    older_than = os.environ.get("EXPIRE_OLDER_THAN", "2025-01-01 00:00:00")
+
+    # Таблица должна существовать (создаёт ingest_transitpulse или SQL 01)
+    # SHOW TABLES: колонки namespace/tableName зависят от версии — берём по индексу
+    rows = spark.sql("SHOW TABLES IN transitpulse").collect()
+    tables = []
+    for r in rows:
+        d = r.asDict(recursive=True)
+        tables.append(d.get("tableName") or d.get("name") or list(d.values())[-1])
+    if "trips" not in tables:
+        raise RuntimeError(
+            "transitpulse.trips отсутствует — сначала ingest_transitpulse.py или SQL 01"
+        )
 
     spark.sql(
         f"""
@@ -42,19 +42,23 @@ def expire_trips(spark) -> None:
         )
         """
     )
-    print(f"[stub] expire_snapshots planned for {table}; retain_last={retain_last}")
+    snaps = spark.sql(
+        f"SELECT count(*) AS c FROM {table}.snapshots"
+    ).collect()[0]["c"]
+    print(
+        f"OK: expire_snapshots for {table}; "
+        f"retain_last={retain_last}; snapshots_now={snaps}"
+    )
 
 
 def main() -> int:
-    print("PolyLake TransitPulse expire_snapshots stub")
-    print("Docs: docs/iceberg/acid-transactions.md, compaction-and-maintenance.md")
+    print("PolyLake TransitPulse expire_snapshots")
+    spark = build_spark("polylake-expire-transitpulse")
     try:
-        spark = build_spark()
         expire_trips(spark)
-    except NotImplementedError as exc:
-        print(f"OK (stub exit): {exc}", file=sys.stderr)
         return 0
-    return 0
+    finally:
+        spark.stop()
 
 
 if __name__ == "__main__":

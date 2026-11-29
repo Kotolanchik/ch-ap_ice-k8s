@@ -11,6 +11,7 @@
 | Файл | Назначение |
 |------|------------|
 | `cluster.yaml` | Имя кластера `polylake`, 1 control-plane + 1 worker, **extraPortMappings** (**NodePort** (порт на узле кластера) → порты хоста) |
+| `cluster-coexist.yaml` | То же без hostPort — когда Compose уже занимает `:9000`/`:8123`/`:9092` |
 | `README.md` | Быстрый старт и порты |
 
 **Control-plane** (узел control plane — API и планирование) — узел с API Kubernetes и control-plane компонентами.  
@@ -36,7 +37,8 @@ kind version
 ```
 
 `kubectl` часто уже есть с Docker Desktop (`kubectl.exe` в PATH).  
-**Не** поднимайте kind параллельно с Compose на тех же host-портах без нужды.
+Если Compose уже поднят: используйте **`cluster-coexist.yaml`** (без hostPort).  
+`cluster.yaml` — когда порты хоста свободны.
 
 ---
 
@@ -44,13 +46,22 @@ kind version
 
 Из корня репозитория:
 
-```bash
-kind create cluster --config k8s/kind/cluster.yaml
+```powershell
+# рядом с Compose HA:
+kind create cluster --config k8s/kind/cluster-coexist.yaml
+
+# или полный port-mapping (без Compose на тех же портах):
+# kind create cluster --config k8s/kind/cluster.yaml
+
 kubectl cluster-info --context kind-polylake
 kubectl get nodes -o wide
+
+# safe manifests (без тяжёлых Deployment, конфликтующих с Compose):
+kubectl apply -f k8s/manifests/namespace.yaml
+kubectl apply -f k8s/manifests/rbac.yaml,k8s/manifests/configmap-clickhouse.yaml,k8s/manifests/networkpolicy.yaml
 ```
 
-Ожидание: контекст `kind-polylake`, два Ready-узла.
+Ожидание: контекст `kind-polylake`, два Ready-узла; namespaces `polylake` / `polylake-gen`.
 
 Теория и ограничения kind: [`docs/kubernetes/kind-local.md`](../../docs/kubernetes/kind-local.md).
 

@@ -36,3 +36,6 @@ data/dumps/
 # Secrets
 **/credentials*
 **/secrets*
+
+lakehouse/spark/metastore_db/
+lakehouse/spark/.ivy2/

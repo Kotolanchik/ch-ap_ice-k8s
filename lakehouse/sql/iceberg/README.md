@@ -1,8 +1,8 @@
 # SQL Iceberg — PolyLake
 
-Учебные скрипты на диалекте **Spark SQL** + процедуры `CALL system.*` Iceberg (в т.ч. **maintenance** — компактация и expire). Не путать с ClickHouse SQL из `clickhouse/sql/` — синтаксис и каталог другие.
+Учебные скрипты на диалекте **Spark SQL** + процедуры `CALL system.*` Iceberg (в т.ч. **maintenance** — компактация и expire). Не путать с ClickHouse SQL из `clickhouse/sql/`.
 
-**Предусловия для реального запуска:** REST catalog, **warehouse** (корневой префикс озера в object storage) на MinIO, сессия Spark SQL или Trino с catalog `polylake` (или аналог). В Compose v1 compute/catalog **не** подняты — скрипты всё равно полезны для разбора на собесе и как чеклист **wiring** (обвязка — связка catalog, compute и S3).
+**Стенд:** REST catalog + warehouse `s3://warehouse/` на MinIO + контейнер `polylake-spark` (Spark 3.5.1 + Iceberg 1.6.x packages).
 
 ---
 
@@ -10,31 +10,39 @@
 
 | Файл | Что делает | Docs |
 |------|------------|------|
-| `01_create_transitpulse.sql` | Namespace + trips/gps/…; format v2; MoR; Parquet+ZSTD; partition `days`+`bucket` | first-table, spark-integration |
+| `00_seed_demo.sql` | Минимальные INSERT после `01`–`03` | — |
+| `01_create_transitpulse.sql` | Namespace + trips/gps/…; format v2; MoR; days+bucket | first-table, spark-integration |
 | `02_create_marketpulse.sql` | Catalog/orders/clicks DDL | schema-evolution, row-level-updates |
-| `03_create_sensorgrid.sql` | Telemetry + registry; комментарии про hours→days | partition-evolution, compaction |
-| `04_schema_evolution_demo.sql` | ADD/RENAME/TYPE/DROP на `product_catalog` | schema-evolution |
-| `05_time_travel_demo.sql` | `.snapshots`, AS OF, rollback (осторожно) | time-travel |
-| `06_partitioning_evolution.sql` | Hidden filter + `SET PARTITION SPEC` | partition-evolution |
-| `07_cow_mor_updates.sql` | Переключение CoW/MoR, MERGE corrections | row-level-updates |
-| `08_branching_tagging.sql` | refs / branch / tag (часть команд в комментариях) | branching-tagging |
-| `09_maintenance.sql` | binpack rewrite, expire, orphans | compaction-and-maintenance |
-| `10_clustering_zorder.sql` | WRITE ORDERED BY, sort/zorder rewrite | clustering-zorder |
-| `11_metadata_tables.sql` | `.files`, `.history`, … | metadata-tables |
-| `12_acid_concurrency_notes.sql` | Два append, overwrite partition, read-your-writes | acid-transactions, concurrency |
+| `03_create_sensorgrid.sql` | Telemetry + registry | partition-evolution, compaction |
+| `04_schema_evolution_demo.sql` | ADD/RENAME/TYPE/DROP | schema-evolution |
+| `05_time_travel_demo.sql` | `.snapshots`, AS OF | time-travel |
+| `06_partitioning_evolution.sql` | Hidden filter + `ADD PARTITION FIELD` (Spark) | partition-evolution |
+| `07_cow_mor_updates.sql` | CoW/MoR, MERGE, DELETE | row-level-updates |
+| `08_branching_tagging.sql` | refs / branch / tag (часть в комментариях) | branching-tagging |
+| `09_maintenance.sql` | binpack rewrite, expire | compaction-and-maintenance |
+| `10_clustering_zorder.sql` | WRITE ORDERED BY, sort rewrite | clustering-zorder |
+| `11_metadata_tables.sql` | `.files`, `.history`, `.manifests` | metadata-tables |
+| `12_acid_concurrency_notes.sql` | append, overwrite partition | acid-transactions |
 
-Рекомендуемый порядок: `01`–`03` → `04`–`07` → `09`–`10` → `08` → `11`–`12`.
+Порядок: `01`–`03` → `00_seed` → `04`–`12`.
 
 ---
 
-## Как выполнять (когда стенд готов)
+## Как выполнять
 
-```sql
--- Spark: USE / defaultCatalog = polylake
--- Затем по файлу:
--- spark-sql -f lakehouse/sql/iceberg/01_create_transitpulse.sql
+```powershell
+# весь плейлист
+.\scripts\run-iceberg-sql.ps1
+
+# один файл
+docker exec polylake-spark bash /opt/polylake/spark/bin/run-spark-sql.sh `
+  /opt/polylake/sql/iceberg/01_create_transitpulse.sql
 ```
 
-В Trino синтаксис metadata tables / `CALL` может чуть отличаться — сверяйте [`docs/iceberg/trino-integration.md`](../../../docs/iceberg/trino-integration.md).
+Проверка через Trino:
 
-Индекс курса: [`docs/iceberg/README.md`](../../../docs/iceberg/README.md). Обзор lake: [`../../README.md`](../../README.md).
+```powershell
+docker exec polylake-trino trino --execute "SELECT count(*) FROM iceberg.transitpulse.trips"
+```
+
+Индекс курса: [`docs/iceberg/README.md`](../../../docs/iceberg/README.md).

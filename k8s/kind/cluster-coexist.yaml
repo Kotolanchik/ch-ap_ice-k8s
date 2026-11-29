@@ -1,0 +1,17 @@
+# kind cluster без hostPort, конфликтующих с Compose (9000/8123/9092).
+# Используйте, когда docker compose HA уже поднят на тех же портах.
+# Полный mapping — в cluster.yaml (только без параллельного Compose на тех портах).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: polylake
+nodes:
+  - role: control-plane
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            node-labels: "polylake.role=control"
+  - role: worker
+    labels:
+      polylake.role: workload

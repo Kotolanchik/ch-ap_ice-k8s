@@ -1,12 +1,9 @@
 """
-compact_sensorgrid.py — stub (заглушка) Spark-джоба: maintenance SensorGrid telemetry.
+compact_sensorgrid.py — maintenance SensorGrid: rewrite_data_files + expire_snapshots.
 
-Зачем: compaction (компактация мелких Parquet), expire snapshots и orphan cleanup
-после IoT ingest. Шаги: rewrite_data_files → expire_snapshots → remove_orphan_files.
-
-Запуск: spark-submit --master local[*] compact_sensorgrid.py
-  или Kubernetes CronJob (см. docs/kubernetes/jobs-cronjobs.md).
-Требует: Iceberg runtime, REST catalog, MinIO credentials в env.
+Запуск:
+  docker exec polylake-spark bash /opt/polylake/spark/bin/run-job.sh \\
+    /opt/polylake/spark/jobs/compact_sensorgrid.py
 """
 
 from __future__ import annotations
@@ -14,39 +11,50 @@ from __future__ import annotations
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-def build_spark():
-    """Создать SparkSession с каталогом polylake (REST + S3/MinIO).
+from spark_session import build_spark  # noqa: E402
 
-    Реальная реализация потребует pyspark + iceberg-spark-runtime.
-    Здесь — каркас с комментариями для собеседования.
-    """
-    # from pyspark.sql import SparkSession
-    # return (
-    #     SparkSession.builder
-    #     .appName("polylake-compact-sensorgrid")
-    #     .config("spark.sql.extensions", "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions")
-    #     .config("spark.sql.catalog.polylake", "org.apache.iceberg.spark.SparkCatalog")
-    #     .config("spark.sql.catalog.polylake.type", "rest")
-    #     .config("spark.sql.catalog.polylake.uri", os.environ["CATALOG_URI"])
-    #     .config("spark.sql.catalog.polylake.warehouse", os.environ["WAREHOUSE"])
-    #     .config("spark.sql.defaultCatalog", "polylake")
-    #     # S3A → MinIO
-    #     .config("spark.hadoop.fs.s3a.endpoint", os.environ["S3_ENDPOINT"])
-    #     .config("spark.hadoop.fs.s3a.path.style.access", "true")
-    #     .config("spark.hadoop.fs.s3a.access.key", os.environ["AWS_ACCESS_KEY_ID"])
-    #     .config("spark.hadoop.fs.s3a.secret.key", os.environ["AWS_SECRET_ACCESS_KEY"])
-    #     .getOrCreate()
-    # )
-    raise NotImplementedError("Stub: подключите pyspark + Iceberg runtime для реального запуска")
+
+def ensure_telemetry(spark) -> None:
+    spark.sql("CREATE NAMESPACE IF NOT EXISTS sensorgrid")
+    spark.sql(
+        """
+        CREATE TABLE IF NOT EXISTS sensorgrid.telemetry (
+          device_id  STRING,
+          region     STRING,
+          event_ts   TIMESTAMP,
+          metric     STRING,
+          value      DOUBLE,
+          quality    INT,
+          firmware_version STRING
+        ) USING iceberg
+        PARTITIONED BY (days(event_ts), bucket(8, device_id))
+        TBLPROPERTIES (
+          'format-version' = '2',
+          'write.format.default' = 'parquet',
+          'write.parquet.compression-codec' = 'zstd'
+        )
+        """
+    )
+    # Минимум данных, чтобы CALL не падал на пустой таблице
+    cnt = spark.sql("SELECT count(*) AS c FROM sensorgrid.telemetry").collect()[0]["c"]
+    if int(cnt) == 0:
+        spark.sql(
+            """
+            INSERT INTO sensorgrid.telemetry VALUES
+              ('dev-1', 'eu', TIMESTAMP '2026-11-29 08:00:00', 'temperature', 21.5, 1, '1.0.0'),
+              ('dev-2', 'eu', TIMESTAMP '2026-11-29 08:01:00', 'temperature', 22.0, 1, '1.0.0'),
+              ('dev-1', 'eu', TIMESTAMP '2026-11-29 08:02:00', 'humidity', 55.0, 1, '1.0.0')
+            """
+        )
 
 
 def compact_telemetry(spark) -> None:
-    """Binpack rewrite для sensorgrid.telemetry + expire + orphans."""
     table = os.environ.get("SENSORGRID_TABLE", "sensorgrid.telemetry")
     retain_last = int(os.environ.get("EXPIRE_RETAIN_LAST", "20"))
 
-    # 1) Compaction — ключ для IoT tiny files
+    # rewrite может no-op при малом числе файлов — это ок для smoke
     spark.sql(
         f"""
         CALL system.rewrite_data_files(
@@ -54,13 +62,11 @@ def compact_telemetry(spark) -> None:
           strategy => 'binpack',
           options => map(
             'target-file-size-bytes', '134217728',
-            'min-input-files', '5'
+            'min-input-files', '1'
           )
         )
         """
     )
-
-    # 2) Expire — raw telemetry обычно короткий retention (в отличие от TransitPulse trips)
     spark.sql(
         f"""
         CALL system.expire_snapshots(
@@ -69,23 +75,18 @@ def compact_telemetry(spark) -> None:
         )
         """
     )
-
-    # 3) Orphans — только с безопасным older_than (в проде: now() - INTERVAL 2 DAYS)
-    # spark.sql(f"CALL system.remove_orphan_files(table => '{table}')")
-    print(f"[stub] compact pipeline planned for {table}; retain_last={retain_last}")
+    print(f"OK: compact pipeline for {table}; retain_last={retain_last}")
 
 
 def main() -> int:
-    print("PolyLake SensorGrid compaction stub")
-    print("Docs: docs/iceberg/compaction-and-maintenance.md")
-    print("K8s:  docs/kubernetes/jobs-cronjobs.md")
+    print("PolyLake SensorGrid compaction")
+    spark = build_spark("polylake-compact-sensorgrid")
     try:
-        spark = build_spark()
+        ensure_telemetry(spark)
         compact_telemetry(spark)
-    except NotImplementedError as exc:
-        print(f"OK (stub exit): {exc}", file=sys.stderr)
         return 0
-    return 0
+    finally:
+        spark.stop()
 
 
 if __name__ == "__main__":
