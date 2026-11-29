@@ -1,5 +1,9 @@
--- PolyLake — ACID, optimistic concurrency, commit semantics (учебные запросы)
--- Docs: docs/iceberg/acid-transactions.md, docs/iceberg/concurrency-and-isolation.md
+-- =============================================================================
+-- 12_acid_concurrency_notes.sql — ACID и optimistic concurrency (оптимистичный контроль версий)
+-- Зачем: сериализация коммитов, partition overwrite, read-your-writes на фиксированном snapshot.
+-- Домены: TransitPulse / MarketPulse. Учебные запросы, не прод-скрипт.
+-- Документация: docs/iceberg/acid-transactions.md, docs/iceberg/concurrency-and-isolation.md
+-- =============================================================================
 
 -- Базовый snapshot до конкурентных writers
 SELECT snapshot_id, committed_at, summary

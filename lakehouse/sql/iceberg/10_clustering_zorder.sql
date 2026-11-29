@@ -1,5 +1,9 @@
--- PolyLake — sort order, clustering rewrite, Z-order
--- Docs: docs/iceberg/clustering-zorder.md
+-- =============================================================================
+-- 10_clustering_zorder.sql — sort order / clustering rewrite и Z-order (многомерная сортировка)
+-- Зачем: WRITE ORDERED BY, sort-rewrite файлов, локальность GPS и кликов для фильтров.
+-- Домены: SensorGrid / TransitPulse / MarketPulse
+-- Документация: docs/iceberg/clustering-zorder.md
+-- =============================================================================
 
 -- Sort order на write (SensorGrid)
 ALTER TABLE sensorgrid.telemetry

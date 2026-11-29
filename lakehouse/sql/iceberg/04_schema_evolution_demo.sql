@@ -1,6 +1,9 @@
--- PolyLake / MarketPulse — демо schema evolution
--- Предусловие: выполнен 02_create_marketpulse.sql
--- Docs: docs/iceberg/schema-evolution.md
+-- =============================================================================
+-- 04_schema_evolution_demo.sql — schema evolution (эволюция схемы без перезаписи данных)
+-- Зачем: ADD/RENAME/ALTER TYPE/DROP колонок — metadata-only изменения в Iceberg.
+-- Домены: MarketPulse (+ краткие аналоги TransitPulse / SensorGrid)
+-- Документация: docs/iceberg/schema-evolution.md
+-- =============================================================================
 
 -- v2: новые атрибуты каталога (metadata-only)
 ALTER TABLE marketpulse.product_catalog

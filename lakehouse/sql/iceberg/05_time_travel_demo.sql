@@ -1,5 +1,9 @@
--- PolyLake / TransitPulse — демо time travel / snapshots
--- Docs: docs/iceberg/time-travel.md
+-- =============================================================================
+-- 05_time_travel_demo.sql — time travel (чтение данных на момент в прошлом) по snapshot
+-- Зачем: as-of по timestamp/snapshot_id, history, rollback и теги для аудита тарифов.
+-- Домен: TransitPulse (поездки). Движок: Spark SQL / Iceberg
+-- Документация: docs/iceberg/time-travel.md
+-- =============================================================================
 
 -- История снимков
 SELECT snapshot_id, committed_at, operation, summary

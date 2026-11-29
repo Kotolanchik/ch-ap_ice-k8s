@@ -1,5 +1,9 @@
--- PolyLake — metadata tables overview
--- Docs: docs/iceberg/metadata-tables.md
+-- =============================================================================
+-- 11_metadata_tables.sql — metadata tables (системные таблицы Iceberg: snapshots, files, …)
+-- Зачем: обзор snapshots/history/files/manifests/partitions — диагностика и skew.
+-- Домены: TransitPulse / MarketPulse / SensorGrid
+-- Документация: docs/iceberg/metadata-tables.md
+-- =============================================================================
 
 -- Snapshots (все домены — шаблон)
 SELECT 'transitpulse.trips' AS tbl, snapshot_id, committed_at, operation, summary

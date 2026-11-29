@@ -1,13 +1,10 @@
 """
-PolyLake — stub Spark job: ingest TransitPulse trips → Iceberg.
+ingest_transitpulse.py — stub (заглушка) Spark-джоба: ingest поездок TransitPulse в Iceberg.
 
-Поток (целевой):
-  Redpanda topic transitpulse.trips.raw
-    → Spark structured streaming / micro-batch
-    → polylake.transitpulse.trips  (append или MERGE corrections)
+Зачем: landing/stream → таблица transitpulse.trips (append или MERGE коррекций);
+для daily backfill — overwritePartitions по days(trip_start_ts).
 
-Для daily backfill предпочтительно overwritePartitions по days(trip_start_ts).
-
+Поток (целевой): Redpanda topic → Spark micro-batch → polylake.transitpulse.trips.
 См. docs/iceberg/spark-integration.md, docs/iceberg/time-travel.md
 """
 

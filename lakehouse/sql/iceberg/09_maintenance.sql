@@ -1,5 +1,9 @@
--- PolyLake — compaction, expire snapshots, orphans
--- Docs: docs/iceberg/compaction-and-maintenance.md
+-- =============================================================================
+-- 09_maintenance.sql — maintenance (обслуживание: компактация, expire, orphans)
+-- Зачем: rewrite_data_files (binpack), expire_snapshots, remove_orphan_files после MoR.
+-- Домены: SensorGrid (короткий retention) / TransitPulse (длинный аудит)
+-- Документация: docs/iceberg/compaction-and-maintenance.md
+-- =============================================================================
 
 -- 1) Binpack — SensorGrid telemetry (IoT мелкие файлы)
 CALL system.rewrite_data_files(

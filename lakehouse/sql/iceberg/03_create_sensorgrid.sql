@@ -1,5 +1,9 @@
--- PolyLake / SensorGrid — DDL Iceberg (Spark SQL)
--- Docs: docs/iceberg/partition-evolution.md, compaction-and-maintenance.md
+-- =============================================================================
+-- 03_create_sensorgrid.sql — создание Iceberg-таблиц домена SensorGrid (IoT-телеметрия)
+-- Зачем: telemetry / registry / alerts — каркас под мелкие файлы и дальнейший maintenance.
+-- Движок: Spark SQL / Iceberg (табличный формат data lake)
+-- Документация: docs/iceberg/partition-evolution.md, docs/iceberg/compaction-and-maintenance.md
+-- =============================================================================
 
 CREATE NAMESPACE IF NOT EXISTS sensorgrid;
 

@@ -1,5 +1,9 @@
--- PolyLake — branches, tags, refs (Iceberg native + Nessie-идея)
--- Docs: docs/iceberg/branching-tagging.md
+-- =============================================================================
+-- 08_branching_tagging.sql — branch (ветка таблицы) и tag (именованная метка snapshot)
+-- Зачем: refs, эксперименты без порчи main, регуляторные срезы; идея Nessie-каталога.
+-- Домены: TransitPulse / MarketPulse / SensorGrid
+-- Документация: docs/iceberg/branching-tagging.md
+-- =============================================================================
 
 -- Текущие refs (Spark 3.5+ / версия Iceberg с refs API)
 SELECT *

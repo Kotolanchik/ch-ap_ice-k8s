@@ -1,7 +1,8 @@
 """
-PolyLake — stub Spark job: expire_snapshots для TransitPulse (длинный retention).
+expire_transitpulse_snapshots.py — stub (заглушка) Spark-джоба: expire snapshots TransitPulse.
 
-TransitPulse trips — аудит тарифов; SensorGrid обычно короче (см. compact_sensorgrid.py).
+Зачем: урезать историю snapshot (снимок состояния таблицы) у trips с длинным retention
+для аудита тарифов; SensorGrid обычно короче (см. compact_sensorgrid.py).
 
 Запуск (когда есть PySpark + Iceberg runtime):
   set CATALOG_URI=http://localhost:8181/

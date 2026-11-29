@@ -1,6 +1,9 @@
--- PolyLake — partition evolution & hidden partitioning
--- Docs: docs/iceberg/partition-evolution.md
--- Предусловие: 03_create_sensorgrid.sql
+-- =============================================================================
+-- 06_partitioning_evolution.sql — partition evolution (смена спеки партиционирования)
+-- Зачем: hidden partitioning, SET PARTITION SPEC (hours→days), рост bucket без rewrite всех файлов.
+-- Домены: SensorGrid / MarketPulse / TransitPulse. Предусловие: 03_create_sensorgrid.sql
+-- Документация: docs/iceberg/partition-evolution.md
+-- =============================================================================
 
 -- Hidden: фильтр по event_ts, без колонки partition в SELECT
 SELECT device_id, avg(value) AS avg_val

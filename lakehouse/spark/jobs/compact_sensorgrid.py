@@ -1,16 +1,12 @@
 """
-PolyLake — stub Spark job: compaction / maintenance для SensorGrid telemetry.
+compact_sensorgrid.py — stub (заглушка) Spark-джоба: maintenance SensorGrid telemetry.
 
-Назначение (interview / local):
-  1) rewrite_data_files  — уплотнить tiny Parquet от IoT ingest
-  2) expire_snapshots    — укоротить историю (raw telemetry)
-  3) remove_orphan_files — почистить хвосты aborted commits (осторожно с older_than)
+Зачем: compaction (компактация мелких Parquet), expire snapshots и orphan cleanup
+после IoT ingest. Шаги: rewrite_data_files → expire_snapshots → remove_orphan_files.
 
-Запуск (идея):
-  spark-submit --master local[*] compact_sensorgrid.py
-  или Kubernetes CronJob (см. docs/kubernetes/jobs-cronjobs.md)
-
-Требует: Iceberg runtime jars, REST catalog, MinIO credentials в env.
+Запуск: spark-submit --master local[*] compact_sensorgrid.py
+  или Kubernetes CronJob (см. docs/kubernetes/jobs-cronjobs.md).
+Требует: Iceberg runtime, REST catalog, MinIO credentials в env.
 """
 
 from __future__ import annotations

@@ -1,5 +1,9 @@
--- PolyLake / TransitPulse — DDL Iceberg (Spark SQL диалект)
--- Catalog: polylake (REST). Docs: docs/iceberg/spark-integration.md
+-- =============================================================================
+-- 01_create_transitpulse.sql — создание Iceberg-таблиц домена TransitPulse (городская мобильность)
+-- Зачем: bronze/silver каркас озера для поездок и GPS; дальше эволюция схемы и time travel.
+-- Движок: Spark SQL / Iceberg (Apache Iceberg — открытый табличный формат data lake)
+-- Документация: docs/iceberg/spark-integration.md
+-- =============================================================================
 
 CREATE NAMESPACE IF NOT EXISTS transitpulse;
 

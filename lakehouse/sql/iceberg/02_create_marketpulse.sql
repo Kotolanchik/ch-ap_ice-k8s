@@ -1,5 +1,9 @@
--- PolyLake / MarketPulse — DDL Iceberg (Spark SQL)
--- Docs: docs/iceberg/schema-evolution.md, row-level-updates.md
+-- =============================================================================
+-- 02_create_marketpulse.sql — создание Iceberg-таблиц домена MarketPulse (e-commerce аналитика)
+-- Зачем: каталог, заказы, позиции и клики — каркас озера для CDC и MERGE.
+-- Движок: Spark SQL / Iceberg (табличный формат data lake)
+-- Документация: docs/iceberg/schema-evolution.md, docs/iceberg/row-level-updates.md
+-- =============================================================================
 
 CREATE NAMESPACE IF NOT EXISTS marketpulse;
 

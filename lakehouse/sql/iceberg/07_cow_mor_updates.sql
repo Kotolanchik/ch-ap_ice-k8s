@@ -1,5 +1,9 @@
--- PolyLake — CoW vs MoR, deletes, MERGE
--- Docs: docs/iceberg/row-level-updates.md
+-- =============================================================================
+-- 07_cow_mor_updates.sql — CoW (Copy-on-Write) vs MoR (Merge-on-Read), DELETE и MERGE
+-- Зачем: выбор режима row-level updates, коррекция тарифов и refund через MERGE.
+-- Домены: TransitPulse / MarketPulse / SensorGrid
+-- Документация: docs/iceberg/row-level-updates.md
+-- =============================================================================
 
 -- MoR на TransitPulse trips (уже в 01_create_transitpulse.sql)
 ALTER TABLE transitpulse.trips SET TBLPROPERTIES (
