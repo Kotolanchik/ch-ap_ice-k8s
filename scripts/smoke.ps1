@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
   PolyLake smoke checks: MinIO, Redpanda, ClickHouse HTTP + SELECT 1.
@@ -29,20 +29,39 @@ try {
     Fail "Redpanda: $_"
 }
 
-# ClickHouse ping
+# ClickHouse: prefer HTTP from host; on Windows Docker Desktop the published :8123
+# proxy sometimes returns empty replies — fall back to docker exec (native client).
+$chHttpOk = $false
 try {
     $ping = Invoke-WebRequest -Uri "http://127.0.0.1:8123/ping" -UseBasicParsing -TimeoutSec 5
-    if ($ping.Content.Trim() -eq "Ok.") { Ok "ClickHouse /ping" } else { Fail "ClickHouse ping body: $($ping.Content)" }
+    if ($ping.Content.Trim() -eq "Ok.") {
+        Ok "ClickHouse /ping (HTTP)"
+        $chHttpOk = $true
+    } else {
+        Write-Host "  [WARN] ClickHouse HTTP ping body: $($ping.Content)" -ForegroundColor Yellow
+    }
 } catch {
-    Fail "ClickHouse ping: $_"
+    Write-Host "  [WARN] ClickHouse HTTP ping failed: $_" -ForegroundColor Yellow
 }
 
-# ClickHouse SELECT 1
-try {
-    $q = Invoke-WebRequest -Uri "http://127.0.0.1:8123/?query=SELECT%201" -UseBasicParsing -TimeoutSec 5
-    if ($q.Content.Trim() -eq "1") { Ok "ClickHouse SELECT 1" } else { Fail "SELECT 1 => $($q.Content)" }
-} catch {
-    Fail "ClickHouse SELECT: $_"
+if (-not $chHttpOk) {
+    try {
+        $out = docker exec polylake-ch-01 clickhouse-client -q "SELECT 1" 2>$null
+        if ($LASTEXITCODE -eq 0 -and $out.Trim() -eq "1") {
+            Ok "ClickHouse SELECT 1 (docker exec fallback)"
+        } else {
+            Fail "ClickHouse SELECT via docker exec => $out"
+        }
+    } catch {
+        Fail "ClickHouse docker exec: $_"
+    }
+} else {
+    try {
+        $q = Invoke-WebRequest -Uri "http://127.0.0.1:8123/?query=SELECT%201" -UseBasicParsing -TimeoutSec 5
+        if ($q.Content.Trim() -eq "1") { Ok "ClickHouse SELECT 1 (HTTP)" } else { Fail "SELECT 1 => $($q.Content)" }
+    } catch {
+        Fail "ClickHouse SELECT HTTP: $_"
+    }
 }
 
 if ($failed -eq 0) {

@@ -86,9 +86,12 @@ foreach ($t in $topics) {
     }
 }
 
-# buckets are created by minio-init; verify via mc if possible
+# buckets are created by minio-init; re-run one-shot if needed (ignore native stderr noise)
 Write-Host "==> MinIO buckets (via minio-init service)" -ForegroundColor Cyan
-docker compose -f compose/docker-compose.yml --env-file compose/.env up minio-init 2>$null | Out-Null
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+docker compose -f compose/docker-compose.yml --env-file compose/.env up minio-init --no-deps | Out-Null
+$ErrorActionPreference = $prevEap
 
 Write-Host "==> Bootstrap complete." -ForegroundColor Green
 Write-Host "    Next: .\scripts\smoke.ps1"
