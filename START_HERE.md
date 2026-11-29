@@ -60,7 +60,7 @@
 | **Сначала архитектура** (mental models) | [`docs/architecture/overview.md`](docs/architecture/overview.md) + [CH](docs/architecture/clickhouse-internals.md) · [Iceberg](docs/architecture/iceberg-internals.md) · [K8s](docs/architecture/kubernetes-internals.md) | — |
 | Поднять стенд | [`compose/README.md`](compose/README.md) | `bootstrap.ps1` + `smoke.ps1` |
 | ClickHouse вглубь | [`docs/clickhouse/`](docs/clickhouse/README.md) (после [clickhouse-internals](docs/architecture/clickhouse-internals.md)) | `clickhouse/sql/01`–`27` через `docker exec` |
-| Iceberg теория | [`docs/iceberg/`](docs/iceberg/README.md) (после [iceberg-internals](docs/architecture/iceberg-internals.md)) | читать SQL `lakehouse/sql/iceberg/01`–`12`; **живой catalog в v1 нет** |
+| Iceberg теория | [`docs/iceberg/`](docs/iceberg/README.md) (после [iceberg-internals](docs/architecture/iceberg-internals.md)) | REST+Trino ✅; SQL `01`–`12` — Spark-диалект (не полный e2e); stubs Spark |
 | Spark / Trino | [`docs/operations/spark-vs-trino.md`](docs/operations/spark-vs-trino.md) | `python lakehouse/spark/jobs/*.py` → **stub** (заглушка) |
 | Kubernetes | [`docs/kubernetes/`](docs/kubernetes/README.md) (после [kubernetes-internals](docs/architecture/kubernetes-internals.md)) | kind + `kubectl apply` (если kind установлен) |
 | Собеседование | [`docs/INTERVIEW_CHECKLIST.md`](docs/INTERVIEW_CHECKLIST.md) | устные ответы + лабы из study-plan |
@@ -100,11 +100,14 @@
 | Компонент | Статус |
 |-----------|--------|
 | **Iceberg REST Catalog** (HTTP-каталог таблиц) | ✅ `polylake-iceberg-rest` (`tabulario/iceberg-rest:1.6.0`) → `:8181`, warehouse `s3://warehouse/` |
-| **Apache Spark** | ⚪ `polylake-spark` keep-alive; Python jobs — **stub** (заглушка) без полного Iceberg e2e |
-| **Trino** | ✅ `polylake-trino` → `:8080`, каталог `iceberg` через REST |
+| **Apache Spark** | ⚪ `polylake-spark` keep-alive; Python jobs — **stub** (заглушка) exit 0, без реального Iceberg ETL |
+| **Trino** | ✅ `:8080`; `SHOW CATALOGS`/`SCHEMAS`; CREATE/INSERT/SELECT Iceberg-таблиц через REST — проверено |
 | **MinIO image** | ✅ `pgsty/silo` (fork; `minio/minio` / `minio/mc` сняты с Docker Hub) |
-| Второй узел ClickHouse | ✅ `--profile ha` → `polylake-ch-02` `:8124` / `:9003` |
-| kind-кластер | ⚪ вручную; `winget install Kubernetes.kind` если бинаря нет |
+| Второй узел ClickHouse | ✅ `--profile ha`; RMT insert ch-01 → count ch-02; Distributed; `system.replicas` 2/2 |
+| ClickHouse SQL `01`–`27` | ✅ все 27 exit 0 на `polylake-ch-01` (см. [`RUN_LOG`](docs/operations/RUN_LOG.md)); spot `01`–`04`,`13` на ch-02 |
+| Iceberg SQL `01`–`12` | ⚪ файлы Spark-диалекта; **не** полный e2e; Trino CRUD — упрощённый, не эти файлы |
+| ClickHouse `iceberg()` read | ❌ wiring S3/URI ещё падает (`BAD_ARGUMENTS`) |
+| kind-кластер | ⏭ бинаря `kind` нет в PATH; `winget install Kubernetes.kind` затем create |
 
 Базовый `up`: MinIO, Redpanda, Keeper, CH-01, REST, Trino, Spark.  
 HA: `docker compose -f compose/docker-compose.yml --env-file compose/.env --profile ha up -d`  
@@ -242,15 +245,16 @@ Study-plan (порядок обучения): [`docs/study-plan/README.md`](docs
 
 ## Честный список stubs / пробелов
 
-1. **REST Catalog / Trino** — ✅ в Compose; не production-hardening (JdbcCatalog in-memory у sample REST).
+1. **REST Catalog / Trino** — ✅ в Compose; Trino CRUD Iceberg проверен; не production-hardening (JdbcCatalog in-memory у sample REST).
 2. **Python Spark jobs** в `lakehouse/spark/jobs/*.py` — **stub** (заглушка: план + exit 0); контейнер Spark — keep-alive для ручного `spark-sql` / submit.
-3. **Iceberg SQL 01–12** — учебный диалект; выполнять вручную через Trino/Spark.
-4. **ClickHouse `iceberg()` read** — док есть; нужен заполненный warehouse / writer.
-5. **kind / полный K8s e2e** — манифесты apply-ready; без бинаря `kind` — install notes + docs.
-6. **Образы MinIO** — `pgsty/silo` (официальные `minio/*` сняты с Docker Hub).
-7. **Облако (Yandex Cloud и т.п.)** — отложено; политика local-first.
+3. **Iceberg SQL 01–12** — Spark SQL диалект; **не** прогнаны e2e как файлы (Trino упрощённый CRUD ≠ эти скрипты).
+4. **ClickHouse `iceberg()` read** — ❌ на стенде падает (`Bucket or key name are invalid in S3 URI`); wiring не закрыт.
+5. **kind / полный K8s e2e** — ⏭ манифесты apply-ready; бинаря `kind` нет — только docs + install notes.
+6. **CH multi-node** — ✅ RMT+Distributed+Keeper smoke есть; ❌ нет failover/kill-node/multi-shard в логе.
+7. **Образы MinIO** — `pgsty/silo` (официальные `minio/*` сняты с Docker Hub).
+8. **Облако (Yandex Cloud и т.п.)** — отложено; политика local-first.
 
-Runnable Compose (CH HA + REST + Trino) закрывает основной interview-track.
+Факт-лог: [`docs/operations/RUN_LOG.md`](docs/operations/RUN_LOG.md). Compose (CH HA + REST + Trino) закрывает основной interview-track по ClickHouse; озеро — частично.
 
 ---
 
