@@ -1,16 +1,56 @@
+# PolyLake Helm values — laptop / kind profile
+nameOverride: ""
+fullnameOverride: ""
+
 namespace: polylake
+generatorNamespace: polylake-gen
 
 minio:
   enabled: true
-  image: minio/minio:latest
-  storage: 20Gi
+  image: quay.io/minio/minio:RELEASE.2024-10-02T17-50-41Z
+  persistence:
+    size: 20Gi
+  nodePorts:
+    api: 30090
+    console: 30091
+  credentials:
+    accessKey: minioadmin
+    secretKey: minioadmin
 
 clickhouse:
   enabled: true
   image: clickhouse/clickhouse-server:24.8
-  replicas: 1
-  storage: 50Gi
+  persistence:
+    size: 20Gi
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      cpu: "2"
+      memory: 4Gi
+  nodePorts:
+    http: 30123
+    native: 30900
 
 redpanda:
   enabled: true
-  image: redpandadata/redpanda:v24.2.4
+  image: docker.redpanda.com/redpandadata/redpanda:v24.2.4
+  persistence:
+    size: 10Gi
+  nodePort: 30902
+
+domains:
+  transitpulse: true
+  marketpulse: true
+  sensorgrid: true
+
+compaction:
+  sensorgrid:
+    enabled: true
+    schedule: "0 * * * *"
+    concurrencyPolicy: Forbid
+
+iceberg:
+  catalogUri: http://iceberg-rest:8181/
+  warehouse: s3://polylake-warehouse/

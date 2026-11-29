@@ -1,119 +1,124 @@
 # PROJECT_MAP — что / где / зачем / как
 
-Карта репозитория PolyLake. Каждый крупный путь описан по схеме **What / Where / Why / How**.
+Карта репозитория **PolyLake** (учебная lakehouse-платформа: озеро данных + OLAP). Каждый крупный путь описан по схеме **что → зачем → как запускать**.
 
 ---
 
-## Root
+## Корень репозитория
 
-| Path | What | Why | How |
-|------|------|-----|-----|
-| `README.md` | Обзор проекта, стек, bootstrap | Точка входа для людей и рекрутеров | Читать → `scripts/bootstrap.*` |
-| `requirements.txt` | Зависимости генераторов | Единый pip-lock без poetry в v1 | `pip install -r requirements.txt` |
-| `.gitignore` | Игнор .env, venv, dumps, kind kubeconfig | Не коммитить секреты и артефакты | Автоматически |
-
----
-
-## `compose/`
-
-| Path | What | Why | How |
-|------|------|-----|-----|
-| `compose/docker-compose.yml` | MinIO, Redpanda, ClickHouse(+Keeper) | Local infra без K8s | `docker compose -f compose/docker-compose.yml up -d` |
-| `compose/.env.example` | Шаблон переменных | Документировать порты/пароли | `cp .env.example .env` |
-| `compose/README.md` | up/down, порты, volumes | Операционка Compose | Следовать чеклисту |
-
-**Buckets (MinIO):** `warehouse`, `clickhouse-backups`, `raw`  
-**Ports:** MinIO API `9000`, Console `9001`, Redpanda Kafka `9092`, Admin `9644`, CH HTTP `8123`/`8124`, native `9002`/`9003` (см. compose README — native порт сдвинут, чтобы не конфликтовать с MinIO).
+| Путь | Что | Зачем | Как |
+|------|-----|-------|-----|
+| [`README.md`](../README.md) | Обзор проекта, стек, быстрый старт | Точка входа для людей и рекрутеров | Читать → `scripts/bootstrap.*` |
+| `requirements.txt` | Зависимости Python-генераторов | Единый список пакетов без Poetry в v1 | `pip install -r requirements.txt` |
+| `.gitignore` | Игнор `.env`, venv, дампов, kubeconfig kind | Не коммитить секреты и артефакты | Автоматически |
 
 ---
 
-## `clickhouse/docker/`
+## `compose/` — локальная инфраструктура (Docker Compose)
 
-| Path | What | Why | How |
-|------|------|-----|-----|
-| `config.d/` | Keeper / cluster snippets | Multi-node / ReplicatedMergeTree готовность | Монтируется в контейнер |
-| `users.d/default-password.xml` | Пустой пароль default (local) | Упростить локальный доступ | Только для dev |
-| `README.md` | Как править конфиги | Не ломать volume mounts | Правки → recreate container |
+| Путь | Что | Зачем | Как |
+|------|-----|-------|-----|
+| `compose/docker-compose.yml` | MinIO, Redpanda, ClickHouse (+ Keeper) | Локальный стенд без Kubernetes (K8s — оркестратор контейнеров) | `docker compose -f compose/docker-compose.yml up -d` |
+| `compose/.env.example` | Шаблон переменных окружения | Документировать порты и пароли | Скопировать в `.env` |
+| [`compose/README.md`](../compose/README.md) | Запуск, порты, тома (volumes) | Операционная шпаргалка | Следовать чеклисту |
 
----
-
-## `data/generators/`
-
-| Path | What | Why | How |
-|------|------|-----|-----|
-| `common.py` | Faker seed, MinIO stubs, IO helpers | DRY между доменами | `from common import ...` |
-| `transitpulse_gen.py` | Events: trips, vehicles | Демо TransitPulse | `python -m data.generators...` или через `run_all.py` |
-| `marketpulse_gen.py` | Orders, products | Демо MarketPulse | то же |
-| `sensorgrid_gen.py` | Device telemetry | Демо SensorGrid / TTL | то же |
-| `run_all.py` | CLI `--domain --count --out` | Один вход для скриптов CI/smoke | `python data/generators/run_all.py` |
-| `README.md` | Примеры запуска | Документация генераторов | — |
-
-**Запуск (из корня репо):**
-
-```bash
-python data/generators/run_all.py --domain all --count 50 --out data/out
-```
+**Бакеты MinIO (S3-совместимое объектное хранилище):** `warehouse`, `clickhouse-backups`, `raw`  
+**Порты (см. compose README):** MinIO API `9000`, консоль `9001`, Redpanda Kafka `9092`, админ `9644`, ClickHouse HTTP `8123`/`8124`, native `9002`/`9003`.
 
 ---
 
-## `data/seeds/`
+## `clickhouse/` — ClickHouse (колоночная СУБД для OLAP)
 
-| Path | What | Why | How |
-|------|------|-----|-----|
-| `transitpulse/*.json|csv` | 10–50 строк | Offline demo без генератора | Копировать / INSERT |
-| `marketpulse/*` | То же | То же | То же |
-| `sensorgrid/*` | То же | То же | То же |
+| Путь | Что | Зачем | Как |
+|------|-----|-------|-----|
+| [`clickhouse/README.md`](../clickhouse/README.md) | Индекс папки CH | Навигация по конфигам и SQL | Читать |
+| `clickhouse/docker/` | Конфиги Keeper, кластера, пользователей | Готовность к ReplicatedMergeTree (репликация через ClickHouse Keeper) | Монтируется в контейнер Compose |
+| **`clickhouse/sql/`** | **15 runnable SQL-демо** (`01`–`15`) | Собеседование: MergeTree, TTL, MV, Kafka engine… | `clickhouse-client --multiquery < file.sql` |
+| [`docs/clickhouse/`](../docs/clickhouse/) | Тематические статьи по CH | Теория + связь с доменами | См. [`docs/clickhouse/README.md`](clickhouse/README.md) |
 
 ---
 
-## `docs/`
+## `lakehouse/` — Apache Iceberg (открытый табличный формат озера данных)
 
-| Path | What | Why | How |
-|------|------|-----|-----|
+| Путь | Что | Зачем | Как |
+|------|-----|-------|-----|
+| [`lakehouse/README.md`](../lakehouse/README.md) | Обзор слоя озера | Связь catalog → Spark → MinIO | Читать |
+| `lakehouse/sql/iceberg/` | DDL и демо SQL (`01`–`05`) | Создание таблиц доменов, schema/time travel | Против REST catalog + Trino/Spark |
+| `lakehouse/spark/jobs/` | Заготовки ingest и compaction | TransitPulse / SensorGrid пайплайны | Stub Python — доработка по мере wiring |
+| `lakehouse/trino/catalog/` | `iceberg.properties` | Конфиг коннектора Trino (SQL-движок поверх Iceberg) | Подключить к локальному catalog |
+| `lakehouse/catalogs/` | Пример ENV для REST catalog | Метаданные Iceberg на MinIO | `rest-catalog.env.example` |
+| [`docs/iceberg/`](iceberg/README.md) | Полный курс Iceberg в репо | Подготовка к собеседованию | См. [`docs/iceberg/README.md`](iceberg/README.md) |
+
+---
+
+## `k8s/` — Kubernetes (манифесты и Helm)
+
+| Путь | Что | Зачем | Как |
+|------|-----|-------|-----|
+| [`k8s/README.md`](../k8s/README.md) | Обзор K8s-части | Деплой платформы в кластер | Читать |
+| `k8s/kind/` | Конфиг кластера kind (Kubernetes in Docker) | Локальный K8s на ноутбуке | См. `k8s/kind/README.md` |
+| `k8s/manifests/` | Skeleton: namespace, MinIO, ClickHouse, Redpanda | Минимальный набор для kind | `kubectl apply -f k8s/manifests/` |
+| `k8s/helm/polylake/` | Helm chart (шаблоны релизов K8s) | Упаковка всей платформы | `helm install` (каркас) |
+| [`docs/kubernetes/`](kubernetes/README.md) | 13 тем по K8s | Инженерка / собеседование | См. [`docs/kubernetes/README.md`](kubernetes/README.md) |
+
+---
+
+## `data/` — данные для демо
+
+| Путь | Что | Зачем | Как |
+|------|-----|-------|-----|
+| `data/generators/` | Python-генераторы событий | Синтетика для трёх доменов | `python data/generators/run_all.py` |
+| `data/seeds/` | Небольшие JSON/CSV (10–50 строк) | Офлайн-демо без генератора | Копировать / INSERT |
+| `data/out/` | Выход генераторов (в `.gitignore`) | Локальные прогоны | Не коммитить |
+
+**Домены (имена продуктов):** **TransitPulse** (мобильность), **MarketPulse** (маркетплейс), **SensorGrid** (IoT-телеметрия).
+
+---
+
+## `docs/` — документация
+
+| Путь | Что | Зачем | Как |
+|------|-----|-------|-----|
 | `PROJECT_MAP.md` | Этот файл | Навигация по репо | Читать |
-| `INTERVIEW_CHECKLIST.md` | Чеклист собеседования | Подготовка CH/Iceberg/K8s | Отмечать чекбоксы |
-| `domains/README.md` | Индекс доменов | Обзор трёх доменов | → domain md |
-| `domains/transitpulse.md` | Mobility domain | Entities, pipelines, tables | Interview angles |
-| `domains/marketpulse.md` | Marketplace | Orders, dicts, prices | — |
-| `domains/sensorgrid.md` | IoT | Arrays, TTL, compaction | — |
-| `architecture/overview.md` | E2E mermaid | Большая картина | — |
-| `architecture/data-flow.md` | Kafka → Iceberg/CH | Пути данных | — |
-| `architecture/local-vs-cloud.md` | Local-first policy | Нет YC в v1 | — |
+| [`INTERVIEW_CHECKLIST.md`](INTERVIEW_CHECKLIST.md) | Чеклист CH / Iceberg / K8s со статусами | Подготовка к интервью | Отмечать ✅🟡❌ |
+| `domains/` | Описание трёх доменов | Продуктовый контекст | [`domains/README.md`](domains/README.md) |
+| `architecture/` | E2E-диаграммы, data-flow, local-first | Большая картина | [`architecture/overview.md`](architecture/overview.md) |
+| **`clickhouse/`** | Статьи по ClickHouse | Глубина по OLAP | [`clickhouse/README.md`](clickhouse/README.md) |
+| **`iceberg/`** | Статьи по Iceberg | Глубина по lakehouse | [`iceberg/README.md`](iceberg/README.md) |
+| **`kubernetes/`** | Статьи по Kubernetes | Деплой и эксплуатация | [`kubernetes/README.md`](kubernetes/README.md) |
 
 ---
 
-## `scripts/`
+## `scripts/` — автоматизация
 
-| Path | What | Why | How |
-|------|------|-----|-----|
-| `bootstrap.ps1` / `.sh` | dirs + compose up + wait + buckets/topics | Один клик infra | Запуск из корня |
-| `smoke.ps1` / `.sh` | Health: MinIO, Redpanda, CH SELECT | Быстрая проверка | После bootstrap |
+| Путь | Что | Зачем | Как |
+|------|-----|-------|-----|
+| `bootstrap.ps1` / `.sh` | Каталоги + Compose + ожидание + бакеты/топики | Инфраструктура «одной командой» | Из корня репо |
+| `smoke.ps1` / `.sh` | Health-check: MinIO, Redpanda, `SELECT` в CH | Быстрая проверка после bootstrap | После bootstrap |
 | `generate-data.ps1` / `.sh` | Обёртка над `run_all.py` | Единый UX Windows/Linux | `-Count`, `-Domain` |
 
 ---
 
 ## `.github/workflows/`
 
-| Path | What | Why | How |
-|------|------|-----|-----|
-| `smoke.yml` | PR/push: py_compile generators, compose config | Лёгкий CI без полного stack | GitHub Actions |
+| Путь | Что | Зачем | Как |
+|------|-----|-------|-----|
+| `smoke.yml` | CI: `py_compile` генераторов, проверка compose config | Лёгкий CI без полного стека | GitHub Actions на push/PR |
 
 ---
 
-## Планируемые (ещё не в scaffold)
-
-| Path | What | Why |
-|------|------|-----|
-| `k8s/` | kind manifests | Phase 4 |
-| `clickhouse/sql/` | DDL доменов | Phase 3 |
-| `iceberg/` | Spark/Flink/pyiceberg writers | Phase 2 |
-| `terraform/` / cloud | Cloud path | Phase 5, deferred |
-
----
-
-## Conventions
+## Соглашения
 
 1. **UTF-8** везде.
 2. Секреты только в `.env` (не в git).
-3. Generators пишут в `data/out/` (gitignore); seeds — в git.
-4. Порты и имена сервисов — source of truth в `compose/docker-compose.yml`.
+3. Генераторы пишут в `data/out/`; seeds — в git.
+4. Порты и имена сервисов — источник истины в `compose/docker-compose.yml`.
+5. Документация — понятный русский; при первом упоминании термина — расшифровка (см. `.cursor/rules/russian-docs-terminology.mdc`).
+
+---
+
+## Отложено (вне v1)
+
+| Путь | Что | Зачем |
+|------|-----|-------|
+| `terraform/` и облачные провайдеры | Облачный деплой | Phase 5; **Yandex Cloud в v1 не используем** — см. [`architecture/local-vs-cloud.md`](architecture/local-vs-cloud.md) |

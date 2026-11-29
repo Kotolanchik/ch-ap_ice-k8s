@@ -1,6 +1,13 @@
 apiVersion: v2
 name: polylake
-description: PolyLake local platform chart (MinIO + ClickHouse + Redpanda skeletons)
+description: PolyLake local-first lakehouse (ClickHouse + Iceberg + MinIO + Redpanda)
 type: application
 version: 0.1.0
 appVersion: "0.1.0"
+keywords:
+  - clickhouse
+  - iceberg
+  - kubernetes
+  - lakehouse
+maintainers:
+  - name: Kotolanchik

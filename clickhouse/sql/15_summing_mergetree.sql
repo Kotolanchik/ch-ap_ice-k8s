@@ -1,30 +1,70 @@
--- 15 SummingMergeTree (MarketPulse — дневная выручка по продавцу)
+-- =============================================================================
+-- 15_summing_mergetree.sql — SummingMergeTree + «totalling» MV-паттерн
+-- Домен: MarketPulse (клики/показы по SKU)
+-- Документация: docs/clickhouse/mergetree-family.md, materialize-views.md
+-- =============================================================================
+
 CREATE DATABASE IF NOT EXISTS demo;
-DROP TABLE IF EXISTS demo.seller_daily;
 
-CREATE TABLE demo.seller_daily
+DROP VIEW IF EXISTS demo.mv_mp_sku_minute;
+DROP TABLE IF EXISTS demo.mp_sku_minute;
+DROP TABLE IF EXISTS demo.mp_events;
+
+CREATE TABLE demo.mp_events
 (
-    day Date,
-    seller_id UInt32,
-    gmv Decimal(14, 2),
-    orders UInt64
+    ts DateTime,
+    sku_id UInt64,
+    event LowCardinality(String)
 )
-ENGINE = SummingMergeTree((gmv, orders))
-ORDER BY (day, seller_id);
+ENGINE = MergeTree
+ORDER BY (sku_id, ts);
 
-INSERT INTO demo.seller_daily VALUES
-    ('2026-01-10', 1, 1000, 2),
-    ('2026-01-10', 1, 500, 1),
-    ('2026-01-10', 2, 200, 1),
-    ('2026-01-11', 1, 300, 1);
+CREATE TABLE demo.mp_sku_minute
+(
+    minute DateTime,
+    sku_id UInt64,
+    clicks UInt64,
+    impressions UInt64
+)
+ENGINE = SummingMergeTree((clicks, impressions))
+PARTITION BY toYYYYMM(minute)
+ORDER BY (sku_id, minute);
 
-SELECT * FROM demo.seller_daily ORDER BY day, seller_id;
+CREATE MATERIALIZED VIEW demo.mv_mp_sku_minute
+TO demo.mp_sku_minute
+AS
+SELECT
+    toStartOfMinute(ts) AS minute,
+    sku_id,
+    toUInt64(countIf(event = 'click')) AS clicks,
+    toUInt64(countIf(event = 'impression')) AS impressions
+FROM demo.mp_events
+GROUP BY minute, sku_id;
 
-OPTIMIZE TABLE demo.seller_daily FINAL;
-SELECT * FROM demo.seller_daily ORDER BY day, seller_id;
+INSERT INTO demo.mp_events VALUES
+    ('2026-07-01 12:00:10', 1, 'impression'),
+    ('2026-07-01 12:00:20', 1, 'impression'),
+    ('2026-07-01 12:00:30', 1, 'click'),
+    ('2026-07-01 12:00:40', 2, 'impression'),
+    ('2026-07-01 12:01:05', 1, 'click');
 
--- Эквивалент без OPTIMIZE
-SELECT day, seller_id, sum(gmv) AS gmv, sum(orders) AS orders
-FROM demo.seller_daily
-GROUP BY day, seller_id
-ORDER BY day, seller_id;
+-- Второй батч в ту же минуту — SMT досуммирует на merge
+INSERT INTO demo.mp_events VALUES
+    ('2026-07-01 12:00:50', 1, 'impression'),
+    ('2026-07-01 12:00:55', 1, 'click');
+
+SELECT
+    minute,
+    sku_id,
+    sum(clicks) AS clicks,
+    sum(impressions) AS impressions,
+    if(sum(impressions) = 0, 0, sum(clicks) / sum(impressions)) AS ctr
+FROM demo.mp_sku_minute
+GROUP BY minute, sku_id
+ORDER BY minute, sku_id;
+
+OPTIMIZE TABLE demo.mp_sku_minute FINAL;
+
+SELECT 'after_optimize' AS stage, *
+FROM demo.mp_sku_minute
+ORDER BY sku_id, minute;

@@ -1,29 +1,58 @@
--- 14 CollapsingMergeTree (TransitPulse — статусы поездки)
-CREATE DATABASE IF NOT EXISTS demo;
-DROP TABLE IF EXISTS demo.trip_status;
+-- =============================================================================
+-- 14_collapsing_mergetree.sql — CollapsingMergeTree (Sign)
+-- Домен: TransitPulse (статус поездки)
+-- Документация: docs/clickhouse/mergetree-family.md
+-- =============================================================================
 
-CREATE TABLE demo.trip_status
+CREATE DATABASE IF NOT EXISTS demo;
+
+DROP TABLE IF EXISTS demo.tp_trip_state;
+
+CREATE TABLE demo.tp_trip_state
 (
-    trip_id UInt64,
+    trip_id UUID,
     status LowCardinality(String),
+    driver_id UInt64,
     updated_at DateTime,
     Sign Int8
 )
 ENGINE = CollapsingMergeTree(Sign)
 ORDER BY trip_id;
 
--- Создание
-INSERT INTO demo.trip_status VALUES (1, 'started', now(), 1);
--- Смена статуса: cancel old + insert new
-INSERT INTO demo.trip_status VALUES
-    (1, 'started', now(), -1),
-    (1, 'completed', now(), 1);
+-- Создали поездку
+INSERT INTO demo.tp_trip_state VALUES
+    ('11111111-1111-1111-1111-111111111111', 'created', 0,    '2026-06-01 10:00:00',  1);
 
-SELECT * FROM demo.trip_status ORDER BY updated_at;
+-- Обновление статуса: отмена старой версии + новая
+INSERT INTO demo.tp_trip_state VALUES
+    ('11111111-1111-1111-1111-111111111111', 'created',  0,    '2026-06-01 10:00:00', -1),
+    ('11111111-1111-1111-1111-111111111111', 'assigned', 1001, '2026-06-01 10:02:00',  1);
 
-SELECT trip_id, status, updated_at
-FROM demo.trip_status FINAL
+INSERT INTO demo.tp_trip_state VALUES
+    ('11111111-1111-1111-1111-111111111111', 'assigned',  1001, '2026-06-01 10:02:00', -1),
+    ('11111111-1111-1111-1111-111111111111', 'completed', 1001, '2026-06-01 10:40:00',  1);
+
+-- До merge видны все строки
+SELECT 'raw' AS mode, *
+FROM demo.tp_trip_state
+ORDER BY updated_at, Sign;
+
+-- Актуальная картина
+SELECT 'final' AS mode, trip_id, status, driver_id, updated_at, Sign
+FROM demo.tp_trip_state
+FINAL
 WHERE Sign = 1;
 
-OPTIMIZE TABLE demo.trip_status FINAL;
-SELECT * FROM demo.trip_status;
+-- Без FINAL: свертка через sum(Sign) (паттерн отчётов)
+SELECT
+    trip_id,
+    anyLast(status) AS status_any, -- иллюстративно; лучше FINAL для статуса
+    sum(Sign) AS sign_sum
+FROM demo.tp_trip_state
+GROUP BY trip_id;
+
+OPTIMIZE TABLE demo.tp_trip_state FINAL;
+
+SELECT 'after_optimize' AS mode, *
+FROM demo.tp_trip_state
+ORDER BY trip_id;

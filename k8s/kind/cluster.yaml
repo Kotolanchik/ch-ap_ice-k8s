@@ -3,12 +3,33 @@ apiVersion: kind.x-k8s.io/v1alpha4
 name: polylake
 nodes:
   - role: control-plane
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            node-labels: "polylake.role=control"
     extraPortMappings:
-      - containerPort: 30080
-        hostPort: 30080
+      # MinIO S3 API (NodePort 30090 → host 9000)
+      - containerPort: 30090
+        hostPort: 9000
         protocol: TCP
-      - containerPort: 30443
-        hostPort: 30443
+      # MinIO Console (NodePort 30091 → host 9001)
+      - containerPort: 30091
+        hostPort: 9001
+        protocol: TCP
+      # ClickHouse HTTP (NodePort 30123 → host 8123)
+      - containerPort: 30123
+        hostPort: 8123
+        protocol: TCP
+      # ClickHouse native (NodePort 30900 → host 9009 to avoid clash with MinIO)
+      - containerPort: 30900
+        hostPort: 9009
+        protocol: TCP
+      # Redpanda Kafka (NodePort 30902 → host 9092)
+      - containerPort: 30902
+        hostPort: 9092
         protocol: TCP
   - role: worker
-  - role: worker
+    labels:
+      polylake.role: workload
