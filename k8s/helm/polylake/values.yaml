@@ -1,0 +1,16 @@
+namespace: polylake
+
+minio:
+  enabled: true
+  image: minio/minio:latest
+  storage: 20Gi
+
+clickhouse:
+  enabled: true
+  image: clickhouse/clickhouse-server:24.8
+  replicas: 1
+  storage: 50Gi
+
+redpanda:
+  enabled: true
+  image: redpandadata/redpanda:v24.2.4

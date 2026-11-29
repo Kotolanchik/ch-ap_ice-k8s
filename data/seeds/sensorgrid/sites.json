@@ -1,0 +1,17 @@
+[
+  {
+    "site_id": "SITE-000",
+    "name": "North Judithbury Plant",
+    "region": "south"
+  },
+  {
+    "site_id": "SITE-001",
+    "name": "Lake Curtis Plant",
+    "region": "central"
+  },
+  {
+    "site_id": "SITE-002",
+    "name": "New Roberttown Plant",
+    "region": "north"
+  }
+]

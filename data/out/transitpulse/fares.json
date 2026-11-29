@@ -1,0 +1,114 @@
+[
+  {
+    "fare_id": "FARE-000",
+    "zone_from": "A",
+    "zone_to": "A",
+    "base_cents": 132,
+    "per_km_cents": 29
+  },
+  {
+    "fare_id": "FARE-001",
+    "zone_from": "A",
+    "zone_to": "B",
+    "base_cents": 151,
+    "per_km_cents": 16
+  },
+  {
+    "fare_id": "FARE-002",
+    "zone_from": "A",
+    "zone_to": "C",
+    "base_cents": 68,
+    "per_km_cents": 78
+  },
+  {
+    "fare_id": "FARE-003",
+    "zone_from": "A",
+    "zone_to": "D",
+    "base_cents": 74,
+    "per_km_cents": 56
+  },
+  {
+    "fare_id": "FARE-004",
+    "zone_from": "B",
+    "zone_to": "A",
+    "base_cents": 199,
+    "per_km_cents": 17
+  },
+  {
+    "fare_id": "FARE-005",
+    "zone_from": "B",
+    "zone_to": "B",
+    "base_cents": 282,
+    "per_km_cents": 74
+  },
+  {
+    "fare_id": "FARE-006",
+    "zone_from": "B",
+    "zone_to": "C",
+    "base_cents": 104,
+    "per_km_cents": 14
+  },
+  {
+    "fare_id": "FARE-007",
+    "zone_from": "B",
+    "zone_to": "D",
+    "base_cents": 72,
+    "per_km_cents": 65
+  },
+  {
+    "fare_id": "FARE-008",
+    "zone_from": "C",
+    "zone_to": "A",
+    "base_cents": 157,
+    "per_km_cents": 18
+  },
+  {
+    "fare_id": "FARE-009",
+    "zone_from": "C",
+    "zone_to": "B",
+    "base_cents": 111,
+    "per_km_cents": 21
+  },
+  {
+    "fare_id": "FARE-010",
+    "zone_from": "C",
+    "zone_to": "C",
+    "base_cents": 191,
+    "per_km_cents": 64
+  },
+  {
+    "fare_id": "FARE-011",
+    "zone_from": "C",
+    "zone_to": "D",
+    "base_cents": 65,
+    "per_km_cents": 25
+  },
+  {
+    "fare_id": "FARE-012",
+    "zone_from": "D",
+    "zone_to": "A",
+    "base_cents": 292,
+    "per_km_cents": 38
+  },
+  {
+    "fare_id": "FARE-013",
+    "zone_from": "D",
+    "zone_to": "B",
+    "base_cents": 211,
+    "per_km_cents": 17
+  },
+  {
+    "fare_id": "FARE-014",
+    "zone_from": "D",
+    "zone_to": "C",
+    "base_cents": 197,
+    "per_km_cents": 60
+  },
+  {
+    "fare_id": "FARE-015",
+    "zone_from": "D",
+    "zone_to": "D",
+    "base_cents": 62,
+    "per_km_cents": 38
+  }
+]

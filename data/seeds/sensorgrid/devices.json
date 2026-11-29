@@ -1,0 +1,72 @@
+[
+  {
+    "device_id": "DEV-00000",
+    "site_id": "SITE-002",
+    "type": "temp_humidity",
+    "firmware": "1.4.7",
+    "registered_at": "2026-02-24T04:07:02Z"
+  },
+  {
+    "device_id": "DEV-00001",
+    "site_id": "SITE-000",
+    "type": "temp_humidity",
+    "firmware": "3.8.2",
+    "registered_at": "2026-07-16T19:25:53Z"
+  },
+  {
+    "device_id": "DEV-00002",
+    "site_id": "SITE-001",
+    "type": "temp_humidity",
+    "firmware": "1.1.6",
+    "registered_at": "2026-02-27T20:11:57Z"
+  },
+  {
+    "device_id": "DEV-00003",
+    "site_id": "SITE-002",
+    "type": "gateway",
+    "firmware": "1.8.6",
+    "registered_at": "2026-09-03T13:25:44Z"
+  },
+  {
+    "device_id": "DEV-00004",
+    "site_id": "SITE-002",
+    "type": "gateway",
+    "firmware": "2.3.14",
+    "registered_at": "2026-07-16T07:59:48Z"
+  },
+  {
+    "device_id": "DEV-00005",
+    "site_id": "SITE-001",
+    "type": "temp_humidity",
+    "firmware": "1.6.10",
+    "registered_at": "2026-03-17T09:35:28Z"
+  },
+  {
+    "device_id": "DEV-00006",
+    "site_id": "SITE-000",
+    "type": "air_quality",
+    "firmware": "2.1.2",
+    "registered_at": "2026-04-26T00:49:17Z"
+  },
+  {
+    "device_id": "DEV-00007",
+    "site_id": "SITE-000",
+    "type": "vibration",
+    "firmware": "2.9.8",
+    "registered_at": "2026-10-08T22:37:23Z"
+  },
+  {
+    "device_id": "DEV-00008",
+    "site_id": "SITE-000",
+    "type": "power_meter",
+    "firmware": "3.1.12",
+    "registered_at": "2025-12-30T02:06:48Z"
+  },
+  {
+    "device_id": "DEV-00009",
+    "site_id": "SITE-002",
+    "type": "vibration",
+    "firmware": "3.9.11",
+    "registered_at": "2026-07-11T16:57:16Z"
+  }
+]

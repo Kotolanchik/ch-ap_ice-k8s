@@ -1,0 +1,100 @@
+# kind: локальный кластер PolyLake
+
+## Зачем kind
+
+**kind** (Kubernetes in Docker) — быстрый local cluster для ноутбука: без облака, совместим с манифестами/Helm, удобен для собесов и CI.
+
+В PolyLake kind заменяет «прод Yandex Managed K8s» на этапе v1: те же Deployment/PVC/CronJob, другой storage class.
+
+Артефакты: `k8s/kind/cluster.yaml`, `k8s/kind/README.md`.
+
+---
+
+## Типичная топология
+
+```
+kind control-plane
+kind worker (optional)
+  ├── namespace polylake
+  │     MinIO, ClickHouse, Keeper, Redpanda
+  │     iceberg-rest, trino (opt), spark jobs
+  └── namespace polylake-gen
+        generators TransitPulse / MarketPulse / SensorGrid
+```
+
+Рекомендуется **1 control-plane + 1–2 workers** и проброс портов для UI/SQL.
+
+Пример фрагмента `cluster.yaml`:
+
+```yaml
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: polylake
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30090   # MinIO API NodePort
+        hostPort: 9000
+      - containerPort: 30123   # ClickHouse HTTP
+        hostPort: 8123
+      - containerPort: 30902   # Redpanda Kafka
+        hostPort: 9092
+  - role: worker
+```
+
+---
+
+## Bootstrap (поток)
+
+```bash
+kind create cluster --config k8s/kind/cluster.yaml
+kubectl apply -f k8s/manifests/namespace.yaml
+kubectl apply -f k8s/manifests/minio.yaml
+kubectl apply -f k8s/manifests/redpanda.yaml
+kubectl apply -f k8s/manifests/clickhouse.yaml
+# либо: helm upgrade --install polylake k8s/helm/polylake
+```
+
+Проверка:
+
+```bash
+kubectl get nodes
+kubectl -n polylake get pods
+kubectl -n polylake get pvc
+```
+
+---
+
+## Storage на kind
+
+По умолчанию часто `standard` / `local-path` provisioner.
+
+- PVC для ClickHouse data и MinIO обязательны, если хотите переживать рестарты pod.
+- emptyDir — только для эфемерных тестов (потеряете warehouse при рестарте).
+
+См. [volumes-pvs.md](./volumes-pvs.md).
+
+---
+
+## Ограничения kind (говорить на собесе)
+
+1. Не prod HA: один Docker host = SPOF.
+2. Производительность disk/network ниже bare-metal/cloud SSD.
+3. LoadBalancer обычно через NodePort/ingress port-map, не cloud LB.
+4. Ресурсы: не пытайтесь поднять полный Spark cluster + CH + MinIO на 8GB RAM без урезания.
+
+---
+
+## Product tie-in
+
+Поднимаете kind → генерируете SensorGrid телеметрию → Spark Job пишет Iceberg в MinIO → Trino/CH читают. Весь путь без облачного счёта — идеальный demo на собесе.
+
+---
+
+## Interview Q&A
+
+**Q: kind vs minikube vs k3d?**  
+A: Все local. kind удобен CI (Kubernetes-SIGs), k3d легче, minikube — классика с VM/драйверами.
+
+**Q: Нужен ли Docker отдельно?**  
+A: Да, kind запускает nodes как containers в Docker/Podman.

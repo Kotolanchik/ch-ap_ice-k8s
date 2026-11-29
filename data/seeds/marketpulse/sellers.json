@@ -1,0 +1,50 @@
+[
+  {
+    "seller_id": "SLR-0000",
+    "name": "Rodriguez, Figueroa and Sanchez",
+    "country": "CU",
+    "rating": 3.81
+  },
+  {
+    "seller_id": "SLR-0001",
+    "name": "Miller, Henderson and Johnson",
+    "country": "GM",
+    "rating": 3.92
+  },
+  {
+    "seller_id": "SLR-0002",
+    "name": "Baldwin Ltd",
+    "country": "ST",
+    "rating": 3.75
+  },
+  {
+    "seller_id": "SLR-0003",
+    "name": "Ramirez, Booth and Blake",
+    "country": "DJ",
+    "rating": 4.31
+  },
+  {
+    "seller_id": "SLR-0004",
+    "name": "Lewis LLC",
+    "country": "CA",
+    "rating": 4.12
+  },
+  {
+    "seller_id": "SLR-0005",
+    "name": "Abbott-Munoz",
+    "country": "BD",
+    "rating": 4.14
+  },
+  {
+    "seller_id": "SLR-0006",
+    "name": "Miller-Carter",
+    "country": "YE",
+    "rating": 4.25
+  },
+  {
+    "seller_id": "SLR-0007",
+    "name": "Jones, Stanley and Mejia",
+    "country": "BR",
+    "rating": 3.14
+  }
+]

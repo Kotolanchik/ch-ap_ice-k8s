@@ -1,0 +1,74 @@
+[
+  {
+    "event_id": "25b6bbf3-4541-4fa7-94c0-36f45dc4f39a",
+    "trip_id": "6809de22-4568-41ae-99f0-bf0a7c677fb7",
+    "event_type": "start",
+    "ts": "2026-11-21T16:14:47Z",
+    "lat": -39.037601,
+    "lon": -17.130269
+  },
+  {
+    "event_id": "dc16ce7b-d75d-422b-8b54-1fdfc843a77b",
+    "trip_id": "6809de22-4568-41ae-99f0-bf0a7c677fb7",
+    "event_type": "checkpoint",
+    "ts": "2026-11-21T16:14:47Z",
+    "lat": -39.037601,
+    "lon": -17.130269
+  },
+  {
+    "event_id": "7d5ab218-69c7-4487-8c66-e3aed95d3af5",
+    "trip_id": "6809de22-4568-41ae-99f0-bf0a7c677fb7",
+    "event_type": "end",
+    "ts": "2026-11-21T17:22:47Z",
+    "lat": 84.9106575,
+    "lon": 23.80437
+  },
+  {
+    "event_id": "07ce98ed-6bc3-4b28-9e01-ac6f8fc218b2",
+    "trip_id": "7eefdae6-07c1-4706-9e32-2f0e793d9baa",
+    "event_type": "start",
+    "ts": "2026-11-16T04:10:17Z",
+    "lat": 84.9106575,
+    "lon": 23.80437
+  },
+  {
+    "event_id": "57568131-6c56-4f8a-8e06-a43f7f539046",
+    "trip_id": "78c84d0c-7b66-4644-b231-39719e35d91d",
+    "event_type": "start",
+    "ts": "2026-11-17T23:12:34Z",
+    "lat": -28.592109,
+    "lon": 137.37308
+  },
+  {
+    "event_id": "f7a64045-2a79-4f1f-8836-f7c501bf9fbd",
+    "trip_id": "3fa29a14-7c8a-4126-a2cd-bfae56f4d6fe",
+    "event_type": "start",
+    "ts": "2026-11-25T17:33:31Z",
+    "lat": -27.4318685,
+    "lon": 5.596496
+  },
+  {
+    "event_id": "eff540c8-f8e1-4433-a459-01c4c3caa17a",
+    "trip_id": "3fa29a14-7c8a-4126-a2cd-bfae56f4d6fe",
+    "event_type": "cancel",
+    "ts": "2026-11-25T17:33:31Z",
+    "lat": -27.4318685,
+    "lon": 5.596496
+  },
+  {
+    "event_id": "d24d9fb3-58e5-463e-99a4-7fd449cfa7dd",
+    "trip_id": "b3b44ba3-1b7c-435a-b450-1f60e33c51a2",
+    "event_type": "start",
+    "ts": "2026-11-23T21:02:35Z",
+    "lat": -10.438309,
+    "lon": -115.097698
+  },
+  {
+    "event_id": "4ce329c2-9cf5-4fb9-b005-db6738ba15f7",
+    "trip_id": "b3b44ba3-1b7c-435a-b450-1f60e33c51a2",
+    "event_type": "end",
+    "ts": "2026-11-23T21:35:35Z",
+    "lat": -28.592109,
+    "lon": 137.37308
+  }
+]

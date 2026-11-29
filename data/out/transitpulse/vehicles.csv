@@ -1,0 +1,6 @@
+vehicle_id,type,plate,capacity,status
+VEH-0000,metro,MUB 181,47,maintenance
+VEH-0001,bus,613-GBCN,12,maintenance
+VEH-0002,scooter,9SDH099,1,in_service
+VEH-0003,bus,4B RE628,16,maintenance
+VEH-0004,metro,VFD-993,48,available

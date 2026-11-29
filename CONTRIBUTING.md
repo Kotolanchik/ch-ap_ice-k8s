@@ -1,0 +1,40 @@
+# Contributing to PolyLake (ch-ap_ice-k8s)
+
+## Принципы
+
+1. **ClickHouse >> Iceberg >> Kubernetes** — глубина документации и демо в этом порядке.
+2. Каждый крупный концепт = страница в `docs/` + путь к runnable артефакту (`clickhouse/sql/`, `lakehouse/sql/`, `compose/`).
+3. У каждой фичи — продуктовый use-case одного из доменов: TransitPulse, MarketPulse, SensorGrid.
+4. Local-first: Docker Compose + kind. Без применения Yandex Cloud в v1.
+
+## Как добавлять материал
+
+### Документация
+
+- Русский язык предпочтителен для interview-prep.
+- Структура страницы: концепт → когда использовать → доменный сценарий → SQL/YAML → вопросы на интервью → ссылка на артефакт.
+- Обновите `docs/PROJECT_MAP.md` и `docs/INTERVIEW_CHECKLIST.md`.
+
+### SQL-демо
+
+- Файлы в `clickhouse/sql/` нумеруйте (`01_...sql`).
+- Self-contained: `CREATE DATABASE`, `DROP IF EXISTS`, sample `INSERT`, демонстрационные `SELECT`.
+- Комментарии на русском.
+
+### Генераторы
+
+- Общая логика в `data/generators/common.py`.
+- CLI через `run_all.py --domain ... --count ... --out ...`.
+
+## Локальная проверка
+
+```powershell
+pwsh -File scripts/bootstrap.ps1
+pwsh -File scripts/smoke.ps1
+python data/generators/run_all.py --count 50 --out data/seeds
+```
+
+## PR
+
+- Не коммитьте `.env`, секреты, дампы volumes.
+- CI: `.github/workflows/smoke.yml` (синтаксис Python + `docker compose config`).

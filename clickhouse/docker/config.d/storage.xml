@@ -1,0 +1,26 @@
+<!-- Hot/cold volumes demo for TTL TO DISK / TO VOLUME (SensorGrid) -->
+<clickhouse>
+    <storage_configuration>
+        <disks>
+            <default>
+                <keep_free_space_bytes>10485760</keep_free_space_bytes>
+            </default>
+            <cold>
+                <path>/var/lib/clickhouse/cold/</path>
+            </cold>
+        </disks>
+        <policies>
+            <hot_cold>
+                <volumes>
+                    <hot>
+                        <disk>default</disk>
+                    </hot>
+                    <cold>
+                        <disk>cold</disk>
+                    </cold>
+                </volumes>
+                <move_factor_max_part_size>0</move_factor_max_part_size>
+            </hot_cold>
+        </policies>
+    </storage_configuration>
+</clickhouse>

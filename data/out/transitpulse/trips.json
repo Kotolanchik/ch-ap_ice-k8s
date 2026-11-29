@@ -1,0 +1,50 @@
+[
+  {
+    "trip_id": "7e79b058-31dc-4906-b6d9-b1554d42b345",
+    "vehicle_id": "VEH-0002",
+    "user_id": "USR-9549",
+    "start_ts": "2026-11-16T15:47:16Z",
+    "end_ts": "2026-11-16T17:00:16Z",
+    "distance_m": 3284,
+    "fare_cents": 1547,
+    "status": "completed",
+    "start_lat": -25.397518,
+    "start_lon": -131.298821,
+    "end_lat": 81.507028,
+    "end_lon": -79.137512,
+    "start_stop_id": "STOP-0002",
+    "end_stop_id": "STOP-0006"
+  },
+  {
+    "trip_id": "da4650ad-373f-4959-96c3-015536f9b91b",
+    "vehicle_id": "VEH-0000",
+    "user_id": "USR-3944",
+    "start_ts": "2026-11-16T09:30:07Z",
+    "end_ts": "2026-11-16T10:30:07Z",
+    "distance_m": 13902,
+    "fare_cents": 336,
+    "status": "completed",
+    "start_lat": -5.6717615,
+    "start_lon": 69.968098,
+    "end_lat": -30.0747465,
+    "end_lon": 158.564711,
+    "start_stop_id": "STOP-0008",
+    "end_stop_id": "STOP-0003"
+  },
+  {
+    "trip_id": "9c7fd986-a48d-4878-b7b2-81b2880c8a6c",
+    "vehicle_id": "VEH-0000",
+    "user_id": "USR-1014",
+    "start_ts": "2026-11-16T22:05:36Z",
+    "end_ts": null,
+    "distance_m": 7515,
+    "fare_cents": 2437,
+    "status": "cancelled",
+    "start_lat": -5.6717615,
+    "start_lon": 69.968098,
+    "end_lat": null,
+    "end_lon": null,
+    "start_stop_id": "STOP-0008",
+    "end_stop_id": null
+  }
+]

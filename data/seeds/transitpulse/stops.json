@@ -1,0 +1,72 @@
+[
+  {
+    "stop_id": "STOP-0000",
+    "name": "Ashley Unions Hub",
+    "lat": -73.059891,
+    "lon": -43.060857,
+    "zone": "A"
+  },
+  {
+    "stop_id": "STOP-0001",
+    "name": "Hodges Mountains Hub",
+    "lat": 84.9106575,
+    "lon": 23.80437,
+    "zone": "B"
+  },
+  {
+    "stop_id": "STOP-0002",
+    "name": "Tony Village Hub",
+    "lat": 14.6385045,
+    "lon": 52.340048,
+    "zone": "A"
+  },
+  {
+    "stop_id": "STOP-0003",
+    "name": "Adams Unions Hub",
+    "lat": -28.592109,
+    "lon": 137.37308,
+    "zone": "A"
+  },
+  {
+    "stop_id": "STOP-0004",
+    "name": "Johnson Burg Hub",
+    "lat": 84.3612135,
+    "lon": 110.668611,
+    "zone": "A"
+  },
+  {
+    "stop_id": "STOP-0005",
+    "name": "Parks Manors Hub",
+    "lat": -82.204424,
+    "lon": 103.268887,
+    "zone": "B"
+  },
+  {
+    "stop_id": "STOP-0006",
+    "name": "Crosby Plaza Hub",
+    "lat": -27.4318685,
+    "lon": 5.596496,
+    "zone": "B"
+  },
+  {
+    "stop_id": "STOP-0007",
+    "name": "Kathleen Highway Hub",
+    "lat": -84.231401,
+    "lon": 43.434903,
+    "zone": "A"
+  },
+  {
+    "stop_id": "STOP-0008",
+    "name": "Crystal Stream Hub",
+    "lat": -10.438309,
+    "lon": -115.097698,
+    "zone": "C"
+  },
+  {
+    "stop_id": "STOP-0009",
+    "name": "Romero Skyway Hub",
+    "lat": -39.037601,
+    "lon": -17.130269,
+    "zone": "C"
+  }
+]

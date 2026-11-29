@@ -1,0 +1,6 @@
+vehicle_id,type,plate,capacity,status
+VEH-0000,tram,141-777,49,available
+VEH-0001,bus,AMN-907,35,maintenance
+VEH-0002,tram,0DK A08,2,in_service
+VEH-0003,tram,XAQ 377,71,available
+VEH-0004,metro,0V 6H8YOJ,13,available

@@ -1,0 +1,452 @@
+[
+  {
+    "sku_id": "SKU-00000",
+    "ts": "2026-10-11T07:03:45Z",
+    "price_cents": 29455,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00000",
+    "ts": "2026-10-10T10:28:24Z",
+    "price_cents": 22262,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00000",
+    "ts": "2026-11-22T10:26:19Z",
+    "price_cents": 29455,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00001",
+    "ts": "2026-10-23T01:46:54Z",
+    "price_cents": 52863,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00001",
+    "ts": "2026-11-27T22:26:52Z",
+    "price_cents": 71681,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00001",
+    "ts": "2026-11-22T09:26:53Z",
+    "price_cents": 55109,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00002",
+    "ts": "2026-10-21T21:18:22Z",
+    "price_cents": 12479,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00002",
+    "ts": "2026-11-26T16:43:51Z",
+    "price_cents": 12479,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00002",
+    "ts": "2026-10-01T02:47:08Z",
+    "price_cents": 12479,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00003",
+    "ts": "2026-10-15T23:40:32Z",
+    "price_cents": 73762,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00003",
+    "ts": "2026-11-10T12:24:19Z",
+    "price_cents": 73762,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00003",
+    "ts": "2026-10-27T11:07:46Z",
+    "price_cents": 73762,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00004",
+    "ts": "2026-10-09T21:00:28Z",
+    "price_cents": 40677,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00004",
+    "ts": "2026-11-02T21:07:02Z",
+    "price_cents": 55186,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00004",
+    "ts": "2026-10-26T04:01:14Z",
+    "price_cents": 55186,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00005",
+    "ts": "2026-11-06T05:41:29Z",
+    "price_cents": 108551,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00005",
+    "ts": "2026-11-04T14:18:47Z",
+    "price_cents": 88751,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00005",
+    "ts": "2026-10-19T03:42:26Z",
+    "price_cents": 99657,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00006",
+    "ts": "2026-10-07T05:43:03Z",
+    "price_cents": 20578,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00006",
+    "ts": "2026-10-23T02:05:04Z",
+    "price_cents": 22514,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00006",
+    "ts": "2026-11-04T21:45:47Z",
+    "price_cents": 15653,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00007",
+    "ts": "2026-10-07T10:01:20Z",
+    "price_cents": 48399,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00007",
+    "ts": "2026-10-17T02:25:28Z",
+    "price_cents": 49996,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00007",
+    "ts": "2026-10-24T06:05:35Z",
+    "price_cents": 49996,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00008",
+    "ts": "2026-11-23T13:25:46Z",
+    "price_cents": 6458,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00008",
+    "ts": "2026-10-31T23:16:33Z",
+    "price_cents": 5894,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00008",
+    "ts": "2026-10-05T21:59:14Z",
+    "price_cents": 5894,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00009",
+    "ts": "2026-10-03T14:26:29Z",
+    "price_cents": 72556,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00009",
+    "ts": "2026-11-08T10:25:27Z",
+    "price_cents": 72556,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00009",
+    "ts": "2026-10-06T21:52:23Z",
+    "price_cents": 72556,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00010",
+    "ts": "2026-11-24T13:16:04Z",
+    "price_cents": 25402,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00010",
+    "ts": "2026-10-31T00:53:42Z",
+    "price_cents": 25402,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00010",
+    "ts": "2026-11-17T22:56:08Z",
+    "price_cents": 25402,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00011",
+    "ts": "2026-11-14T00:50:41Z",
+    "price_cents": 10657,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00011",
+    "ts": "2026-11-21T19:33:02Z",
+    "price_cents": 10635,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00011",
+    "ts": "2026-11-26T05:49:35Z",
+    "price_cents": 10657,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00012",
+    "ts": "2026-11-26T03:22:21Z",
+    "price_cents": 83519,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00012",
+    "ts": "2026-11-04T15:09:19Z",
+    "price_cents": 83519,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00012",
+    "ts": "2026-10-13T21:58:43Z",
+    "price_cents": 83519,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00013",
+    "ts": "2026-11-17T09:37:03Z",
+    "price_cents": 88040,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00013",
+    "ts": "2026-10-16T00:25:39Z",
+    "price_cents": 67010,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00013",
+    "ts": "2026-11-10T11:20:47Z",
+    "price_cents": 88040,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00014",
+    "ts": "2026-10-06T15:40:22Z",
+    "price_cents": 80039,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00014",
+    "ts": "2026-11-06T12:52:47Z",
+    "price_cents": 80039,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00014",
+    "ts": "2026-11-14T22:16:40Z",
+    "price_cents": 80039,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00015",
+    "ts": "2026-10-24T21:28:47Z",
+    "price_cents": 60788,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00015",
+    "ts": "2026-10-01T14:23:42Z",
+    "price_cents": 60788,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00015",
+    "ts": "2026-10-11T14:34:02Z",
+    "price_cents": 60788,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00016",
+    "ts": "2026-11-21T14:52:26Z",
+    "price_cents": 28984,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00016",
+    "ts": "2026-10-26T09:23:24Z",
+    "price_cents": 28984,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00016",
+    "ts": "2026-11-02T12:18:31Z",
+    "price_cents": 28984,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00017",
+    "ts": "2026-10-26T01:23:00Z",
+    "price_cents": 3883,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00017",
+    "ts": "2026-10-17T19:55:53Z",
+    "price_cents": 4406,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00017",
+    "ts": "2026-10-10T19:35:51Z",
+    "price_cents": 4406,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00018",
+    "ts": "2026-10-29T11:04:09Z",
+    "price_cents": 74540,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00018",
+    "ts": "2026-11-18T18:34:57Z",
+    "price_cents": 74540,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00018",
+    "ts": "2026-10-19T19:08:20Z",
+    "price_cents": 74540,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00019",
+    "ts": "2026-11-20T23:27:22Z",
+    "price_cents": 91332,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00019",
+    "ts": "2026-11-04T17:26:56Z",
+    "price_cents": 62899,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00019",
+    "ts": "2026-10-23T17:36:24Z",
+    "price_cents": 84458,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00020",
+    "ts": "2026-10-07T04:55:09Z",
+    "price_cents": 97137,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00020",
+    "ts": "2026-11-21T04:56:16Z",
+    "price_cents": 97846,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00020",
+    "ts": "2026-10-12T16:41:08Z",
+    "price_cents": 97846,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00021",
+    "ts": "2026-10-16T12:24:58Z",
+    "price_cents": 40505,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00021",
+    "ts": "2026-11-20T17:12:41Z",
+    "price_cents": 52549,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00021",
+    "ts": "2026-11-10T13:37:31Z",
+    "price_cents": 52549,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00022",
+    "ts": "2026-11-21T20:17:36Z",
+    "price_cents": 12114,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00022",
+    "ts": "2026-10-20T00:21:30Z",
+    "price_cents": 12114,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00022",
+    "ts": "2026-10-30T17:59:38Z",
+    "price_cents": 12114,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00023",
+    "ts": "2026-11-05T17:46:31Z",
+    "price_cents": 89391,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00023",
+    "ts": "2026-11-19T17:40:53Z",
+    "price_cents": 89391,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00023",
+    "ts": "2026-10-12T05:36:09Z",
+    "price_cents": 89391,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00024",
+    "ts": "2026-10-22T07:13:30Z",
+    "price_cents": 78303,
+    "promo": false
+  },
+  {
+    "sku_id": "SKU-00024",
+    "ts": "2026-11-26T14:48:26Z",
+    "price_cents": 72161,
+    "promo": true
+  },
+  {
+    "sku_id": "SKU-00024",
+    "ts": "2026-10-01T04:23:54Z",
+    "price_cents": 78303,
+    "promo": false
+  }
+]

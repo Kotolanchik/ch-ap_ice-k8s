@@ -1,0 +1,227 @@
+[
+  {
+    "order_id": "b4832c5b-1922-44ba-b0b9-7511154dcdb0",
+    "buyer_id": "BUY-3658",
+    "seller_id": "SLR-0001",
+    "status": "paid",
+    "ordered_at": "2026-11-04T11:03:28Z",
+    "total_cents": 58910,
+    "currency": "RUB"
+  },
+  {
+    "order_id": "a58c6ea4-2f05-4550-a0bb-00fab89b872d",
+    "buyer_id": "BUY-0489",
+    "seller_id": "SLR-0005",
+    "status": "pending",
+    "ordered_at": "2026-11-10T02:22:27Z",
+    "total_cents": 74540,
+    "currency": "GBP"
+  },
+  {
+    "order_id": "0e5bc271-5142-4008-963c-2860bdd9c8b5",
+    "buyer_id": "BUY-8929",
+    "seller_id": "SLR-0006",
+    "status": "delivered",
+    "ordered_at": "2026-11-10T04:28:27Z",
+    "total_cents": 313836,
+    "currency": "USD"
+  },
+  {
+    "order_id": "aa06b799-b16d-41a3-b829-00f98930c514",
+    "buyer_id": "BUY-3528",
+    "seller_id": "SLR-0005",
+    "status": "shipped",
+    "ordered_at": "2026-11-04T10:43:33Z",
+    "total_cents": 560813,
+    "currency": "EUR"
+  },
+  {
+    "order_id": "f87c4869-5ab2-4f18-bb84-69326d2e8948",
+    "buyer_id": "BUY-5636",
+    "seller_id": "SLR-0003",
+    "status": "cancelled",
+    "ordered_at": "2026-11-12T07:49:53Z",
+    "total_cents": 250557,
+    "currency": "USD"
+  },
+  {
+    "order_id": "7a5ee88c-fdda-42df-a9a9-1fbbfaeb2d85",
+    "buyer_id": "BUY-2046",
+    "seller_id": "SLR-0000",
+    "status": "delivered",
+    "ordered_at": "2026-11-03T07:27:04Z",
+    "total_cents": 446955,
+    "currency": "GBP"
+  },
+  {
+    "order_id": "d7326e2f-38ad-4878-9545-4131b26c9ec4",
+    "buyer_id": "BUY-4742",
+    "seller_id": "SLR-0007",
+    "status": "pending",
+    "ordered_at": "2026-11-10T18:51:48Z",
+    "total_cents": 203618,
+    "currency": "EUR"
+  },
+  {
+    "order_id": "40dac27d-7f73-49b3-a696-abf56e12b0c2",
+    "buyer_id": "BUY-5978",
+    "seller_id": "SLR-0003",
+    "status": "paid",
+    "ordered_at": "2026-11-17T10:56:04Z",
+    "total_cents": 334076,
+    "currency": "RUB"
+  },
+  {
+    "order_id": "f438d69b-f6c3-4797-9080-f5e6f1798cac",
+    "buyer_id": "BUY-4011",
+    "seller_id": "SLR-0002",
+    "status": "paid",
+    "ordered_at": "2026-11-21T22:12:52Z",
+    "total_cents": 237458,
+    "currency": "USD"
+  },
+  {
+    "order_id": "bf1782ce-bd9c-40d8-8730-d260e35b1a64",
+    "buyer_id": "BUY-5169",
+    "seller_id": "SLR-0001",
+    "status": "delivered",
+    "ordered_at": "2026-11-12T11:34:59Z",
+    "total_cents": 144162,
+    "currency": "EUR"
+  },
+  {
+    "order_id": "8108b42f-db3a-4859-ba17-7da14fae178c",
+    "buyer_id": "BUY-8180",
+    "seller_id": "SLR-0002",
+    "status": "delivered",
+    "ordered_at": "2026-11-21T18:14:37Z",
+    "total_cents": 41156,
+    "currency": "RUB"
+  },
+  {
+    "order_id": "c1953473-6b45-4772-b6dd-3aa00158217c",
+    "buyer_id": "BUY-4305",
+    "seller_id": "SLR-0001",
+    "status": "cancelled",
+    "ordered_at": "2026-11-20T06:48:14Z",
+    "total_cents": 305400,
+    "currency": "EUR"
+  },
+  {
+    "order_id": "8d67ac6e-d5de-4c54-aa8c-ad9be8ca6832",
+    "buyer_id": "BUY-2622",
+    "seller_id": "SLR-0001",
+    "status": "delivered",
+    "ordered_at": "2026-11-28T10:30:33Z",
+    "total_cents": 173807,
+    "currency": "GBP"
+  },
+  {
+    "order_id": "3ab50bfb-50e6-4dba-a91e-32d3d0bdaa0e",
+    "buyer_id": "BUY-7669",
+    "seller_id": "SLR-0003",
+    "status": "cancelled",
+    "ordered_at": "2026-11-11T16:33:40Z",
+    "total_cents": 417595,
+    "currency": "GBP"
+  },
+  {
+    "order_id": "b2fd68fe-6dda-4fe9-831d-cba8dc18b31d",
+    "buyer_id": "BUY-4372",
+    "seller_id": "SLR-0004",
+    "status": "shipped",
+    "ordered_at": "2026-11-04T21:36:36Z",
+    "total_cents": 262745,
+    "currency": "USD"
+  },
+  {
+    "order_id": "dc996d3a-85aa-4566-adeb-19686e8433aa",
+    "buyer_id": "BUY-8318",
+    "seller_id": "SLR-0005",
+    "status": "pending",
+    "ordered_at": "2026-11-13T23:21:21Z",
+    "total_cents": 922483,
+    "currency": "USD"
+  },
+  {
+    "order_id": "3f8eefd6-c7ba-479d-98fb-ae2e84c4843a",
+    "buyer_id": "BUY-0010",
+    "seller_id": "SLR-0003",
+    "status": "cancelled",
+    "ordered_at": "2026-11-15T05:18:42Z",
+    "total_cents": 329215,
+    "currency": "EUR"
+  },
+  {
+    "order_id": "f8fbd439-6984-4c2b-a1ce-7ac2db3a87a3",
+    "buyer_id": "BUY-1404",
+    "seller_id": "SLR-0001",
+    "status": "delivered",
+    "ordered_at": "2026-11-02T20:16:51Z",
+    "total_cents": 302820,
+    "currency": "EUR"
+  },
+  {
+    "order_id": "c1ab7ae5-6592-46cb-9710-25795b4c768a",
+    "buyer_id": "BUY-4343",
+    "seller_id": "SLR-0003",
+    "status": "cancelled",
+    "ordered_at": "2026-11-28T22:22:32Z",
+    "total_cents": 381028,
+    "currency": "GBP"
+  },
+  {
+    "order_id": "d8de7765-5d01-4a63-b006-fc8ba1299f2c",
+    "buyer_id": "BUY-8480",
+    "seller_id": "SLR-0002",
+    "status": "delivered",
+    "ordered_at": "2026-11-05T08:37:21Z",
+    "total_cents": 671831,
+    "currency": "EUR"
+  },
+  {
+    "order_id": "5683b154-ada2-4583-8c70-2c299e404cb0",
+    "buyer_id": "BUY-9076",
+    "seller_id": "SLR-0003",
+    "status": "paid",
+    "ordered_at": "2026-11-28T01:13:29Z",
+    "total_cents": 112391,
+    "currency": "RUB"
+  },
+  {
+    "order_id": "02620fcd-6126-4c4f-b977-287f6852b9d5",
+    "buyer_id": "BUY-0515",
+    "seller_id": "SLR-0001",
+    "status": "shipped",
+    "ordered_at": "2026-11-02T22:11:50Z",
+    "total_cents": 71389,
+    "currency": "USD"
+  },
+  {
+    "order_id": "8d20e9d3-c42e-440a-b542-7e1526192e0a",
+    "buyer_id": "BUY-2168",
+    "seller_id": "SLR-0001",
+    "status": "cancelled",
+    "ordered_at": "2026-11-27T10:58:39Z",
+    "total_cents": 274533,
+    "currency": "GBP"
+  },
+  {
+    "order_id": "109fd0ad-efce-4052-95a2-964f4b82ed6f",
+    "buyer_id": "BUY-6736",
+    "seller_id": "SLR-0003",
+    "status": "delivered",
+    "ordered_at": "2026-11-02T02:45:23Z",
+    "total_cents": 639580,
+    "currency": "USD"
+  },
+  {
+    "order_id": "ace13999-4374-4da4-af55-acc3cca84a34",
+    "buyer_id": "BUY-1791",
+    "seller_id": "SLR-0002",
+    "status": "paid",
+    "ordered_at": "2026-11-08T18:51:40Z",
+    "total_cents": 215043,
+    "currency": "GBP"
+  }
+]

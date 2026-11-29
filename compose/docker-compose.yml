@@ -1,0 +1,192 @@
+# PolyLake local stack — MinIO + Redpanda + ClickHouse (+ Keeper)
+# Usage (from repo root):
+#   docker compose -f compose/docker-compose.yml --env-file compose/.env up -d
+#   docker compose -f compose/docker-compose.yml down
+
+name: polylake
+
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: polylake-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"      # S3 API
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"  # Web console
+    volumes:
+      - minio_data:/data
+    networks:
+      - polylake
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 10s
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: polylake-minio-init
+    depends_on:
+      minio:
+        condition: service_started
+    entrypoint: >
+      /bin/sh -c "
+      set -e;
+      echo 'Waiting for MinIO...';
+      until mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD}; do
+        sleep 2;
+      done;
+      mc mb --ignore-existing local/warehouse;
+      mc mb --ignore-existing local/clickhouse-backups;
+      mc mb --ignore-existing local/raw;
+      mc ls local;
+      echo 'Buckets ready: warehouse, clickhouse-backups, raw';
+      "
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    networks:
+      - polylake
+    restart: "no"
+
+  redpanda:
+    image: redpandadata/redpanda:v24.2.4
+    container_name: polylake-redpanda
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp=1
+      - --memory=512M
+      - --reserve-memory=0M
+      - --node-id=0
+      - --check=false
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://127.0.0.1:${REDPANDA_KAFKA_PORT:-9092}
+      - --pandaproxy-addr=internal://0.0.0.0:8082,external://0.0.0.0:18082
+      - --advertise-pandaproxy-addr=internal://redpanda:8082,external://127.0.0.1:${REDPANDA_PROXY_PORT:-8082}
+      - --schema-registry-addr=internal://0.0.0.0:8081,external://0.0.0.0:18081
+      - --rpc-addr=redpanda:33145
+      - --advertise-rpc-addr=redpanda:33145
+    ports:
+      - "${REDPANDA_KAFKA_PORT:-9092}:19092"   # Kafka API (host)
+      - "${REDPANDA_ADMIN_PORT:-9644}:9644"    # Admin
+      - "${REDPANDA_PROXY_PORT:-8082}:18082"   # Pandaproxy
+      - "${REDPANDA_SCHEMA_PORT:-8081}:18081"  # Schema Registry
+    volumes:
+      - redpanda_data:/var/lib/redpanda/data
+    networks:
+      - polylake
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy.+true' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 8
+      start_period: 20s
+
+  clickhouse-keeper-01:
+    image: clickhouse/clickhouse-keeper:24.8
+    container_name: polylake-keeper-01
+    hostname: clickhouse-keeper-01
+    volumes:
+      - ./keeper/keeper_config.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
+      - keeper_data:/var/lib/clickhouse-keeper
+    ports:
+      - "${KEEPER_PORT:-9181}:9181"
+    networks:
+      - polylake
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test: ["CMD-SHELL", "echo ruok | nc -w 2 127.0.0.1 9181 | grep -q imok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  clickhouse-01:
+    image: clickhouse/clickhouse-server:24.8
+    container_name: polylake-ch-01
+    hostname: clickhouse-01
+    depends_on:
+      clickhouse-keeper-01:
+        condition: service_started
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+    ports:
+      - "${CH01_HTTP_PORT:-8123}:8123"   # HTTP
+      - "${CH01_NATIVE_PORT:-9002}:9000" # Native (9002 on host — avoids MinIO :9000 clash)
+    volumes:
+      - ch01_data:/var/lib/clickhouse
+      - ch01_logs:/var/log/clickhouse-server
+      - ../clickhouse/docker/config.d:/etc/clickhouse-server/config.d:ro
+      - ../clickhouse/docker/users.d:/etc/clickhouse-server/users.d:ro
+    networks:
+      - polylake
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8123/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  clickhouse-02:
+    image: clickhouse/clickhouse-server:24.8
+    container_name: polylake-ch-02
+    hostname: clickhouse-02
+    profiles: ["ha"]  # optional second node: docker compose --profile ha up -d
+    depends_on:
+      clickhouse-keeper-01:
+        condition: service_started
+      clickhouse-01:
+        condition: service_started
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+    ports:
+      - "${CH02_HTTP_PORT:-8124}:8123"
+      - "${CH02_NATIVE_PORT:-9003}:9000"
+    volumes:
+      - ch02_data:/var/lib/clickhouse
+      - ch02_logs:/var/log/clickhouse-server
+      - ../clickhouse/docker/config.d:/etc/clickhouse-server/config.d:ro
+      - ../clickhouse/docker/users.d:/etc/clickhouse-server/users.d:ro
+    networks:
+      - polylake
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8123/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+networks:
+  polylake:
+    name: polylake
+    driver: bridge
+
+volumes:
+  minio_data:
+  redpanda_data:
+  keeper_data:
+  ch01_data:
+  ch01_logs:
+  ch02_data:
+  ch02_logs:

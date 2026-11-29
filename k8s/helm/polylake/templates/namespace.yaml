@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ include "polylake.fullname" . }}
+  labels:
+    app.kubernetes.io/name: {{ include "polylake.name" . }}
+    app.kubernetes.io/part-of: polylake

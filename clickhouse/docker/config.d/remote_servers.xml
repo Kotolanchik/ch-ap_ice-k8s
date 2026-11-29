@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- Cluster topology — matches compose clickhouse-01 (+ optional clickhouse-02 profile ha) -->
+<clickhouse>
+    <remote_servers>
+        <polylake>
+            <shard>
+                <replica>
+                    <host>clickhouse-01</host>
+                    <port>9000</port>
+                </replica>
+                <replica>
+                    <host>clickhouse-02</host>
+                    <port>9000</port>
+                </replica>
+            </shard>
+        </polylake>
+    </remote_servers>
+</clickhouse>

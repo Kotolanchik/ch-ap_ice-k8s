@@ -1,0 +1,72 @@
+[
+  {
+    "stop_id": "STOP-0000",
+    "name": "Gould Locks Hub",
+    "lat": 84.733893,
+    "lon": -154.076422,
+    "zone": "A"
+  },
+  {
+    "stop_id": "STOP-0001",
+    "name": "Michael Centers Hub",
+    "lat": 46.213743,
+    "lon": -64.734791,
+    "zone": "A"
+  },
+  {
+    "stop_id": "STOP-0002",
+    "name": "Ryan Cliff Hub",
+    "lat": -25.397518,
+    "lon": -131.298821,
+    "zone": "D"
+  },
+  {
+    "stop_id": "STOP-0003",
+    "name": "Margaret Crossing Hub",
+    "lat": -30.0747465,
+    "lon": 158.564711,
+    "zone": "A"
+  },
+  {
+    "stop_id": "STOP-0004",
+    "name": "Williams Forges Hub",
+    "lat": -77.495557,
+    "lon": 118.857191,
+    "zone": "B"
+  },
+  {
+    "stop_id": "STOP-0005",
+    "name": "Barnes Plains Hub",
+    "lat": -58.380388,
+    "lon": 126.506955,
+    "zone": "C"
+  },
+  {
+    "stop_id": "STOP-0006",
+    "name": "Dakota Ports Hub",
+    "lat": 81.507028,
+    "lon": -79.137512,
+    "zone": "C"
+  },
+  {
+    "stop_id": "STOP-0007",
+    "name": "Amy Circles Hub",
+    "lat": 61.49646,
+    "lon": -148.001866,
+    "zone": "B"
+  },
+  {
+    "stop_id": "STOP-0008",
+    "name": "Becker Meadow Hub",
+    "lat": -5.6717615,
+    "lon": 69.968098,
+    "zone": "D"
+  },
+  {
+    "stop_id": "STOP-0009",
+    "name": "Evans Underpass Hub",
+    "lat": -41.7442305,
+    "lon": -48.951681,
+    "zone": "A"
+  }
+]

@@ -1,0 +1,37 @@
+[
+  {
+    "alert_id": "1ccbd439-41db-4162-b9a4-880d606135f4",
+    "device_id": "DEV-00001",
+    "ts": "2026-11-22T18:55:38Z",
+    "severity": "critical",
+    "code": "PM25_SPIKE"
+  },
+  {
+    "alert_id": "9323c296-6c0f-40b3-9abb-dad8049aa716",
+    "device_id": "DEV-00003",
+    "ts": "2026-11-25T04:39:26Z",
+    "severity": "info",
+    "code": "TEMP_HIGH"
+  },
+  {
+    "alert_id": "3597f15d-f80b-40bc-9efe-dfb34b04dc5d",
+    "device_id": "DEV-00008",
+    "ts": "2026-11-23T12:57:54Z",
+    "severity": "critical",
+    "code": "BATTERY_LOW"
+  },
+  {
+    "alert_id": "48f38e8e-4940-4305-ad0c-75ecb7115fe5",
+    "device_id": "DEV-00000",
+    "ts": "2026-11-22T20:19:17Z",
+    "severity": "info",
+    "code": "HUMIDITY_HIGH"
+  },
+  {
+    "alert_id": "5c128a17-2974-44dc-a9cc-c2bd576ace80",
+    "device_id": "DEV-00003",
+    "ts": "2026-11-28T14:50:16Z",
+    "severity": "critical",
+    "code": "TEMP_HIGH"
+  }
+]

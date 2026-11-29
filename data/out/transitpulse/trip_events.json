@@ -1,0 +1,58 @@
+[
+  {
+    "event_id": "97f8cf5e-01ab-4e3f-9173-f356853b6acd",
+    "trip_id": "7e79b058-31dc-4906-b6d9-b1554d42b345",
+    "event_type": "start",
+    "ts": "2026-11-16T15:47:16Z",
+    "lat": -25.397518,
+    "lon": -131.298821
+  },
+  {
+    "event_id": "6dc7740a-9bc4-4126-9fb5-b008054e142f",
+    "trip_id": "7e79b058-31dc-4906-b6d9-b1554d42b345",
+    "event_type": "end",
+    "ts": "2026-11-16T17:00:16Z",
+    "lat": 81.507028,
+    "lon": -79.137512
+  },
+  {
+    "event_id": "aea994cf-086f-4957-b25a-0cbfa9f459ea",
+    "trip_id": "da4650ad-373f-4959-96c3-015536f9b91b",
+    "event_type": "start",
+    "ts": "2026-11-16T09:30:07Z",
+    "lat": -5.6717615,
+    "lon": 69.968098
+  },
+  {
+    "event_id": "ea6a95c3-12dc-44c1-ad74-3e3f270399c6",
+    "trip_id": "da4650ad-373f-4959-96c3-015536f9b91b",
+    "event_type": "checkpoint",
+    "ts": "2026-11-16T09:30:07Z",
+    "lat": -5.6717615,
+    "lon": 69.968098
+  },
+  {
+    "event_id": "98b72836-ce04-4c36-9ad4-5494ec982d73",
+    "trip_id": "da4650ad-373f-4959-96c3-015536f9b91b",
+    "event_type": "end",
+    "ts": "2026-11-16T10:30:07Z",
+    "lat": -30.0747465,
+    "lon": 158.564711
+  },
+  {
+    "event_id": "fc31491f-2cb9-4167-9ae1-ebe6a3d142bb",
+    "trip_id": "9c7fd986-a48d-4878-b7b2-81b2880c8a6c",
+    "event_type": "start",
+    "ts": "2026-11-16T22:05:36Z",
+    "lat": -5.6717615,
+    "lon": 69.968098
+  },
+  {
+    "event_id": "7806ee7e-17ad-4d6e-af48-d1251a65a76f",
+    "trip_id": "9c7fd986-a48d-4878-b7b2-81b2880c8a6c",
+    "event_type": "cancel",
+    "ts": "2026-11-16T22:05:36Z",
+    "lat": -5.6717615,
+    "lon": 69.968098
+  }
+]

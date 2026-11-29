@@ -1,0 +1,352 @@
+[
+  {
+    "device_id": "DEV-00001",
+    "ts": "2026-11-29T02:29:31Z",
+    "temp_c": 38.4,
+    "humidity": 38.23,
+    "pm25": 26.81,
+    "battery_pct": 16,
+    "rssi": -56,
+    "metrics": {
+      "temp_c": 38.4,
+      "humidity": 38.23,
+      "pm25": 26.81
+    }
+  },
+  {
+    "device_id": "DEV-00000",
+    "ts": "2026-11-29T02:22:05Z",
+    "temp_c": -4.3,
+    "humidity": 74.99,
+    "pm25": 143.3,
+    "battery_pct": 58,
+    "rssi": -82,
+    "metrics": {
+      "temp_c": -4.3,
+      "humidity": 74.99,
+      "pm25": 143.3
+    }
+  },
+  {
+    "device_id": "DEV-00007",
+    "ts": "2026-11-26T13:40:57Z",
+    "temp_c": 8.35,
+    "humidity": 64.31,
+    "pm25": 55.98,
+    "battery_pct": 18,
+    "rssi": -99,
+    "metrics": {
+      "temp_c": 8.35,
+      "humidity": 64.31,
+      "pm25": 55.98
+    }
+  },
+  {
+    "device_id": "DEV-00006",
+    "ts": "2026-11-27T01:53:55Z",
+    "temp_c": 13.44,
+    "humidity": 43.35,
+    "pm25": 117.14,
+    "battery_pct": 15,
+    "rssi": -40,
+    "metrics": {
+      "temp_c": 13.44,
+      "humidity": 43.35,
+      "pm25": 117.14
+    }
+  },
+  {
+    "device_id": "DEV-00004",
+    "ts": "2026-11-23T10:53:00Z",
+    "temp_c": 30.79,
+    "humidity": 18.75,
+    "pm25": 58.42,
+    "battery_pct": 34,
+    "rssi": -98,
+    "metrics": {
+      "temp_c": 30.79,
+      "humidity": 18.75,
+      "pm25": 58.42
+    }
+  },
+  {
+    "device_id": "DEV-00006",
+    "ts": "2026-11-25T17:24:19Z",
+    "temp_c": 20.83,
+    "humidity": 30.39,
+    "pm25": 53.7,
+    "battery_pct": 94,
+    "rssi": -101,
+    "metrics": {
+      "temp_c": 20.83,
+      "humidity": 30.39,
+      "pm25": 53.7
+    }
+  },
+  {
+    "device_id": "DEV-00009",
+    "ts": "2026-11-26T10:05:48Z",
+    "temp_c": 1.23,
+    "humidity": 58.36,
+    "pm25": 142.91,
+    "battery_pct": 12,
+    "rssi": -81,
+    "metrics": {
+      "temp_c": 1.23,
+      "humidity": 58.36,
+      "pm25": 142.91
+    }
+  },
+  {
+    "device_id": "DEV-00000",
+    "ts": "2026-11-28T13:03:14Z",
+    "temp_c": 11.47,
+    "humidity": 37.72,
+    "pm25": 80.72,
+    "battery_pct": 55,
+    "rssi": -52,
+    "metrics": {
+      "temp_c": 11.47,
+      "humidity": 37.72,
+      "pm25": 80.72
+    }
+  },
+  {
+    "device_id": "DEV-00002",
+    "ts": "2026-11-27T07:58:34Z",
+    "temp_c": -1.32,
+    "humidity": 81.29,
+    "pm25": 149.99,
+    "battery_pct": 51,
+    "rssi": -82,
+    "metrics": {
+      "temp_c": -1.32,
+      "humidity": 81.29,
+      "pm25": 149.99
+    }
+  },
+  {
+    "device_id": "DEV-00002",
+    "ts": "2026-11-27T14:36:19Z",
+    "temp_c": 22.98,
+    "humidity": 16.19,
+    "pm25": 40.81,
+    "battery_pct": 81,
+    "rssi": -102,
+    "metrics": {
+      "temp_c": 22.98,
+      "humidity": 16.19,
+      "pm25": 40.81
+    }
+  },
+  {
+    "device_id": "DEV-00006",
+    "ts": "2026-11-25T17:21:39Z",
+    "temp_c": 29.79,
+    "humidity": 42.59,
+    "pm25": 29.8,
+    "battery_pct": 87,
+    "rssi": -67,
+    "metrics": {
+      "temp_c": 29.79,
+      "humidity": 42.59,
+      "pm25": 29.8
+    }
+  },
+  {
+    "device_id": "DEV-00001",
+    "ts": "2026-11-24T15:40:43Z",
+    "temp_c": 18.21,
+    "humidity": 10.97,
+    "pm25": 67.55,
+    "battery_pct": 69,
+    "rssi": -97,
+    "metrics": {
+      "temp_c": 18.21,
+      "humidity": 10.97,
+      "pm25": 67.55
+    }
+  },
+  {
+    "device_id": "DEV-00004",
+    "ts": "2026-11-28T22:07:09Z",
+    "temp_c": 23.28,
+    "humidity": 57.78,
+    "pm25": 138.98,
+    "battery_pct": 5,
+    "rssi": -69,
+    "metrics": {
+      "temp_c": 23.28,
+      "humidity": 57.78,
+      "pm25": 138.98
+    }
+  },
+  {
+    "device_id": "DEV-00007",
+    "ts": "2026-11-23T12:35:27Z",
+    "temp_c": -2.5,
+    "humidity": 49.1,
+    "pm25": 145.13,
+    "battery_pct": 98,
+    "rssi": -48,
+    "metrics": {
+      "temp_c": -2.5,
+      "humidity": 49.1,
+      "pm25": 145.13
+    }
+  },
+  {
+    "device_id": "DEV-00001",
+    "ts": "2026-11-28T21:20:19Z",
+    "temp_c": 25.22,
+    "humidity": 94.49,
+    "pm25": 42.28,
+    "battery_pct": 82,
+    "rssi": -56,
+    "metrics": {
+      "temp_c": 25.22,
+      "humidity": 94.49,
+      "pm25": 42.28
+    }
+  },
+  {
+    "device_id": "DEV-00003",
+    "ts": "2026-11-28T18:23:50Z",
+    "temp_c": 39.78,
+    "humidity": 35.34,
+    "pm25": 95.74,
+    "battery_pct": 62,
+    "rssi": -95,
+    "metrics": {
+      "temp_c": 39.78,
+      "humidity": 35.34,
+      "pm25": 95.74
+    }
+  },
+  {
+    "device_id": "DEV-00003",
+    "ts": "2026-11-23T08:19:14Z",
+    "temp_c": -5.55,
+    "humidity": 85.8,
+    "pm25": 56.12,
+    "battery_pct": 95,
+    "rssi": -103,
+    "metrics": {
+      "temp_c": -5.55,
+      "humidity": 85.8,
+      "pm25": 56.12
+    }
+  },
+  {
+    "device_id": "DEV-00003",
+    "ts": "2026-11-29T00:42:20Z",
+    "temp_c": -7.42,
+    "humidity": 75.3,
+    "pm25": 124.28,
+    "battery_pct": 21,
+    "rssi": -50,
+    "metrics": {
+      "temp_c": -7.42,
+      "humidity": 75.3,
+      "pm25": 124.28
+    }
+  },
+  {
+    "device_id": "DEV-00003",
+    "ts": "2026-11-27T11:23:04Z",
+    "temp_c": 21.72,
+    "humidity": 22.16,
+    "pm25": 110.57,
+    "battery_pct": 64,
+    "rssi": -104,
+    "metrics": {
+      "temp_c": 21.72,
+      "humidity": 22.16,
+      "pm25": 110.57
+    }
+  },
+  {
+    "device_id": "DEV-00001",
+    "ts": "2026-11-24T04:28:24Z",
+    "temp_c": 16.5,
+    "humidity": 23.34,
+    "pm25": 137.74,
+    "battery_pct": 59,
+    "rssi": -87,
+    "metrics": {
+      "temp_c": 16.5,
+      "humidity": 23.34,
+      "pm25": 137.74
+    }
+  },
+  {
+    "device_id": "DEV-00004",
+    "ts": "2026-11-23T14:48:26Z",
+    "temp_c": 6.1,
+    "humidity": 80.13,
+    "pm25": 138.0,
+    "battery_pct": 35,
+    "rssi": -89,
+    "metrics": {
+      "temp_c": 6.1,
+      "humidity": 80.13,
+      "pm25": 138.0
+    }
+  },
+  {
+    "device_id": "DEV-00006",
+    "ts": "2026-11-25T16:53:18Z",
+    "temp_c": 21.29,
+    "humidity": 17.28,
+    "pm25": 0.66,
+    "battery_pct": 63,
+    "rssi": -74,
+    "metrics": {
+      "temp_c": 21.29,
+      "humidity": 17.28,
+      "pm25": 0.66
+    }
+  },
+  {
+    "device_id": "DEV-00006",
+    "ts": "2026-11-26T02:03:53Z",
+    "temp_c": 37.86,
+    "humidity": 94.77,
+    "pm25": 39.25,
+    "battery_pct": 32,
+    "rssi": -103,
+    "metrics": {
+      "temp_c": 37.86,
+      "humidity": 94.77,
+      "pm25": 39.25
+    }
+  },
+  {
+    "device_id": "DEV-00009",
+    "ts": "2026-11-28T15:33:29Z",
+    "temp_c": 25.82,
+    "humidity": 17.53,
+    "pm25": 122.68,
+    "battery_pct": 15,
+    "rssi": -87,
+    "metrics": {
+      "temp_c": 25.82,
+      "humidity": 17.53,
+      "pm25": 122.68
+    }
+  },
+  {
+    "device_id": "DEV-00001",
+    "ts": "2026-11-27T13:45:02Z",
+    "temp_c": -5.53,
+    "humidity": 82.31,
+    "pm25": 10.27,
+    "battery_pct": 89,
+    "rssi": -44,
+    "metrics": {
+      "temp_c": -5.53,
+      "humidity": 82.31,
+      "pm25": 10.27
+    }
+  }
+]
