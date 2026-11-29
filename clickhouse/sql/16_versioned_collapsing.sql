@@ -1,8 +1,10 @@
 -- =============================================================================
--- 16_versioned_collapsing.sql — VersionedCollapsingMergeTree (Sign, Version)
--- Домен: TransitPulse (споры по поездкам, out-of-order CDC)
--- Документация: docs/clickhouse/mergetree-family.md
+-- 16_versioned_collapsing.sql — VersionedCollapsingMergeTree (Sign + Version; CDC — события не по порядку)
+-- Зачем: корректно сворачивать споры по поездкам, пришедшие out-of-order.
+-- Домен: TransitPulse
 -- =============================================================================
+
+
 
 CREATE DATABASE IF NOT EXISTS polylake;
 

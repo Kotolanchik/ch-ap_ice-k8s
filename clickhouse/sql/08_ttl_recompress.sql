@@ -1,8 +1,9 @@
 -- =============================================================================
--- 08_ttl_recompress.sql — TTL RECOMPRESS
--- Домен: TransitPulse (треки) / SensorGrid (payload)
--- Документация: docs/clickhouse/ttl-complete.md
+-- 08_ttl_recompress.sql — TTL RECOMPRESS (пересжатие codec со временем)
+-- Зачем: после hot-периода сжать сильнее (ZSTD), экономия без немедленного DELETE.
+-- Домен: TransitPulse (треки) / SensorGrid
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS demo;
 

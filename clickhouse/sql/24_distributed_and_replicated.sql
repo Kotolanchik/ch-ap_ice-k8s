@@ -1,8 +1,9 @@
 -- =============================================================================
--- 24_distributed_and_replicated.sql — Distributed + Replicated (кластер)
--- Домен: TransitPulse (поездки на кластере)
--- Документация: docs/clickhouse/engines-overview.md, keeper-and-replication.md
+-- 24_distributed_and_replicated.sql — Distributed + ReplicatedMergeTree (кластер / реплики)
+-- Зачем: шардирование запросов и отказоустойчивость; на single-node — локальная модель.
+-- Домен: TransitPulse
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS polylake;
 

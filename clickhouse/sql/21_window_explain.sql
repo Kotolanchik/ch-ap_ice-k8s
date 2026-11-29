@@ -1,8 +1,9 @@
 -- =============================================================================
--- 21_window_explain.sql — оконные функции и EXPLAIN
--- Домен: TransitPulse (накопительный fare), SensorGrid (скользящее avg)
--- Документация: docs/clickhouse/window-and-explain.md
+-- 21_window_explain.sql — window functions (оконные функции) + EXPLAIN (план запроса)
+-- Зачем: накопительные суммы / скользящие avg и разбор, как CH читает данные.
+-- Домен: TransitPulse / SensorGrid
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS polylake;
 

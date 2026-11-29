@@ -1,8 +1,9 @@
 -- =============================================================================
--- 01_mergetree_basics.sql — базовый MergeTree, PARTITION BY / ORDER BY
+-- 01_mergetree_basics.sql — MergeTree (базовый движок таблиц): PARTITION BY / ORDER BY
+-- Зачем: понять ключ сортировки и партиции — основа всех движков семейства.
 -- Домен: TransitPulse (поездки)
--- Документация: docs/clickhouse/mergetree-family.md, partitioning-and-keys.md
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS demo;
 

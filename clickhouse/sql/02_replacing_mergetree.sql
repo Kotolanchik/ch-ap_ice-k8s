@@ -1,8 +1,9 @@
 -- =============================================================================
--- 02_replacing_mergetree.sql — ReplacingMergeTree + FINAL / argMax
+-- 02_replacing_mergetree.sql — ReplacingMergeTree (RMT — дедуп по ключу сортировки)
+-- Зачем: хранить актуальную версию строки (заказ) без ручного UPDATE.
 -- Домен: MarketPulse (заказы)
--- Документация: docs/clickhouse/mergetree-family.md
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS demo;
 

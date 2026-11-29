@@ -1,10 +1,9 @@
 -- =============================================================================
--- 17_graphite_mergetree.sql — GraphiteMergeTree (rollup метрик)
--- Домен: SensorGrid (температура как Graphite Path)
--- Документация: docs/clickhouse/mergetree-family.md
--- Примечание: для rollup нужен graphite_rollup в config; на стенде без конфига
---   таблица создаётся, но правила агрегации возьмут default / могут отличаться.
+-- 17_graphite_mergetree.sql — GraphiteMergeTree (rollup метрик по правилам Graphite)
+-- Зачем: хранить time-series пути (Path/Time/Value) с автоматической свёрткой.
+-- Домен: SensorGrid
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS polylake;
 

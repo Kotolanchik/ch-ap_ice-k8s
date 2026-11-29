@@ -1,8 +1,9 @@
 -- =============================================================================
--- 03_aggregating_mergetree_mv.sql — AMT + State/Merge + incremental MV
+-- 03_aggregating_mergetree_mv.sql — AggregatingMergeTree (AMT) + MV (материализованное представление)
+-- Зачем: инкрементальные агрегаты (State/Merge) без пересчёта всей истории.
 -- Домен: SensorGrid (телеметрия)
--- Документация: docs/clickhouse/materialize-views.md, mergetree-family.md
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS demo;
 

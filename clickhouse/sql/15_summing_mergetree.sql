@@ -1,8 +1,9 @@
 -- =============================================================================
--- 15_summing_mergetree.sql — SummingMergeTree + «totalling» MV-паттерн
--- Домен: MarketPulse (клики/показы по SKU)
--- Документация: docs/clickhouse/mergetree-family.md, materialize-views.md
+-- 15_summing_mergetree.sql — SummingMergeTree (SMT — суммирование по ключу при merge)
+-- Зачем: счётчики кликов/показов по SKU без тяжёлых GROUP BY на чтении.
+-- Домен: MarketPulse
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS demo;
 

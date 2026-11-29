@@ -1,8 +1,9 @@
 -- =============================================================================
--- 26_partitions_attach_detach.sql — партиции, ATTACH / DETACH / DROP PARTITION
--- Домен: TransitPulse (архив месяцев поездок)
--- Документация: docs/clickhouse/partitioning-and-keys.md, architecture.md
+-- 26_partitions_attach_detach.sql — partition (партиция): ATTACH / DETACH / DROP PARTITION
+-- Зачем: отцепить месяц поездок в архив или удалить целиком без построчного DELETE.
+-- Домен: TransitPulse
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS polylake;
 

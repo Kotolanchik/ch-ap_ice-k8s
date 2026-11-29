@@ -1,11 +1,9 @@
 -- =============================================================================
--- 07_ttl_to_disk_volume.sql — TTL TO DISK / TO VOLUME
--- Домен: SensorGrid / MarketPulse tiered storage
--- Документация: docs/clickhouse/ttl-complete.md
---
--- ВАЖНО: требует storage_policy 'tiered' в config ClickHouse (hot/cold disks).
--- На чистом Compose без policy этот скрипт покажет идею схемы и fallback-комментарии.
+-- 07_ttl_to_disk_volume.sql — TTL TO DISK / TO VOLUME (tiered storage — горячий/холодный диск)
+-- Зачем: свежие данные на fast disk, старые — на дешёвый; потом DELETE.
+-- Домен: SensorGrid / MarketPulse
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS demo;
 

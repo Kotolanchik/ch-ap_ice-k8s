@@ -1,8 +1,10 @@
 -- =============================================================================
--- 20_mutations_lightweight_delete.sql — мутации vs lightweight DELETE vs Replacing tombstone
--- Домен: MarketPulse (заказы), SensorGrid (debug устройства)
--- Документация: docs/clickhouse/mutations-and-deletes.md
+-- 20_mutations_lightweight_delete.sql — mutation (мутация) vs lightweight DELETE vs tombstone (флаг «удалено»)
+-- Зачем: выбрать способ правки/удаления: фоновая мутация, быстрый DELETE или Replacing-флаг.
+-- Домен: MarketPulse / SensorGrid
 -- =============================================================================
+
+
 
 CREATE DATABASE IF NOT EXISTS polylake;
 

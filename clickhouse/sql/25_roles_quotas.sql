@@ -1,9 +1,9 @@
 -- =============================================================================
--- 25_roles_quotas.sql — роли, профили, квоты (ACCESS MANAGEMENT)
--- Домен: MarketPulse (изоляция seller), TransitPulse (read-only BI)
--- Документация: docs/clickhouse/security-quotas.md
--- Требуется право CREATE USER / ROLE (часто только default на локальном стенде).
+-- 25_roles_quotas.sql — roles / quotas (роли и квоты запросов) — ACCESS MANAGEMENT
+-- Зачем: изоляция seller и read-only BI без доступа ко всем данным.
+-- Домен: MarketPulse / TransitPulse
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS polylake;
 

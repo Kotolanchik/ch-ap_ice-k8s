@@ -1,8 +1,9 @@
 -- =============================================================================
--- 19_skipping_indexes.sql — data-skipping indexes
--- Домен: MarketPulse (клики по SKU), TransitPulse (комментарии споров)
--- Документация: docs/clickhouse/indexes.md
+-- 19_skipping_indexes.sql — data-skipping index (индекс пропуска гранул: bloom / minmax / ngram)
+-- Зачем: ускорить фильтры по SKU/seller/тексту без смены ORDER BY.
+-- Домен: MarketPulse / TransitPulse
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS polylake;
 

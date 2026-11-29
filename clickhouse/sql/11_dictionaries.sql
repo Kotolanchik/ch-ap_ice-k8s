@@ -1,7 +1,9 @@
 -- =============================================================================
--- 11_dictionaries.sql — Dictionaries для SKU/category (MarketPulse)
--- Документация: docs/clickhouse/dictionaries.md
+-- 11_dictionaries.sql — dictionary (словарь — справочник в памяти)
+-- Зачем: быстрый lookup SKU/category без JOIN на каждое событие клика.
+-- Домен: MarketPulse
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS demo;
 

@@ -1,8 +1,9 @@
 -- =============================================================================
--- 09_ttl_column.sql — Column-level TTL
--- Домен: TransitPulse (обнуление тяжёлого geojson)
--- Документация: docs/clickhouse/ttl-complete.md
+-- 09_ttl_column.sql — column-level TTL (срок жизни отдельной колонки)
+-- Зачем: обнулить тяжёлый geojson раньше, чем удалить всю строку поездки.
+-- Домен: TransitPulse
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS demo;
 

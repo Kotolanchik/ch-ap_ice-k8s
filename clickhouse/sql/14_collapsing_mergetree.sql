@@ -1,8 +1,9 @@
 -- =============================================================================
--- 14_collapsing_mergetree.sql — CollapsingMergeTree (Sign)
--- Домен: TransitPulse (статус поездки)
--- Документация: docs/clickhouse/mergetree-family.md
+-- 14_collapsing_mergetree.sql — CollapsingMergeTree (Sign: +1/−1 сворачивание версий)
+-- Зачем: менять состояние сущности (статус поездки) вставками, без UPDATE.
+-- Домен: TransitPulse
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS demo;
 

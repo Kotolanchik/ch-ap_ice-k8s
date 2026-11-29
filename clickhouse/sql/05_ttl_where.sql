@@ -1,8 +1,9 @@
 -- =============================================================================
--- 05_ttl_where.sql — TTL DELETE WHERE (условное удаление)
--- Домен: SensorGrid (алерты разной severity)
--- Документация: docs/clickhouse/ttl-complete.md
+-- 05_ttl_where.sql — TTL DELETE WHERE (условное удаление по severity)
+-- Зачем: debug/info живут меньше, чем critical; гибкая политика хранения.
+-- Домен: SensorGrid (алерты)
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS demo;
 

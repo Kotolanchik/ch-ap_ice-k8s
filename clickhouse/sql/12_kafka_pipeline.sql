@@ -1,11 +1,9 @@
 -- =============================================================================
--- 12_kafka_pipeline.sql — Kafka engine + MV (TransitPulse trip events)
--- Документация: docs/clickhouse/kafka-engine.md
---
--- Самодостаточный режим: эмулируем Kafka-таблицу через обычный MergeTree staging,
--- затем тот же паттерн MV → MergeTree. Блок с ENGINE=Kafka закомментирован —
--- раскомментируйте, когда брокер kafka:9092 доступен в Compose.
+-- 12_kafka_pipeline.sql — Kafka engine + MV (конвейер: брокер → staging → MergeTree)
+-- Зачем: поток событий поездок без ручных INSERT; на стенде — эмуляция через MergeTree.
+-- Домен: TransitPulse
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS demo;
 

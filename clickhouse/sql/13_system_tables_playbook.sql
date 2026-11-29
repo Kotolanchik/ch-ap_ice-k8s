@@ -1,8 +1,9 @@
 -- =============================================================================
--- 13_system_tables_playbook.sql — debugging playbook через system.*
--- Документация: docs/clickhouse/system-tables.md, monitoring.md
--- Требует, чтобы demo-таблицы из других скриптов уже существовали (опционально).
+-- 13_system_tables_playbook.sql — system.* (служебные таблицы): playbook отладки
+-- Зачем: смотреть parts, merges, queries, mutations — диагностика живого кластера.
+-- Домен: ops / все демо-таблицы
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS demo;
 

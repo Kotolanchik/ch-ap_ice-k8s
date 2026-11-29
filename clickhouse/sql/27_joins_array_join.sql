@@ -1,8 +1,9 @@
 -- =============================================================================
--- 27_joins_array_join.sql — JOIN алгоритмы и ARRAY JOIN
--- Домен: SensorGrid (массивы показаний), MarketPulse (справочник SKU)
--- Документация: docs/clickhouse/joins-and-arrays.md
+-- 27_joins_array_join.sql — JOIN-алгоритмы и ARRAY JOIN (разворот массива в строки)
+-- Зачем: связать справочник SKU и развернуть readings[] в плоские точки.
+-- Домен: SensorGrid / MarketPulse
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS polylake;
 

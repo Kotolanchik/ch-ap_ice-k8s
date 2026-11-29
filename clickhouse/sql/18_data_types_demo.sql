@@ -1,8 +1,9 @@
 -- =============================================================================
--- 18_data_types_demo.sql — типы данных PolyLake
--- Домены: TransitPulse, MarketPulse, SensorGrid
--- Документация: docs/clickhouse/data-types.md
+-- 18_data_types_demo.sql — типы данных ClickHouse (UUID, Decimal, Map, Array, Nested…)
+-- Зачем: шпаргалка типов под домены PolyLake в одной таблице-витрине.
+-- Домен: TransitPulse / MarketPulse / SensorGrid
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS polylake;
 

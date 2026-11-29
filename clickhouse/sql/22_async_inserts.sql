@@ -1,8 +1,9 @@
 -- =============================================================================
--- 22_async_inserts.sql — батчинг и async_insert
--- Домен: SensorGrid (мелкие HTTP вставки)
--- Документация: docs/clickhouse/inserts.md
+-- 22_async_inserts.sql — async_insert (асинхронная вставка) и батчинг мелких INSERT
+-- Зачем: HTTP ping от устройств не создавать тысячу parts; буфер на стороне сервера.
+-- Домен: SensorGrid
 -- =============================================================================
+
 
 CREATE DATABASE IF NOT EXISTS polylake;
 
