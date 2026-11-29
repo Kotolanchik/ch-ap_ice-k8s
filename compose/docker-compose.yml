@@ -280,6 +280,143 @@ services:
       - polylake
     restart: unless-stopped
 
+  # ---------------------------------------------------------------------------
+  # analytics profile: Airflow (LocalExecutor + Postgres) + Metabase
+  #   docker compose --profile analytics up -d --build
+  # Does NOT affect default / ha stacks.
+  # ---------------------------------------------------------------------------
+  airflow-postgres:
+    image: postgres:16-alpine
+    container_name: polylake-airflow-pg
+    profiles: ["analytics"]
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    ports:
+      - "${AIRFLOW_PG_PORT:-5433}:5432"
+    volumes:
+      - airflow_pg_data:/var/lib/postgresql/data
+    networks:
+      - polylake
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  airflow-init:
+    image: apache/airflow:2.9.3-python3.12
+    container_name: polylake-airflow-init
+    profiles: ["analytics"]
+    depends_on:
+      airflow-postgres:
+        condition: service_healthy
+    environment: &airflow-common-env
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-postgres/airflow
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:-d6Bw5uFqF2oG8xK1nP9sR3tV7wY0zA4cE6hJ8kL1mN5=}
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "true"
+      AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_USER:-admin}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_PASSWORD:-admin}
+    volumes:
+      - ../airflow/dags:/opt/airflow/dags
+      - airflow_logs:/opt/airflow/logs
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        set -e
+        airflow db migrate
+        airflow users create \
+          --username "$${_AIRFLOW_WWW_USER_USERNAME}" \
+          --password "$${_AIRFLOW_WWW_USER_PASSWORD}" \
+          --firstname Poly \
+          --lastname Lake \
+          --role Admin \
+          --email admin@polylake.local \
+          || true
+        echo 'Airflow init done'
+    networks:
+      - polylake
+    restart: "no"
+
+  airflow-webserver:
+    image: apache/airflow:2.9.3-python3.12
+    container_name: polylake-airflow-web
+    profiles: ["analytics"]
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      clickhouse-01:
+        condition: service_started
+    environment: *airflow-common-env
+    ports:
+      - "${AIRFLOW_PORT:-8088}:8080"
+    volumes:
+      - ../airflow/dags:/opt/airflow/dags
+      - airflow_logs:/opt/airflow/logs
+    command: webserver
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 20s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+    networks:
+      - polylake
+    restart: unless-stopped
+
+  airflow-scheduler:
+    image: apache/airflow:2.9.3-python3.12
+    container_name: polylake-airflow-scheduler
+    profiles: ["analytics"]
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      airflow-webserver:
+        condition: service_started
+    environment: *airflow-common-env
+    volumes:
+      - ../airflow/dags:/opt/airflow/dags
+      - airflow_logs:/opt/airflow/logs
+    command: scheduler
+    networks:
+      - polylake
+    restart: unless-stopped
+
+  metabase:
+    build:
+      context: ../bi
+      dockerfile: Dockerfile.metabase
+    image: polylake-metabase:local
+    container_name: polylake-metabase
+    profiles: ["analytics"]
+    depends_on:
+      clickhouse-01:
+        condition: service_started
+    environment:
+      MB_DB_FILE: /metabase-data/metabase.db
+      MB_PLUGINS_DIR: /plugins
+    ports:
+      - "${METABASE_PORT:-3000}:3000"
+    volumes:
+      - metabase_data:/metabase-data
+      # optional host override if image build could not fetch the driver:
+      - ../bi/plugins:/plugins-host:ro
+    networks:
+      - polylake
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 15
+      start_period: 60s
+    restart: unless-stopped
+
 networks:
   polylake:
     name: polylake
@@ -294,3 +431,6 @@ volumes:
   ch02_data:
   ch02_logs:
   spark_ivy:
+  airflow_pg_data:
+  airflow_logs:
+  metabase_data:

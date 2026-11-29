@@ -2,6 +2,8 @@
 
 Сервисы: **MinIO** (образ `pgsty/silo` — S3-совместимый fork после снятия `minio/minio` с Docker Hub), **Redpanda** (брокер Kafka API), **ClickHouse Keeper** (координация реплик), **ClickHouse-01** (+ CH-02 с profile `ha`), **Iceberg REST Catalog** (HTTP-каталог таблиц), **Trino**, **Spark** (keep-alive контейнер).
 
+Опционально (профиль **`analytics`** — тяжёлые сервисы, не ломают HA): **Apache Airflow** (LocalExecutor + Postgres metastore) и **Metabase** (BI — дашборды к ClickHouse).
+
 ## Ports
 
 | Service | Host port | Inside | Notes |
@@ -20,6 +22,9 @@
 | Iceberg REST | **8181** | 8181 | `tabulario/iceberg-rest` |
 | Trino | **8080** | 8080 | catalog `iceberg` |
 | Spark UI / master | **4040** / **7077** | 4040 / 7077 | keep-alive; `docker exec` |
+| Airflow UI | **8088** | 8080 | profile `analytics`; login `admin`/`admin` |
+| Airflow Postgres | **5433** | 5432 | metastore only |
+| Metabase | **3000** | 3000 | profile `analytics` |
 
 ## Up / Down
 
@@ -32,12 +37,17 @@ docker compose -f compose/docker-compose.yml --env-file compose/.env up -d
 # со вторым CH-узлом
 docker compose -f compose/docker-compose.yml --env-file compose/.env --profile ha up -d
 
+# Airflow + Metabase (не трогает ha)
+docker compose -f compose/docker-compose.yml --env-file compose/.env --profile analytics up -d --build
+
 docker compose -f compose/docker-compose.yml --env-file compose/.env ps
 docker compose -f compose/docker-compose.yml --env-file compose/.env down
 # + volumes: down -v
 ```
 
 Или **bootstrap** (первичная инициализация стенда): `.\scripts\bootstrap.ps1` / `./scripts/bootstrap.sh`
+
+**Analytics:** [`airflow/README.md`](../airflow/README.md), [`bi/README.md`](../bi/README.md). Snapshot reload demo: `.\scripts\demo-snapshot-reload.ps1`.
 
 ## Buckets (minio-init)
 

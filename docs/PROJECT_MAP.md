@@ -18,12 +18,14 @@
 
 | Путь | Что | Зачем | Как |
 |------|-----|-------|-----|
-| `compose/docker-compose.yml` | MinIO, Redpanda, ClickHouse (+ Keeper) | Локальный стенд без Kubernetes (K8s — оркестратор контейнеров) | `docker compose -f compose/docker-compose.yml up -d` |
+| `compose/docker-compose.yml` | MinIO, Redpanda, ClickHouse (+ Keeper); profile `analytics` → Airflow + Metabase | Локальный стенд без Kubernetes (K8s — оркестратор контейнеров) | `docker compose -f compose/docker-compose.yml up -d` (+ `--profile analytics`) |
 | `compose/.env.example` | Шаблон переменных окружения | Документировать порты и пароли | Скопировать в `.env` |
 | [`compose/README.md`](../compose/README.md) | Запуск, порты, тома (volumes) | Операционная шпаргалка | Следовать чеклисту |
+| [`airflow/`](../airflow/README.md) | DAG-и учебные (TTL cold, Iceberg→marts, reload) | Оркестрация lab-сценариев | `--profile analytics`; UI `:8088` |
+| [`bi/`](../bi/README.md) | Metabase + ClickHouse driver | BI над `marts.*` | UI `:3000` |
 
 **Бакеты MinIO (S3-совместимое объектное хранилище):** `warehouse`, `clickhouse-backups`, `raw`  
-**Порты (см. compose README):** MinIO API `9000`, консоль `9001`, Redpanda Kafka `9092`, админ `9644`, ClickHouse HTTP `8123`/`8124`, native `9002`/`9003`.
+**Порты (см. compose README):** MinIO API `9000`, консоль `9001`, Redpanda Kafka `9092`, админ `9644`, ClickHouse HTTP `8123`/`8124`, native `9002`/`9003`; Airflow `8088`, Metabase `3000`.
 
 ---
 
@@ -33,7 +35,7 @@
 |------|-----|-------|-----|
 | [`clickhouse/README.md`](../clickhouse/README.md) | Исчерпывающий индекс CH | Структура, Compose, плейлист 01–27, порядок интервью | Читать |
 | `clickhouse/docker/` | XML config.d / users.d | Keeper endpoint, macros, remote_servers, hot/cold | Монтируется в Compose; [`docker/README.md`](../clickhouse/docker/README.md) |
-| **`clickhouse/sql/`** | **27 SQL-демо** (`01`–`27`) | MergeTree*, TTL, MV, Kafka, ops, JOIN… | `docker exec -i polylake-ch-01 clickhouse-client --multiquery` |
+| **`clickhouse/sql/`** | SQL-демо (`01`–`30`) + `datavault/` + `marts/` | MergeTree*, TTL→cold, DV2, Kafka, ops, JOIN… | `docker exec -i polylake-ch-01 clickhouse-client --multiquery` |
 | `clickhouse/benchmarks/` | B01–B03 | MT vs RMT, MV vs Projection, TTL | HTTP `:8123` / native `:9002` |
 | [`docs/clickhouse/`](clickhouse/README.md) | Тематические статьи по CH | Теория + связь с доменами | См. [`docs/clickhouse/README.md`](clickhouse/README.md) |
 
@@ -98,6 +100,7 @@
 |------|-----|-------|-----|
 | `bootstrap.ps1` / `.sh` | Каталоги + Compose + ожидание + бакеты/топики | Инфраструктура «одной командой» (bootstrap) | Из корня репо |
 | `smoke.ps1` / `.sh` | Health-check: MinIO, Redpanda, `SELECT` в CH | smoke (дымовая проверка) после bootstrap | После bootstrap |
+| `demo-snapshot-reload.ps1` / `.sh` | Snapshot A(bad)→B(good) → reload marts → Metabase URL | E2E time travel / mart reload | После CH (+ опц. Spark/analytics) |
 | `generate-data.ps1` / `.sh` | Обёртка над `run_all.py` | Единый UX Windows/Linux | `-Count`, `-Domain` |
 
 ---

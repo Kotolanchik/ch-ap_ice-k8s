@@ -50,7 +50,8 @@ SQL **16–27** используют базу `polylake`; **01–15** — час
 | [mergetree-family.md](./mergetree-family.md) | MergeTree*, RMT, SMT, AMT, Collapsing, VersionedCollapsing, Graphite, Replicated | `01`–`03`, `14`–`17` |
 | [engines-overview.md](./engines-overview.md) | Log, Memory, Buffer, Distributed, Merge, S3, Iceberg, Null, PostgreSQL stub (заглушка — учебный federated-движок без полного стенда)… | `24` |
 | [partitioning-and-keys.md](./partitioning-and-keys.md) | PARTITION BY, ORDER BY, skip indexes | `01`, `10`, `26` |
-| [ttl-complete.md](./ttl-complete.md) | Все варианты TTL | `04`–`09` |
+| [ttl-complete.md](./ttl-complete.md) | Все варианты TTL | `04`–`09`, `30` |
+| [ttl-cold-volume.md](./ttl-cold-volume.md) | TTL TO VOLUME → cold disk (`hot_cold`/`tiered`) | `07`, `30` |
 
 ### Вычисления и ускорение запросов
 
@@ -89,6 +90,9 @@ SQL **16–27** используют базу `polylake`; **01–15** — час
 | [05_ttl_where.sql](../../clickhouse/sql/05_ttl_where.sql) | TTL WHERE |
 | [06_ttl_group_by_set.sql](../../clickhouse/sql/06_ttl_group_by_set.sql) | TTL GROUP BY … SET |
 | [07_ttl_to_disk_volume.sql](../../clickhouse/sql/07_ttl_to_disk_volume.sql) | TTL TO DISK / TO VOLUME |
+| [30_ttl_to_cold_volume.sql](../../clickhouse/sql/30_ttl_to_cold_volume.sql) | Aged data → `disk_name=cold` via MATERIALIZE TTL |
+| [datavault/](../../clickhouse/sql/datavault/) | Data Vault 2.0 TransitPulse (hub/link/sat) |
+| [marts/01_iceberg_snapshot_marts.sql](../../clickhouse/sql/marts/01_iceberg_snapshot_marts.sql) | Staging/marts для snapshot reload + Metabase |
 | [08_ttl_recompress.sql](../../clickhouse/sql/08_ttl_recompress.sql) | TTL RECOMPRESS |
 | [09_ttl_column.sql](../../clickhouse/sql/09_ttl_column.sql) | Column-level TTL |
 | [10_projections.sql](../../clickhouse/sql/10_projections.sql) | Projections |

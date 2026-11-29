@@ -1,15 +1,20 @@
-<!-- Hot/cold volumes demo for TTL TO DISK / TO VOLUME (SensorGrid) -->
+<!-- Hot/cold volumes for TTL TO DISK / TO VOLUME (SensorGrid tiered storage) -->
+<!-- Policies: hot_cold (canonical) and tiered (alias — same layout for docs/SQL demos) -->
 <clickhouse>
     <storage_configuration>
         <disks>
             <default>
+                <!-- Built-in default disk under /var/lib/clickhouse/ -->
                 <keep_free_space_bytes>10485760</keep_free_space_bytes>
             </default>
             <cold>
+                <!-- Separate path (same named volume in Compose is fine for local demo) -->
                 <path>/var/lib/clickhouse/cold/</path>
+                <keep_free_space_bytes>10485760</keep_free_space_bytes>
             </cold>
         </disks>
         <policies>
+            <!-- Canonical policy name used by sql/30_ttl_to_cold_volume.sql -->
             <hot_cold>
                 <volumes>
                     <hot>
@@ -19,8 +24,21 @@
                         <disk>cold</disk>
                     </cold>
                 </volumes>
+                <!-- 0 = do not auto-move by size; only TTL / manual moves -->
                 <move_factor_max_part_size>0</move_factor_max_part_size>
             </hot_cold>
+            <!-- Alias for docs that say storage_policy = 'tiered' -->
+            <tiered>
+                <volumes>
+                    <hot>
+                        <disk>default</disk>
+                    </hot>
+                    <cold>
+                        <disk>cold</disk>
+                    </cold>
+                </volumes>
+                <move_factor_max_part_size>0</move_factor_max_part_size>
+            </tiered>
         </policies>
     </storage_configuration>
 </clickhouse>

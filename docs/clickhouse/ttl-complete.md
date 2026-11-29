@@ -136,7 +136,9 @@ SETTINGS storage_policy = 'tiered';
 
 Также: `TO DISK 'cold'`.
 
-Runnable: [`clickhouse/sql/07_ttl_to_disk_volume.sql`](../../clickhouse/sql/07_ttl_to_disk_volume.sql)
+Runnable: [`clickhouse/sql/07_ttl_to_disk_volume.sql`](../../clickhouse/sql/07_ttl_to_disk_volume.sql)  
+Полный прогон с aged/fresh + сводка `disk_name`: [`clickhouse/sql/30_ttl_to_cold_volume.sql`](../../clickhouse/sql/30_ttl_to_cold_volume.sql)  
+Конфиг и команды: [`ttl-cold-volume.md`](ttl-cold-volume.md) (`storage_policy` = `hot_cold` или alias `tiered`).
 
 **MarketPulse:** клики 14 дней на hot, затем cold; заказы дольше на hot из‑за споров.
 

@@ -18,7 +18,8 @@ GitHub: [Kotolanchik/ch-ap_ice-k8s](https://github.com/Kotolanchik/ch-ap_ice-k8s
 | Потоки | **Redpanda** (Kafka API) |
 | Озеро | **Apache Iceberg** (`lakehouse/`) |
 | OLAP | **ClickHouse** + Keeper (`clickhouse/sql/01`–`27`) |
-| Оркестрация | **Kubernetes** / **kind** (`k8s/`) |
+| Оркестрация | **Kubernetes** / **kind** (`k8s/`); **Airflow** (`--profile analytics`) |
+| BI | **Metabase** (`bi/`, profile `analytics`) |
 
 Домены: **TransitPulse** · **MarketPulse** · **SensorGrid**.
 
@@ -62,8 +63,9 @@ python -m pip install -r requirements.txt
 
 | Фаза | Статус |
 |------|--------|
-| Compose + ClickHouse SQL 01–29 | ✅ (+ HA multi-shard/quorum) |
+| Compose + ClickHouse SQL 01–30 | ✅ (+ HA multi-shard/quorum; TTL→cold) |
 | Iceberg SQL + Spark/Trino e2e | ✅ Compose; см. RUN_LOG |
+| Data Vault 2.0 / Airflow / Metabase | ✅ profile `analytics`; `docs/datavault`, `airflow/`, `bi/` |
 | kind / manifests / Helm | ✅ coexist + safe manifests; full Deploy отдельно |
 | HTML-курс `course/` | ✅ 12 глав |
 | Облако | 🔲 отложено (local-first) |

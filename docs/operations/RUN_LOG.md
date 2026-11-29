@@ -7,6 +7,51 @@
 
 ---
 
+## 2026-11-29 — curriculum platform: TTL cold, Data Vault, Airflow, Metabase, snapshot-reload
+
+### Добавлено в репозиторий
+
+| Компонент | Путь / как | Порты |
+|-----------|------------|-------|
+| TTL → cold volume | `storage.xml` policies `hot_cold`+`tiered`; SQL `07` + **`30_ttl_to_cold_volume.sql`**; docs [`ttl-cold-volume.md`](../clickhouse/ttl-cold-volume.md) | — |
+| Data Vault 2.0 TransitPulse | `clickhouse/sql/datavault/` + [`docs/datavault/README.md`](../datavault/README.md) | — |
+| Airflow (LocalExecutor + PG) | Compose **`--profile analytics`**; DAGs `ch_ttl_cold_monitor`, `iceberg_snapshot_to_ch_marts`, `reload_marts_from_snapshot` | **8088** (UI), **5433** (metastore) |
+| Metabase | profile `analytics`; [`bi/README.md`](../../bi/README.md) | **3000** |
+| Snapshot reload demo | `scripts/demo-snapshot-reload.ps1` / `.sh` → marts + Metabase URL | — |
+
+```powershell
+# TTL cold (нужен живой CH + смонтированный storage.xml)
+Get-Content clickhouse\sql\30_ttl_to_cold_volume.sql -Raw |
+  docker exec -i polylake-ch-01 clickhouse-client --multiquery
+
+# DV2
+Get-Content clickhouse\sql\datavault\01_raw_transitpulse.sql -Raw |
+  docker exec -i polylake-ch-01 clickhouse-client --multiquery
+# … 02_hubs, 03_links, 04_satellites
+
+# Analytics stack
+docker compose -f compose/docker-compose.yml --env-file compose/.env --profile analytics up -d --build
+
+# E2E snapshot A(bad) → B(good) reload
+.\scripts\demo-snapshot-reload.ps1
+# → Metabase http://127.0.0.1:3000  Airflow http://127.0.0.1:8088
+```
+
+**Ожидаемые DAG ids:** `ch_ttl_cold_monitor` · `iceberg_snapshot_to_ch_marts` · `reload_marts_from_snapshot`.  
+**HA не затронут:** analytics — отдельный profile; базовый `up -d` и `--profile ha` без изменений поведения.
+
+### Evidence (локальный прогон 2026-11-29)
+
+| Check | Result |
+|-------|--------|
+| `system.disks` / `storage_policies` | ✅ `cold` + `hot_cold`/`tiered` |
+| `30_ttl_to_cold_volume.sql` | ✅ aged parts `disk_name=cold` (9 rows), fresh `default` (5) |
+| DV `01`–`04` | ✅ hubs 12/5, link 12, sat history trip-1 seed→correction |
+| `demo-snapshot-reload.ps1` | ✅ A gmv=1950 → B gmv=17600; Metabase URL printed |
+| Spark Iceberg multi-snapshot | ⏭/retry after UTF-8 BOM fix in `.ps1`; CH-only labels работают |
+
+---
+
 ## 2026-11-29 (Phase 0 close) — multi-shard, quorum, ON CLUSTER, MoR→CH, kind docs
 
 ### Матрица Phase 0

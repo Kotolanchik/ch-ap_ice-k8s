@@ -39,7 +39,7 @@ XML-конфигурация **ClickHouse Server**, которую Docker Compos
 | `keeper.xml` | Секция `<zookeeper>`: хост `clickhouse-keeper-01:9181` | Чтобы ReplicatedMergeTree и DDL ON CLUSTER могли говорить с Keeper |
 | `remote_servers.xml` | Кластеры **`polylake`** (1 shard × 2 replicas, HA) и **`polylake_ms`** (2 shards × 1 replica, multi-shard) | HA / quorum / Distributed; multi-shard — `sql/29_*.sql`; вторая нода — `--profile ha` |
 | `../macros/ch-01.xml` / `ch-02.xml` | Per-node macros (`cluster`/`shard`/`replica`); оба узла **`shard=01`** (HA-реплики) | Монтируются как `config.d/macros.xml`. RMT multi-shard с разными `{shard}` на 2 нодах сломал бы HA — см. ниже |
-| `storage.xml` | Диски `default` + `cold`, policy **`hot_cold`** | Учебный tiered storage под TTL TO VOLUME (SensorGrid); см. `sql/07_ttl_to_disk_volume.sql` |
+| `storage.xml` | Диски `default` + `cold`, policies **`hot_cold`** и alias **`tiered`** | TTL TO VOLUME (SensorGrid); `sql/07_*.sql`, `sql/30_ttl_to_cold_volume.sql`; [`docs/clickhouse/ttl-cold-volume.md`](../../docs/clickhouse/ttl-cold-volume.md) |
 
 HA smoke: разные `{replica}` на CH-01/CH-02 + Keeper `listen_host=0.0.0.0` — см. [`docs/operations/RUN_LOG.md`](../../docs/operations/RUN_LOG.md).
 

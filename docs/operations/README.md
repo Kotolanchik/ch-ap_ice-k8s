@@ -17,6 +17,8 @@
 | **Iceberg REST Catalog** | ✅ `polylake-iceberg-rest` `:8181` | ❌ нет **Deployment** (деплой — контроллер stateless-нагрузки) | `tabulario/iceberg-rest` + MinIO `s3://warehouse/` |
 | **Apache Spark** | ⚪ `polylake-spark` keep-alive | **CronJob** (задача по расписанию) со stub-образом | Python jobs — stub в `lakehouse/spark/jobs/` |
 | **Trino** | ✅ `polylake-trino` `:8080` | **Ingress** (вход HTTP в кластер) → `trino` | Каталог `iceberg` → REST |
+| **Airflow** | ✅ profile `analytics` `:8088` | ❌ | LocalExecutor + Postgres; DAGs в `airflow/dags/` |
+| **Metabase** | ✅ profile `analytics` `:3000` | ❌ | BI → ClickHouse HTTP 8123; [`bi/README.md`](../../bi/README.md) |
 
 Primary local stack — **Docker Compose** + `scripts/bootstrap.*` (**bootstrap** — первичный запуск). Kind — отдельный трек K8s (бинарь может отсутствовать).
 
@@ -44,6 +46,9 @@ Primary local stack — **Docker Compose** + `scripts/bootstrap.*` (**bootstrap*
 # 1b) HA: второй узел ClickHouse + уже включённые REST/Trino/Spark
 docker compose -f compose/docker-compose.yml --env-file compose/.env --profile ha up -d
 
+# 1c) Analytics: Airflow + Metabase
+docker compose -f compose/docker-compose.yml --env-file compose/.env --profile analytics up -d --build
+
 # 2) Health-check
 .\scripts\smoke.ps1
 
@@ -69,6 +74,12 @@ python lakehouse/spark/jobs/ingest_transitpulse.py
 # 8) kind (отдельный трек; нужен бинарь — см. k8s/kind/README.md)
 kind create cluster --config k8s/kind/cluster.yaml
 kubectl apply -f k8s/manifests/namespace.yaml,k8s/manifests/minio.yaml,k8s/manifests/redpanda.yaml,k8s/manifests/clickhouse.yaml
+
+# 9) TTL → cold + snapshot reload demo
+Get-Content clickhouse\sql\30_ttl_to_cold_volume.sql -Raw |
+  docker exec -i polylake-ch-01 clickhouse-client --multiquery
+.\scripts\demo-snapshot-reload.ps1
+# Metabase: http://127.0.0.1:3000  Airflow: http://127.0.0.1:8088
 ```
 
-Подробности и оговорки — в [`day-to-day.md`](day-to-day.md).
+Подробности и оговорки — в [`day-to-day.md`](day-to-day.md). TTL cold: [`docs/clickhouse/ttl-cold-volume.md`](../clickhouse/ttl-cold-volume.md). Data Vault: [`docs/datavault/README.md`](../datavault/README.md).
