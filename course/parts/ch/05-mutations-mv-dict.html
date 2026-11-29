@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Мутации · MV · проекции · словари — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part I · ClickHouse · 45 мин</p>
+      <h1>Мутации · MV · проекции · словари</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Развести mutation / LWD / is_deleted.</li>
+      <li>Сравнить MV vs projection vs dictionary.</li>
+      </ul>
+    </section>
+
+    <p><strong>mutation</strong> (мутация) — фоновая перепись parts. <strong>LWD</strong> — lightweight delete. MV считает на INSERT; projection хранит альтернативный порядок; dictionary — lookup в памяти.</p>
+    <p><button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/20_mutations_lightweight_delete.sql">Открыть файл · 20_mutations_lightweight_delete.sql</button>
+       <button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/10_projections.sql">Открыть файл · 10_projections.sql</button>
+       <button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/11_dictionaries.sql">Открыть файл · 11_dictionaries.sql</button>
+       <button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/03_aggregating_mergetree_mv.sql">Открыть файл · 03_aggregating_mergetree_mv.sql</button></p>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>MV vs projection vs dictionary</strong>
+        <ul><li><strong>Механизм</strong> — имя</li><li><strong>Когда</strong> — кейс</li><li><strong>Цена</strong> — trade-off</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Механизм</th><th>Когда</th><th>Цена</th></tr></thead>
+          <tbody><tr><td>MV</td><td>готовые агрегаты/ETL в другую таблицу</td><td>дублирование хранения, отладка цепочки</td></tr><tr><td>Projection</td><td>другой ORDER BY внутри той же таблицы</td><td>место на диске, время merge</td></tr><tr><td>Dictionary</td><td>частый JOIN к справочнику</td><td>память, refresh</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps"><li>Прогони 20, 10, 11.</li><li>Сравни plan с projection и без.</li></ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Мутация появится в system.mutations; projection может выбраться автоматически; dictGet вернёт атрибут без JOIN.</p>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> MV или projection?</p>
+      <p><strong>Каркас (60–90 с):</strong> MV — отдельная таблица/пайплайн; projection — прозрачно для SELECT той же таблицы; словарь — не для фактов, для справочников.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Мутации дорогие</li>
+      <li>MV/projection/dict — разные рычаги</li>
+      <li>Не злоупотреблять FINAL</li>
+      </ul>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Iceberg · federation · vs Spark — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part IV · Trino · 30 мин</p>
+      <h1>Iceberg · federation · vs Spark</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Federation use-cases</li>
+      <li>Когда Trino vs Spark</li>
+      </ul>
+    </section>
+
+    <figure class="diagram"><img src="../../assets/img/spark-vs-trino-vs-ch.svg" alt="compare" /><figcaption class="figcap">Роли Spark / Trino / CH</figcaption></figure>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>Trino vs Spark</strong>
+        <ul><li><strong>Критерий</strong> — ось</li><li><strong>Trino</strong> — профиль</li><li><strong>Spark</strong> — профиль</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Критерий</th><th>Trino</th><th>Spark</th></tr></thead>
+          <tbody><tr><td>Интерактивный SQL</td><td>сильный</td><td>слабее latency</td></tr><tr><td>Тяжёлый ETL / rewrite</td><td>не основной</td><td>сильный</td></tr><tr><td>Federation</td><td>сильный</td><td>через connectors/jobs</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Почему не заменить Spark Trino?</p>
+      <p><strong>Каркас (60–90 с):</strong> Разные цены latency и модели исполнения; rewrite/compaction и тяжёлые shuffle — Spark; ad-hoc — Trino.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Iceberg connector</li>
+      <li>Federation</li>
+      <li>Не конкурируют 1:1 со Spark</li>
+      </ul>
+    </section>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <p>Сверьте EXPLAIN Iceberg scan в Trino.</p>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Увидите prune по манифестам.</p>
+    </div>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

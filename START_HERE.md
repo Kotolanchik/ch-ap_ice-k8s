@@ -63,9 +63,9 @@
 | Iceberg теория | [`docs/iceberg/`](docs/iceberg/README.md) (после [iceberg-internals](docs/architecture/iceberg-internals.md)) | REST+Trino ✅; SQL `01`–`12` через Spark SQL e2e |
 | Spark / Trino | [`docs/operations/spark-vs-trino.md`](docs/operations/spark-vs-trino.md) | `run-job.sh` → реальный Iceberg ETL; Trino SELECT |
 | Kubernetes | [`docs/kubernetes/`](docs/kubernetes/README.md) (после [kubernetes-internals](docs/architecture/kubernetes-internals.md)) | kind + `kubectl apply` (cluster-coexist рядом с Compose) |
-| Собеседование | [`docs/INTERVIEW_CHECKLIST.md`](docs/INTERVIEW_CHECKLIST.md) · HTML [`course/chapters/12-interview-matrix.html`](course/chapters/12-interview-matrix.html) | устные ответы + лабы из study-plan |
+| Собеседование | [`docs/INTERVIEW_CHECKLIST.md`](docs/INTERVIEW_CHECKLIST.md) · HTML [`course/parts/practice/02-interview-matrix.html`](course/parts/practice/02-interview-matrix.html) | устные ответы + лабы из study-plan |
+| HTML-учебник | [`course/index.html`](course/index.html) · [`course/README.md`](course/README.md) | Parts 0–VII (`python -m http.server 8765` из корня) |
 | Эксплуатация | [`docs/operations/`](docs/operations/README.md) | day-to-day команды |
-| HTML-учебник | [`course/index.html`](course/index.html) · [`course/README.md`](course/README.md) | главы 01–12 в браузере |
 
 ---
 
@@ -73,13 +73,27 @@
 
 Параллельная «книжная» подача тех же тем: аналогия → модель → лаба → собеседование. Стиль терминов — [`docs/STYLE_RU.md`](docs/STYLE_RU.md).
 
+**Открытие (из корня репо, чтобы работали кнопки «Открыть файл»):**
+
+```bash
+python -m http.server 8765
+```
+
+Браузер: `http://127.0.0.1:8765/course/`
+
 | Что | Путь |
 |-----|------|
-| Обложка / оглавление | [`course/index.html`](course/index.html) |
-| Как открыть локально | [`course/README.md`](course/README.md) (`python -m http.server 8765 --directory course`) |
-| Kubernetes → PolyLake | [`course/chapters/10-kubernetes-polylake.html`](course/chapters/10-kubernetes-polylake.html) |
-| Карта всех лаб | [`course/chapters/11-labs-map.html`](course/chapters/11-labs-map.html) |
-| Interview matrix (48 Q) | [`course/chapters/12-interview-matrix.html`](course/chapters/12-interview-matrix.html) |
+| Обложка / карта Parts | [`course/index.html`](course/index.html) |
+| Самое главное | [`course/essentials.html`](course/essentials.html) |
+| Глоссарий | [`course/glossary.html`](course/glossary.html) |
+| Best practices | [`course/best-practices.html`](course/best-practices.html) |
+| TTL → cold / CH | [`course/parts/ch/04-ttl-partitions.html`](course/parts/ch/04-ttl-partitions.html) |
+| Data Vault 2.0 | [`course/parts/wiring/03-data-vault.html`](course/parts/wiring/03-data-vault.html) |
+| Airflow | [`course/parts/wiring/04-airflow.html`](course/parts/wiring/04-airflow.html) |
+| BI | [`course/parts/wiring/05-bi-dashboards.html`](course/parts/wiring/05-bi-dashboards.html) |
+| Mart reload · snapshot switch | [`course/parts/wiring/06-mart-reload.html`](course/parts/wiring/06-mart-reload.html) |
+| Interview + эталонные ответы | [`course/parts/practice/02-interview-matrix.html`](course/parts/practice/02-interview-matrix.html) |
+| Как устроен курс | [`course/README.md`](course/README.md) |
 
 ---
 

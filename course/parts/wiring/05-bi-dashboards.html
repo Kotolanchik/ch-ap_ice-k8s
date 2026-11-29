@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BI над витринами CH — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part VI · BI · 30 мин</p>
+      <h1>BI над витринами CH</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Подключить BI (Metabase или Superset — что реализует sibling) к CH marts.</li>
+      <li>Объяснить, почему BI не должен читать сырой DV/озеро на горячем пути.</li>
+      </ul>
+    </section>
+
+    <p class="lead">BI смотрит на <strong>marts</strong> в ClickHouse: готовые зёрна, стабильные имена метрик, быстрые сканы. Сырой Iceberg/DV — для инженеров и Trino ad-hoc.</p>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>Слой обслуживания BI</strong>
+        <ul><li><strong>Слой</strong> — где</li><li><strong>Потребитель</strong> — кто</li><li><strong>SLA</strong> — ожидание</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Слой</th><th>Потребитель</th><th>SLA</th></tr></thead>
+          <tbody><tr><td>Iceberg raw/DV</td><td>DE / Trino</td><td>минуты–часы ok</td></tr><tr><td>CH staging</td><td>пайплайн</td><td>внутренний</td></tr><tr><td>CH marts</td><td>BI dashboards</td><td>секунды</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="code-panel">
+      <div class="code-panel__bar">
+        <span>bi/README.md</span>
+        <button type="button" class="btn btn-ghost" data-open-file="bi/README.md">Открыть файл · README.md</button>
+      </div>
+      <pre><code># Ожидаемые пути (sibling):
+# bi/metabase/ или bi/superset/
+# compose сервис bi → CLICKHOUSE_HOST=polylake-ch-01
+<span class="hl-add"># Дашборд: TransitPulse trips_by_city_day</span>
+<span class="hl-add"># Источник: demo.mart_tp_trips_daily</span></code></pre>
+      <div class="code-footnote"><dl><dt>bi/</dt><dd>Канон для демо BI. Пока файла нет — используйте главу как ТЗ.</dd></dl></div>
+    </div>
+
+    <div class="callout callout-info"><p class="callout-title">Связь с snapshot switch</p>
+    <p>После reload marts BI либо кеши сбрасываются, либо читают атомарно переключённую таблицу/view — см. следующую главу.</p></div>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps">
+        <li>Найдите сервис BI в compose (если sibling добавил).</li>
+        <li>Подключите JDBC/HTTP к CH и постройте 1 график по mart.</li>
+      </ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Дашборд покажет агрегаты из MergeTree; после mart reload цифры обновятся без смены SQL в BI (если имя mart стабильно).</p>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Почему BI не в Trino на озере для CEO-дашборда?</p>
+      <p><strong>Каркас (60–90 с):</strong> Latency и предсказуемость: marts в CH; озеро — история и гибкость; гибрид допустим для ad-hoc.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>BI → CH marts</li>
+      <li>Стабильные имена витрин</li>
+      <li>Путь bi/ в репо</li>
+      </ul>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

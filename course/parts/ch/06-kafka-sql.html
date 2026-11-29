@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kafka · SQL · JOINs · EXPLAIN — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part I · ClickHouse · 40 мин</p>
+      <h1>Kafka · SQL · JOINs · EXPLAIN</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Собрать Kafka Engine → MV → MergeTree.</li>
+      <li>Объяснить JOIN/WINDOW и читать EXPLAIN.</li>
+      </ul>
+    </section>
+
+    <p>Hot path TransitPulse: Redpanda (Kafka) → Kafka engine → MV → MergeTree. SQL: JOINs, ARRAY JOIN, WINDOW, EXPLAIN, async_insert.</p>
+    <p><button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/12_kafka_pipeline.sql">Открыть файл · 12_kafka_pipeline.sql</button>
+       <button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/27_joins_array_join.sql">Открыть файл · 27_joins_array_join.sql</button>
+       <button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/21_window_explain.sql">Открыть файл · 21_window_explain.sql</button>
+       <button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/22_async_inserts.sql">Открыть файл · 22_async_inserts.sql</button></p>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps"><li>12_kafka_pipeline после bootstrap.</li><li>EXPLAIN на оконном запросе из 21.</li></ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Строки появятся в целевой MergeTree через MV; EXPLAIN покажет пайплайн операторов.</p>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Как забрать Kafka в ClickHouse?</p>
+      <p><strong>Каркас (60–90 с):</strong> Kafka engine как «кран» → MV как провод → MergeTree как склад; не SELECT * из Kafka напрямую в проде без контроля.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Kafka→MV→MT</li>
+      <li>JOIN осторожно на больших</li>
+      <li>EXPLAIN — инструмент диагностики</li>
+      </ul>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

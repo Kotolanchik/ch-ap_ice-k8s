@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Архитектура и MergeTree — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part I · ClickHouse · 45 мин</p>
+      <h1>Архитектура и MergeTree</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Объяснить columnar + parts + merge + granule + sparse index.</li>
+      <li>Развести PRIMARY KEY, ORDER BY, PARTITION BY.</li>
+      <li>Показать префиксное правило фильтра на TransitPulse.</li>
+      </ul>
+    </section>
+
+    <p class="lead">Без этой главы нельзя честно ответить «почему ClickHouse быстрый» и «почему мелкие INSERT убивают стенд».</p>
+    <h2 id="analogy">Аналогия</h2>
+    <p>В OLTP правят строку карандашом. В <strong>MergeTree</strong> кладёте новую брошюру (<strong>part</strong>) после INSERT; библиотекарь ночью склеивает тома (<strong>merge</strong>). Картотека — не на каждую строку, а на пачку ~8192 (<strong>granule</strong>) — это <strong>sparse primary index</strong>.</p>
+    <h2 id="columnar">Почему быстро</h2>
+    <p>Аналитика = мало колонок × много строк. Колоночность + сжатие + partition pruning + sparse index + marks + векторизация.</p>
+    <figure class="diagram"><img src="../../assets/img/ch-parts-granules.svg" alt="parts granules" /><figcaption class="figcap">Единица отсева — granule</figcaption></figure>
+    <figure class="diagram"><img src="../../assets/img/merge-lifecycle.svg" alt="merge lifecycle" /><figcaption class="figcap">Жизненный цикл part → merge</figcaption></figure>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>Ключи MergeTree</strong>
+        <ul><li><strong>Ключ</strong> — имя</li><li><strong>Роль</strong> — что делает</li><li><strong>Типичный выбор</strong> — практика</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ключ</th><th>Роль</th><th>Типичный выбор</th></tr></thead>
+          <tbody><tr><td>ORDER BY</td><td>физический порядок строк</td><td>то, по чему фильтруют</td></tr><tr><td>PRIMARY KEY</td><td>префикс для sparse index</td><td>короче ORDER BY при необходимости</td></tr><tr><td>PARTITION BY</td><td>грубые «папки» parts</td><td>месяц/день, не UUID</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="code-panel">
+      <div class="code-panel__bar">
+        <span>clickhouse/sql/01_mergetree_basics.sql</span>
+        <button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/01_mergetree_basics.sql">Открыть файл · 01_mergetree_basics.sql</button>
+      </div>
+      <pre><code>CREATE TABLE demo.tp_trips_mt (...)
+ENGINE = MergeTree
+PARTITION BY toYYYYMM(started_at)
+<span class="hl-add">ORDER BY (city_id, started_at, trip_id)</span>
+SETTINGS index_granularity = 8192;</code></pre>
+      <div class="code-footnote"><dl><dt>ORDER BY</dt><dd>Низкая→высокая кардинальность: city → time → id. Фильтр без префикса city_id почти не использует индекс.</dd></dl></div>
+    </div>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps">
+        <li>Прогони SQL: <button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/01_mergetree_basics.sql">Открыть файл · 01_mergetree_basics.sql</button></li>
+        <li><code>SELECT … FROM system.parts WHERE table='tp_trips_mt' AND active</code></li>
+        <li><code>EXPLAIN indexes=1</code> с фильтром по city_id+started_at</li>
+      </ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Появятся active parts; EXPLAIN покажет использованные индексы. Мелкие частые INSERT без батчинга раздуют очередь merges.</p>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> PRIMARY KEY в MergeTree — это уникальность?</p>
+      <p><strong>Каркас (60–90 с):</strong> Нет → sparse index по гранулам → ORDER BY задаёт порядок → уникальность не гарантируется → FINAL/движки для дедупа.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Part иммутабелен; merge — фон; OPTIMIZE — ручной рычаг.</li>
+      <li>Sparse index ≠ B-tree; правило префикса обязательно.</li>
+      <li>Мелкие INSERT → too many parts.</li>
+      </ul>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

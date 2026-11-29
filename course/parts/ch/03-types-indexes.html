@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Типы и индексы — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part I · ClickHouse · 35 мин</p>
+      <h1>Типы и индексы</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Выбрать LowCardinality / Decimal / DateTime64 / Array осознанно.</li>
+      <li>Объяснить secondary (skipping) indexes и когда они помогают.</li>
+      </ul>
+    </section>
+
+    <p>Типы влияют на сжатие и CPU. Skipping index (вторичный индекс пропуска гранул) — дополнение к sparse PK, не замена.</p>
+    <figure class="diagram"><img src="../../assets/img/sparse-index.svg" alt="sparse index" /><figcaption class="figcap">Sparse PK vs skipping</figcaption></figure>
+    <p><button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/18_data_types_demo.sql">Открыть файл · 18_data_types_demo.sql</button> <button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/19_skipping_indexes.sql">Открыть файл · 19_skipping_indexes.sql</button></p>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>Типы — быстрый выбор</strong>
+        <ul><li><strong>Тип</strong> — имя</li><li><strong>Когда</strong> — сценарий</li><li><strong>Осторожно</strong> — ловушка</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Тип</th><th>Когда</th><th>Осторожно</th></tr></thead>
+          <tbody><tr><td>LowCardinality(String)</td><td>мало уникальных значений</td><td>не на high-card UUID</td></tr><tr><td>Decimal</td><td>деньги MarketPulse</td><td>не Float для денег</td></tr><tr><td>DateTime64</td><td>субсекунд SensorGrid</td><td>timezone в контракте</td></tr><tr><td>Array / Map / Nested</td><td>события, метки</td><td>дорогие ARRAY JOIN без нужды</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps"><li>Прогони 18 и 19.</li><li>EXPLAIN indexes=1 с и без skip index.</li></ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Увидите разницу в выбранных гранулах; на низкоселективных фильтрах skip index бесполезен.</p>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Чем skipping index отличается от PRIMARY KEY?</p>
+      <p><strong>Каркас (60–90 с):</strong> PK — обязательный sparse по ORDER BY; skipping — доп. структуры (minmax/set/ngrambf/bloom) на гранулах; цена — запись и место.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Тип = сжатие+CPU</li>
+      <li>Skipping ≠ PK</li>
+      <li>Сначала хороший ORDER BY</li>
+      </ul>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

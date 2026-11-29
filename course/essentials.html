@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Самое главное — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="assets/css/course.css" />
+</head>
+<body data-depth="0">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part 0 · Ориентация</p>
+      <h1>Самое главное: стек одной картиной</h1>
+      <p class="lead">
+        Короткий визуальный обзор всего, что должен уметь объяснить DE / Platform DE на собесе
+        про PolyLake-подобный стек. Детали — в частях I–VII.
+      </p>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели</h2>
+      <ul>
+        <li>За 25 минут нарисовать hot/cold path и роли инструментов.</li>
+        <li>Сказать, когда ClickHouse, когда Iceberg+Spark/Trino, когда Airflow и BI.</li>
+        <li>Помнить сценарий: snapshot → mart → BI → switch snapshot → reload.</li>
+      </ul>
+    </section>
+
+    <h2 id="stack">Стек в одном абзаце</h2>
+    <p>
+      Сырые и исторические факты живут в <strong>lakehouse</strong> (озёрный склад — таблицы на object storage + каталог):
+      Apache Iceberg на MinIO (S3-совместимое хранилище). Тяжёлый ETL — Apache Spark.
+      Ad-hoc и federation (федеративные запросы к нескольким источникам) — Trino.
+      Горячая отдача и витрины с низкой задержкой — ClickHouse.
+      Потоки — Redpanda (Kafka-протокол). Оркестрация — Airflow. Деплой платформы — Kubernetes.
+      BI (Metabase/Superset) смотрит на витрины CH. Моделирование «сырья» платформы часто — Data Vault 2.0.
+    </p>
+
+    <figure class="diagram">
+      <img src="assets/img/polylake-dataflow.svg" alt="dataflow" />
+      <figcaption class="figcap">От источника до BI: cold (Iceberg) + hot (CH) + serving</figcaption>
+    </figure>
+
+    <div class="mermaid">
+flowchart TB
+  SRC[Источники / Kafka] --> SP[Spark ETL]
+  SRC --> CH_HOT[ClickHouse hot]
+  SP --> ICE[Iceberg на MinIO]
+  ICE --> TR[Trino ad-hoc]
+  ICE --> CH_LOAD[CH load snapshot → marts]
+  CH_HOT --> BI[BI dashboards]
+  CH_LOAD --> BI
+  AF[Airflow] -.-> SP
+  AF -.-> CH_LOAD
+  K8S[Kubernetes] -.-> AF
+  K8S -.-> CH_HOT
+    </div>
+
+    <h2 id="roles">Кто что делает</h2>
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>Роли инструментов</strong>
+        <ul>
+          <li><strong>Инструмент</strong> — имя в стеке</li>
+          <li><strong>Роль</strong> — зачем берём</li>
+          <li><strong>Не для</strong> — типичная ловушка</li>
+        </ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Инструмент</th><th>Роль</th><th>Не для</th></tr></thead>
+          <tbody>
+            <tr><td>ClickHouse</td><td>Serving / hot OLAP, витрины, Kafka→MV</td><td>Единственный source of truth на годы</td></tr>
+            <tr><td>Iceberg</td><td>Версионируемое озеро, ACID, time travel</td><td>Субсекундный dashboard без serving-слоя</td></tr>
+            <tr><td>Spark</td><td>Batch ETL, compaction, тяжёлые записи</td><td>Каждый интерактивный SELECT</td></tr>
+            <tr><td>Trino</td><td>Ad-hoc SQL, federation, чтение Iceberg</td><td>Крупный nightly ETL вместо Spark</td></tr>
+            <tr><td>Airflow</td><td>Расписание, зависимости, backfill</td><td>Тяжёлая бизнес-логика внутри XCom</td></tr>
+            <tr><td>K8s</td><td>Деплой, HPA, PVC, reconcile</td><td>«Замена» модели данных</td></tr>
+            <tr><td>BI</td><td>Дашборды над marts</td><td>Источник правды и сложные JOIN без витрин</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2 id="critical">Критический сюжет платформы</h2>
+    <p>
+      В озере много snapshot (снимков состояния таблицы Iceberg). Выбираем нужный → грузим в ClickHouse →
+      строим marts → BI. Нашли ошибку → переключаемся на другой snapshot (time travel / tag) →
+      перезагружаем витрины → обновляем дашборды. Подробный storyboard:
+      <a href="parts/wiring/06-mart-reload.html">Mart reload · snapshot switch</a>.
+    </p>
+
+    <h2 id="ttl-cold">TTL → cold tier</h2>
+    <p>
+      В ClickHouse TTL (Time To Live — срок жизни данных) умеет не только DELETE:
+      <code>TTL … TO VOLUME 'cold'</code> переносит parts на холодный диск/политику хранения.
+      Сценарий: <a href="parts/ch/04-ttl-partitions.html">TTL · партиции · cold tier</a>.
+    </p>
+
+    <figure class="diagram">
+      <img src="assets/img/ttl-hot-cold.svg" alt="TTL hot cold" />
+      <figcaption class="figcap">Свежие parts на hot, устаревшие — на cold volume</figcaption>
+    </figure>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+        <li>Hot = CH serving; cold = Iceberg + object storage; BI смотрит на витрины.</li>
+        <li>Spark пишет/обслуживает озеро; Trino — интерактив; Airflow — оркестрация.</li>
+        <li>Умей рассказать snapshot→mart→BI→switch→reload как platform DE.</li>
+        <li>TTL TO VOLUME — отдельный рычаг стоимости хранения в CH.</li>
+      </ul>
+    </section>
+  </main>
+  <footer class="site-footer">PolyLake Expert Textbook · essentials</footer>
+  <script src="assets/js/curriculum.js"></script>
+  <script src="assets/js/modals.js"></script>
+  <script src="assets/js/mermaid.min.js"></script>
+  <script src="assets/js/nav.js"></script>
+</body>
+</html>

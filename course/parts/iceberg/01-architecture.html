@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Архитектура и каталоги — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part II · Iceberg · 40 мин</p>
+      <h1>Архитектура и каталоги</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Нарисовать metadata stack: metadata.json → manifest list → manifests → data files.</li>
+      <li>Объяснить роль catalog и atomic commit.</li>
+      </ul>
+    </section>
+
+    <p>Iceberg — не «папка Parquet», а табличный формат с ACID snapshot и отделением compute от storage.</p>
+    <figure class="diagram"><img src="../../assets/img/iceberg-metadata-stack.svg" alt="metadata" /><figcaption class="figcap">Metadata stack</figcaption></figure>
+    <figure class="diagram"><img src="../../assets/img/catalog-pointer-swap.svg" alt="catalog" /><figcaption class="figcap">Catalog атомарно переключает указатель на новый snapshot</figcaption></figure>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>Каталоги</strong>
+        <ul><li><strong>Каталог</strong> — тип</li><li><strong>Суть</strong> — как хранит указатель</li><li><strong>В PolyLake</strong> — что используем</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Каталог</th><th>Суть</th><th>В PolyLake</th></tr></thead>
+          <tbody><tr><td>REST</td><td>HTTP API каталога</td><td>lakehouse/catalogs + Compose</td></tr><tr><td>Hive / Hadoop</td><td>metastore</td><td>часто в корпоративных озёрах</td></tr><tr><td>JDBC</td><td>таблицы в СУБД</td><td>альтернатива</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps"><li>Прочитай docs/architecture/iceberg-internals.md.</li><li>Открой lakehouse/sql/iceberg/11_metadata_tables.sql если есть.</li></ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Поймёте, что current snapshot — указатель; data files не правятся «на месте» без нового снимка.</p>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Чем Iceberg лучше «просто Parquet в S3»?</p>
+      <p><strong>Каркас (60–90 с):</strong> Снимки+атомарный commit+эволюции+pruning по манифестам; не ручной список файлов; time travel и concurrent writers по спецификации.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Catalog = указатель</li>
+      <li>Manifests = pruning</li>
+      <li>Snapshot = ACID версия</li>
+      </ul>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

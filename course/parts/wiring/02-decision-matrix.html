@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Decision matrix — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part VI · Wiring · 35 мин</p>
+      <h1>Decision matrix</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Выбрать инструмент по latency/стоимости/семантике</li>
+      </ul>
+    </section>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>Когда что брать</strong>
+        <ul><li><strong>Задача</strong> — сценарий</li><li><strong>Выбор</strong> — инструмент</li><li><strong>Почему</strong> — аргумент</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Задача</th><th>Выбор</th><th>Почему</th></tr></thead>
+          <tbody><tr><td>Дашборд p95 &lt; 1s</td><td>ClickHouse marts</td><td>локальные parts, MV</td></tr><tr><td>История 5 лет + time travel</td><td>Iceberg</td><td>снимки, дешёвое хранение</td></tr><tr><td>Nightly ETL 2TB</td><td>Spark</td><td>shuffle/rewrite</td></tr><tr><td>Ad-hoc JOIN озера и JDBC</td><td>Trino</td><td>federation</td></tr><tr><td>Расписание и backfill</td><td>Airflow</td><td>зависимости DAG</td></tr><tr><td>Деплой HA</td><td>Kubernetes</td><td>reconcile/HPA</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <figure class="diagram"><img src="../../assets/img/spark-vs-trino-vs-ch.svg" alt="vs" /></figure>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Почему не всё в ClickHouse?</p>
+      <p><strong>Каркас (60–90 с):</strong> Стоимость долгого хранения, time travel, многописатели озера, отделение compute — lakehouse; CH — serving.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Матрица > фанатизм</li>
+      <li>Связка инструментов</li>
+      <li>См. mart reload</li>
+      </ul>
+    </section>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <p>Пройдите вопрос «куда положить факт 3 лет» вслух.</p>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Ответ упрётся в Iceberg+CH mart.</p>
+    </div>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

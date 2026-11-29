@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Карта PolyLake и wiring — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part VI · Wiring · 30 мин</p>
+      <h1>Карта PolyLake и wiring</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Нарисовать wiring сервисов PolyLake.</li>
+      <li>Связать домены TransitPulse / MarketPulse / SensorGrid с паттернами.</li>
+      </ul>
+    </section>
+
+    <figure class="diagram"><img src="../../assets/img/polylake-map.svg" alt="map" /><figcaption class="figcap">Карта стенда</figcaption></figure>
+    <figure class="diagram"><img src="../../assets/img/polylake-dataflow.svg" alt="flow" /><figcaption class="figcap">Потоки данных</figcaption></figure>
+    <p><strong>wiring</strong> (обвязка) — Kafka→CH; Spark→Iceberg→Trino/CH; Airflow дергает jobs; BI читает marts; K8s деплоит платформу.</p>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>PolyLake = зонтик стенда</li>
+      <li>Три домена — три паттерна</li>
+      <li>Wiring важнее логотипа</li>
+      </ul>
+    </section>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Что такое PolyLake?</p>
+      <p><strong>Каркас (60–90 с):</strong> Учебная платформа/стенд репозитория, не продукт; назови компоненты и hot/cold.</p>
+    </div>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps"><li>bootstrap.ps1 + smoke.ps1</li></ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Контейнеры polylake-* healthy; порты 8123/9000/9092 живы.</p>
+    </div>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

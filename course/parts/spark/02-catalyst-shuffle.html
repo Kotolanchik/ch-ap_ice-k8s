@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Catalyst · Tungsten · shuffle — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part III · Spark · 40 мин</p>
+      <h1>Catalyst · Tungsten · shuffle</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Описать Catalyst и Tungsten.</li>
+      <li>Назвать причины OOM и роль dynamic allocation.</li>
+      </ul>
+    </section>
+
+    <p><strong>Catalyst</strong> — оптимизатор; <strong>Tungsten</strong> — исполнение (codegen, off-heap). Shuffle — главная стоимость. Память: execution vs storage. Dynamic allocation — масштабировать executors.</p>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Почему падает с OOM на join?</p>
+      <p><strong>Каркас (60–90 с):</strong> Перекос партиций / broadcast слишком большой / нет партиционирования → смотри stage shuffle read, AQE, salting.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Catalyst планирует</li>
+      <li>Tungsten исполняет</li>
+      <li>Shuffle и skew — ловушки</li>
+      </ul>
+    </section>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <p>Просмотрите конфиги spark в lakehouse/spark.</p>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Увидите типичные spark.sql.* и ресурсы executors.</p>
+    </div>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

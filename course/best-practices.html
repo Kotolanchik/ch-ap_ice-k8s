@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Best practices — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="assets/css/course.css" />
+</head>
+<body data-depth="0">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part VII · Практики · 45 мин</p>
+      <h1>Best practices</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Собрать must-follow практики по каждому слою</li>
+      </ul>
+    </section>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>ClickHouse</strong>
+        <ul><li><strong>Практика</strong> — что</li><li><strong>Почему</strong> — зачем</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Практика</th><th>Почему</th></tr></thead>
+          <tbody><tr><td>Батчить INSERT / async_insert</td><td>не взрывать parts</td></tr><tr><td>ORDER BY под фильтры</td><td>sparse index</td></tr><tr><td>TTL TO VOLUME + policy</td><td>стоимость хранения</td></tr><tr><td>MV/projection вместо FINAL на hot</td><td>latency</td></tr><tr><td>Смотреть system.parts/merges</td><td>ранний сигнал</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>Iceberg</strong>
+        <ul><li><strong>Практика</strong> — что</li><li><strong>Почему</strong> — зачем</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Практика</th><th>Почему</th></tr></thead>
+          <tbody><tr><td>Регулярный compaction</td><td>мелкие файлы</td></tr><tr><td>Expire snapshots по политике</td><td>рост метаданных</td></tr><tr><td>Tags на prod-якоря</td><td>mart reload</td></tr><tr><td>Не чистить orphans до expire</td><td>безопасность</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>Spark / Trino / K8s / Airflow / DV / BI</strong>
+        <ul><li><strong>Слой</strong> — имя</li><li><strong>Практика</strong> — правило</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Слой</th><th>Практика</th></tr></thead>
+          <tbody><tr><td>Spark</td><td>идемпотентные overwrite; следить shuffle/skew</td></tr><tr><td>Trino</td><td>stats для CBO; не заменять ETL</td></tr><tr><td>K8s</td><td>STS+PVC для stateful; RBAC least privilege</td></tr><tr><td>Airflow</td><td>мелкий XCom; pools; SLA с владельцем</td></tr><tr><td>DV2</td><td>insert-only hubs/links; sat по hashdiff</td></tr><tr><td>BI</td><td>только marts; стабильные имена</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Практика = снятый инцидент</li>
+      <li>Связывайте слои</li>
+      <li>См. interview matrix</li>
+      </ul>
+    </section>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Назовите 5 практик platform DE на lakehouse+CH</p>
+      <p><strong>Каркас (60–90 с):</strong> compaction+tags; идемпотентный ETL; CH keys+TTL tiers; orchestrated mart reload; BI на marts.</p>
+    </div>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <p>Пройдитесь чеклистом по своему стенду.</p>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Отметите пробелы: policy TTL, tags, DAG.</p>
+    </div>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="assets/js/curriculum.js"></script>
+  <script src="assets/js/modals.js"></script>
+  <script src="assets/js/mermaid.min.js"></script>
+  <script src="assets/js/nav.js"></script>
+</body>
+</html>

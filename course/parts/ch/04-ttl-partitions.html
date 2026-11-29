@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TTL · партиции · cold tier — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part I · ClickHouse · 50 мин</p>
+      <h1>TTL · партиции · cold tier</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Перечислить варианты TTL: DELETE, WHERE, GROUP BY SET, TO DISK/VOLUME, RECOMPRESS, column.</li>
+      <li>Объяснить сценарий hot→cold: parts переезжают на cold volume после TTL.</li>
+      <li>Связать storage_policy с TO VOLUME; показать демо sql/07.</li>
+      </ul>
+    </section>
+
+    <p class="lead">TTL — не только «удалить старое». Для Platform DE ключевой рычаг стоимости: <strong>TTL TO VOLUME/DISK</strong> двигает parts на холодный tier.</p>
+    <h2 id="variants">Варианты TTL</h2>
+    <figure class="diagram"><img src="../../assets/img/ttl-variants.svg" alt="TTL variants" /><figcaption class="figcap">Семейство TTL в одном взгляде</figcaption></figure>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>Матрица TTL</strong>
+        <ul><li><strong>Вариант</strong> — синтаксис</li><li><strong>Эффект</strong> — что делает</li><li><strong>SQL</strong> — демо</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Вариант</th><th>Эффект</th><th>SQL</th></tr></thead>
+          <tbody><tr><td>DELETE</td><td>удаляет строки/parts по выражению</td><td>04</td></tr><tr><td>DELETE WHERE</td><td>условное удаление</td><td>05</td></tr><tr><td>GROUP BY … SET</td><td>схлопывание агрегатом</td><td>06</td></tr><tr><td>TO DISK / TO VOLUME</td><td>перенос parts на другой disk/volume</td><td>07</td></tr><tr><td>RECOMPRESS</td><td>смена кодека со временем</td><td>08</td></tr><tr><td>column TTL</td><td>обнуление/удаление колонки</td><td>09</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2 id="cold">Сценарий: TTL → cold storage</h2>
+    <p><strong>Аналогия:</strong> горячий склад у кассы (SSD/fast volume) и архив на окраине (HDD/S3-like disk). Чеки за неделю — у кассы; старше — в архив; очень старые — уничтожаются (DELETE).</p>
+    <p><strong>Точная модель:</strong> задаёте <code>storage_policy</code> с томами <code>hot</code>/<code>cold</code>. В таблице:</p>
+
+    <div class="code-panel">
+      <div class="code-panel__bar">
+        <span>clickhouse/sql/07_ttl_to_disk_volume.sql</span>
+        <button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/07_ttl_to_disk_volume.sql">Открыть файл · 07_ttl_to_disk_volume.sql</button>
+      </div>
+      <pre><code>-- Идея (когда policy 'tiered' настроена в config.d):
+TTL
+<span class="hl-add">  ts + INTERVAL 7 DAY TO VOLUME 'cold',</span>
+  ts + INTERVAL 180 DAY DELETE
+<span class="hl-add">SETTINGS storage_policy = 'tiered';</span>
+
+-- На учебном стенде без tiered policy файл эмулирует колонкой tier
+-- и показывает disk_name в system.parts</code></pre>
+      <div class="code-footnote"><dl>
+      <dt>TO VOLUME 'cold'</dt><dd>Background TTL merge <em>перемещает</em> part на диск тома cold — SELECT продолжает работать, меняется стоимость/latency I/O.</dd>
+      <dt>storage_policy</dt><dd>Без политики TO VOLUME не к чему привязать; смотрите clickhouse/docker config.d.</dd>
+      <dt>system.parts.disk_name</dt><dd>Проверка: старые parts должны оказаться на cold.</dd>
+    </dl></div>
+    </div>
+
+    <figure class="diagram"><img src="../../assets/img/ttl-hot-cold.svg" alt="hot cold" /><figcaption class="figcap">SensorGrid: свежая телеметрия на hot, старше 7 дней — cold, 180 — DELETE</figcaption></figure>
+    <div class="mermaid">
+flowchart LR
+  INS[INSERT] --> HOT[parts on hot volume]
+  HOT -->|TTL 7d TO VOLUME cold| COLD[parts on cold volume]
+  COLD -->|TTL 180d DELETE| DEL[removed]
+  HOT --> Q[SELECT / BI]
+  COLD --> Q
+    </div>
+    <div class="callout callout-warn"><p class="callout-title">Осторожно</p>
+    <ul>
+      <li>Забыть <code>storage_policy</code> — TO VOLUME не сработает как ожидаете.</li>
+      <li>Слишком много партиций + moves = нагрузка на merges.</li>
+      <li>Cold не равен «не читать»: запросы к архиву просто дороже/медленнее.</li>
+    </ul></div>
+    <h2 id="partitions">Партиции</h2>
+    <p>PARTITION BY — грубый pruning и DROP/DETACH/ATTACH/MOVE PARTITION.
+    <button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/26_partitions_attach_detach.sql">Открыть файл · 26_partitions_attach_detach.sql</button></p>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps">
+        <li>Открой и прогони <button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/07_ttl_to_disk_volume.sql">Открыть файл · 07_ttl_to_disk_volume.sql</button></li>
+        <li>Сравни <code>disk_name</code> в <code>system.parts</code> до/после MATERIALIZE TTL (на стенде с tiered — увидите cold).</li>
+        <li>Прочитай <code>docs/clickhouse/ttl-complete.md</code> раздел TO VOLUME.</li>
+      </ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>На текущем демо без полной tiered-policy: таблица создастся, INSERT пройдёт, MATERIALIZE TTL отработает DELETE-ветку для очень старых строк,
+            в <code>system.parts</code> увидите parts и <code>disk_name</code> (обычно default). Когда sibling/стенд добавит disks+policy в config.d —
+            те же TTL-выражения начнут показывать перенос на cold. Это и есть ожидаемый «что произойдёт» на полном стенде.</p>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Как сделать hot/cold в ClickHouse?</p>
+      <p><strong>Каркас (60–90 с):</strong> storage_policy с томами → TTL TO VOLUME для переноса parts → TTL DELETE для expiry → мониторинг system.parts / moves → не путать с Iceberg expire snapshots.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>TTL — семейство операций, не только DELETE.</li>
+      <li>TO VOLUME = перенос parts на cold tier при наличии storage_policy.</li>
+      <li>Партиции — pruning и ops (DROP/ATTACH), не high-card ключ.</li>
+      </ul>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

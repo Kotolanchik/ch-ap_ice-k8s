@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ACID · CoW / MoR — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part II · Iceberg · 35 мин</p>
+      <h1>ACID · CoW / MoR</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Сравнить CoW и MoR</li>
+      <li>Объяснить изоляцию читателей</li>
+      </ul>
+    </section>
+
+    <figure class="diagram"><img src="../../assets/img/cow-vs-mor.svg" alt="cow mor" /><figcaption class="figcap">Copy-on-Write vs Merge-on-Read</figcaption></figure>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>CoW vs MoR</strong>
+        <ul><li><strong>Режим</strong> — имя</li><li><strong>Запись</strong> — цена</li><li><strong>Чтение</strong> — цена</li><li><strong>Когда</strong> — выбор</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Режим</th><th>Запись</th><th>Чтение</th><th>Когда</th></tr></thead>
+          <tbody><tr><td>CoW</td><td>дороже (перепись файлов)</td><td>дешевле (чистые data files)</td><td>редкие update, частые scan</td></tr><tr><td>MoR</td><td>дешевле (delete/eq files)</td><td>дороже (merge при read)</td><td>частые точечные правки</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps"><li>Сравни docs и lakehouse SQL по delete files.</li></ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>После MoR-delete появятся delete files; compaction/rewrite вернёт «чистый» CoW-подобный вид.</p>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> CoW или MoR?</p>
+      <p><strong>Каркас (60–90 с):</strong> Скажи паттерн update/delete и профиль чтения → trade-off write vs read → compaction как снятие долга.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>ACID через snapshot</li>
+      <li>CoW/MoR — trade-off</li>
+      <li>compaction обязателен в MoR-мире</li>
+      </ul>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

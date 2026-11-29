@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Workload · storage · сеть — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part V · Kubernetes · 40 мин</p>
+      <h1>Workload · storage · сеть</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Pod/Deployment/STS/Service/Ingress/PVC/HPA/RBAC/NetPol/Helm.</li>
+      </ul>
+    </section>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>Объекты must-know для Platform DE</strong>
+        <ul><li><strong>Объект</strong> — имя</li><li><strong>Зачем</strong> — роль</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Объект</th><th>Зачем</th></tr></thead>
+          <tbody><tr><td>Deployment</td><td>stateless сервисы (Trino coordinator UI, BI)</td></tr><tr><td>StatefulSet</td><td>Stateful: CH, брокеры — стабильные имена/диски</td></tr><tr><td>Service</td><td>DNS/VIP к подам</td></tr><tr><td>Ingress</td><td>внешний HTTP</td></tr><tr><td>PVC</td><td>постоянные диски</td></tr><tr><td>HPA</td><td>автомасштаб</td></tr><tr><td>RBAC</td><td>доступ к API</td></tr><tr><td>NetworkPolicy</td><td>сегментация</td></tr><tr><td>Helm</td><td>пакетная установка values</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Deployment или StatefulSet для ClickHouse?</p>
+      <p><strong>Каркас (60–90 с):</strong> Нужна идентичность и PVC по ординалу — STS; чистый stateless API — Deployment; на собесе свяжи с репликами и дисками.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Правильный объект под задачу</li>
+      <li>PVC+STS для данных</li>
+      <li>Helm values = конфиг среды</li>
+      </ul>
+    </section>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <p>kubectl explain / apply из k8s/.</p>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Поды появятся; PVC Bound.</p>
+    </div>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

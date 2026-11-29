@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Interview matrix — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part VII · Interview · 60 мин</p>
+      <h1>Interview matrix</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Закрыть вопросы SubQuery/Iceberg, YC-style CH, K8s, Spark/Trino, DV, Airflow, mart reload.</li>
+      <li>Открывать эталонный ответ в popup.</li>
+      </ul>
+    </section>
+
+    <div class="callout callout-info"><p class="callout-title">Как пользоваться</p>
+    <p>Колонка «Эталонный ответ» открывает модалку с полным ответом уровня DE/Platform DE и ссылками на скрипты.</p></div>
+
+    <section id="iceberg">
+      <h2>Apache Iceberg</h2>
+      <div class="table-block">
+        <div class="table-legend">
+          <strong>Apache Iceberg</strong>
+          <ul>
+            <li><strong>#</strong> — номер</li>
+            <li><strong>Вопрос</strong> — формулировка</li>
+            <li><strong>Глубина</strong> — L1/L2/L3</li>
+            <li><strong>Эталонный ответ</strong> — popup</li>
+          </ul>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Вопрос</th><th>Глубина</th><th>Эталонный ответ</th></tr></thead>
+            <tbody><tr>
+              <td>1</td><td>Что такое Iceberg vs просто Parquet в S3?</td><td>L2</td>
+              <td><button type="button" class="btn btn-primary" data-interview-id="ice1">Эталонный ответ</button></td>
+            </tr><tr>
+              <td>2</td><td>Metadata stack Iceberg?</td><td>L2</td>
+              <td><button type="button" class="btn btn-primary" data-interview-id="ice2">Эталонный ответ</button></td>
+            </tr><tr>
+              <td>3</td><td>CoW vs MoR?</td><td>L3</td>
+              <td><button type="button" class="btn btn-primary" data-interview-id="ice3">Эталонный ответ</button></td>
+            </tr><tr>
+              <td>4</td><td>Time travel / tag / branch?</td><td>L2</td>
+              <td><button type="button" class="btn btn-primary" data-interview-id="ice4">Эталонный ответ</button></td>
+            </tr><tr>
+              <td>5</td><td>Maintenance: compaction, expire, orphans?</td><td>L3</td>
+              <td><button type="button" class="btn btn-primary" data-interview-id="ice5">Эталонный ответ</button></td>
+            </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="ch">
+      <h2>ClickHouse</h2>
+      <div class="table-block">
+        <div class="table-legend">
+          <strong>ClickHouse</strong>
+          <ul>
+            <li><strong>#</strong> — номер</li>
+            <li><strong>Вопрос</strong> — формулировка</li>
+            <li><strong>Глубина</strong> — L1/L2/L3</li>
+            <li><strong>Эталонный ответ</strong> — popup</li>
+          </ul>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Вопрос</th><th>Глубина</th><th>Эталонный ответ</th></tr></thead>
+            <tbody><tr>
+              <td>1</td><td>Почему ClickHouse быстрый?</td><td>L2</td>
+              <td><button type="button" class="btn btn-primary" data-interview-id="ch1">Эталонный ответ</button></td>
+            </tr><tr>
+              <td>2</td><td>PRIMARY KEY vs ORDER BY?</td><td>L2</td>
+              <td><button type="button" class="btn btn-primary" data-interview-id="ch2">Эталонный ответ</button></td>
+            </tr><tr>
+              <td>3</td><td>TTL TO VOLUME / hot-cold?</td><td>L3</td>
+              <td><button type="button" class="btn btn-primary" data-interview-id="ch3">Эталонный ответ</button></td>
+            </tr><tr>
+              <td>4</td><td>MV vs projection vs dictionary?</td><td>L2</td>
+              <td><button type="button" class="btn btn-primary" data-interview-id="ch4">Эталонный ответ</button></td>
+            </tr><tr>
+              <td>5</td><td>Shard vs replica, роль Keeper?</td><td>L2</td>
+              <td><button type="button" class="btn btn-primary" data-interview-id="ch5">Эталонный ответ</button></td>
+            </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="platform">
+      <h2>Spark · Trino · K8s · DV · Airflow · Marts</h2>
+      <div class="table-block">
+        <div class="table-legend">
+          <strong>Spark · Trino · K8s · DV · Airflow · Marts</strong>
+          <ul>
+            <li><strong>#</strong> — номер</li>
+            <li><strong>Вопрос</strong> — формулировка</li>
+            <li><strong>Глубина</strong> — L1/L2/L3</li>
+            <li><strong>Эталонный ответ</strong> — popup</li>
+          </ul>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Вопрос</th><th>Глубина</th><th>Эталонный ответ</th></tr></thead>
+            <tbody><tr>
+              <td>1</td><td>Driver / executor / stage / shuffle?</td><td>L2</td>
+              <td><button type="button" class="btn btn-primary" data-interview-id="sp1">Эталонный ответ</button></td>
+            </tr><tr>
+              <td>2</td><td>Trino vs Spark?</td><td>L2</td>
+              <td><button type="button" class="btn btn-primary" data-interview-id="tr1">Эталонный ответ</button></td>
+            </tr><tr>
+              <td>3</td><td>Reconcile? Deployment vs StatefulSet?</td><td>L2</td>
+              <td><button type="button" class="btn btn-primary" data-interview-id="k8s1">Эталонный ответ</button></td>
+            </tr><tr>
+              <td>4</td><td>Hub / link / satellite?</td><td>L2</td>
+              <td><button type="button" class="btn btn-primary" data-interview-id="dv1">Эталонный ответ</button></td>
+            </tr><tr>
+              <td>5</td><td>Идемпотентный DAG и XCom?</td><td>L2</td>
+              <td><button type="button" class="btn btn-primary" data-interview-id="af1">Эталонный ответ</button></td>
+            </tr><tr>
+              <td>6</td><td>Snapshot switch → reload marts → BI?</td><td>L3</td>
+              <td><button type="button" class="btn btn-primary" data-interview-id="mart1">Эталонный ответ</button></td>
+            </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Эталон = тезис → механизм → trade-off → вывод.</li>
+      <li>Всегда ссылайся на артефакт репо.</li>
+      <li>Mart reload — must для Platform DE.</li>
+      </ul>
+    </section>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <p>Ответьте вслух на 5 кнопок подряд.</p>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Сверите с эталоном в popup; отметьте пробелы.</p>
+    </div>
+
+  
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/interview-answers.js"></script>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

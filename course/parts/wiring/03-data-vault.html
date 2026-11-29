@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Data Vault 2.0 — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part VI · Data Vault · 50 мин</p>
+      <h1>Data Vault 2.0</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Определить hub / link / satellite.</li>
+      <li>Спроектировать DV2-фрагмент для TransitPulse и MarketPulse.</li>
+      <li>Объяснить, зачем Platform DE DV2 (аудит, источники, история).</li>
+      </ul>
+    </section>
+
+    <p class="lead">Data Vault 2.0 — методология моделирования корпоративного сырого слоя: бизнес-ключи, связи и история атрибутов разделены. Для platform DE это способ принять много источников и меняющиеся атрибуты без ломки фактов.</p>
+    <h2 id="analogy">Аналогия</h2>
+    <p>Hub — карточка паспорта человека (стабильный ключ). Link — запись «кто с кем связан». Satellite — смена адреса и телефона во времени. Не смешивайте адрес в «карточке связи».</p>
+    <h2 id="model">Точная модель</h2>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>Элементы DV2</strong>
+        <ul><li><strong>Элемент</strong> — имя</li><li><strong>Содержит</strong> — наполнение</li><li><strong>Не содержит</strong> — антипаттерн</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Элемент</th><th>Содержит</th><th>Не содержит</th></tr></thead>
+          <tbody><tr><td>Hub</td><td>business key + load_dts + record_source</td><td>описательные атрибуты</td></tr><tr><td>Link</td><td>hash ключей связанных hubs + load meta</td><td>атрибуты вроде «статус»</td></tr><tr><td>Satellite</td><td>атрибуты + hashdiff + load_dts + source</td><td>бизнес-ключ без связи с hub/link</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2 id="transit">Пример: TransitPulse</h2>
+    <div class="mermaid">
+flowchart LR
+  H_TRIP[Hub_Trip trip_bk]
+  H_DRV[Hub_Driver]
+  H_RDR[Hub_Rider]
+  L_RIDE[Link_Ride trip-driver-rider]
+  S_TRIP[Sat_Trip_Status fare status]
+  S_DRV[Sat_Driver_Profile]
+  H_TRIP --> L_RIDE
+  H_DRV --> L_RIDE
+  H_RDR --> L_RIDE
+  H_TRIP --> S_TRIP
+  H_DRV --> S_DRV
+    </div>
+
+    <div class="code-panel">
+      <div class="code-panel__bar">
+        <span>docs/domains/transitpulse.md</span>
+        <button type="button" class="btn btn-ghost" data-open-file="docs/domains/transitpulse.md">Открыть файл · transitpulse.md</button>
+      </div>
+      <pre><code>-- Эскиз (PostgreSQL/Iceberg SQL-like)
+<span class="hl-add">CREATE TABLE raw.hub_trip (
+  hk_trip BINARY, trip_bk STRING, load_dts TIMESTAMP, record_source STRING
+);</span>
+<span class="hl-add">CREATE TABLE raw.link_ride (
+  hk_ride BINARY, hk_trip BINARY, hk_driver BINARY, hk_rider BINARY,
+  load_dts TIMESTAMP, record_source STRING
+);</span>
+<span class="hl-add">CREATE TABLE raw.sat_trip_status (
+  hk_trip BINARY, load_dts TIMESTAMP, hashdiff BINARY,
+  fare DECIMAL, status STRING, record_source STRING
+);</span></code></pre>
+      <div class="code-footnote"><dl><dt>hk_*</dt><dd>hash-ключ стабилизирует BK из разных систем.</dd><dt>hashdiff</dt><dd>меняет satellite только при реальном изменении атрибутов.</dd><dt>record_source</dt><dd>обязателен для аудита многоисточниковости.</dd></dl></div>
+    </div>
+
+    <h2 id="market">Пример: MarketPulse</h2>
+    <p>Hub_Order, Hub_SKU, Hub_Seller; Link_Order_Item; Sat_Order_Payment, Sat_SKU_Price. Цена SKU исторится в satellite — не переписывайте hub.</p>
+    <h2 id="loads">Паттерны загрузки</h2>
+    <ul>
+      <li><strong>Hubs/Links:</strong> insert-only новых ключей/связей (idempotent по hash key).</li>
+      <li><strong>Satellites:</strong> append при изменении hashdiff; текущая строка = max(load_dts).</li>
+      <li><strong>Business Vault / marts:</strong> поверх DV строятся пит-таблицы и витрины для BI (часто уже в CH).</li>
+    </ul>
+    <div class="callout callout-info"><p class="callout-title">Зачем Platform DE</p>
+    <p>Много источников, поздние атрибуты, аудит «откуда пришло», независимый load по системам, история без UPDATE-in-place в сырье. DV2 хорошо ложится в Iceberg (append snapshots) + оркестрацию Airflow.</p></div>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps">
+        <li>Нарисуйте hubs/links/sats для TransitPulse trip на бумаге.</li>
+        <li>Скажите, куда пойдёт изменение fare — (ответ: satellite).</li>
+        <li>Свяжите с mart reload: DV/raw в Iceberg → snapshot → CH mart.</li>
+      </ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Получите модель, где повторная загрузка того же BK не плодит hub, а смена fare добавляет строку sat; витрина читает «текущий» sat.</p>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Что такое Data Vault 2.0 и зачем он на озере?</p>
+      <p><strong>Каркас (60–90 с):</strong> Hub/link/sat → insert-only история → много источников и аудит → поверх — business vault/marts; на Iceberg append+snapshot естественно; не путать DV с Kimball star как единственным слоем.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Hub = BK; Link = связь; Sat = история атрибутов.</li>
+      <li>Load идемпотентен по hash keys / hashdiff.</li>
+      <li>Marts/BI — отдельный слой поверх DV.</li>
+      </ul>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

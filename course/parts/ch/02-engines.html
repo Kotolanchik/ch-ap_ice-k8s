@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Семейство движков — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part I · ClickHouse · 40 мин</p>
+      <h1>Семейство движков</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Назвать MergeTree-семейство и когда какой движок.</li>
+      <li>Связать RMT / Collapsing / Aggregating с доменами PolyLake.</li>
+      </ul>
+    </section>
+
+    <p class="lead">Движок задаёт <em>что происходит на merge</em>. Это контракт eventual consistency, не «магия UNIQUE».</p>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>Семейство MergeTree (сжато)</strong>
+        <ul><li><strong>Движок</strong> — имя</li><li><strong>На merge</strong> — поведение</li><li><strong>Домен/кейс</strong> — пример</li><li><strong>SQL</strong> — файл</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Движок</th><th>На merge</th><th>Кейс</th><th>SQL</th></tr></thead>
+          <tbody><tr><td>MergeTree</td><td>склейка+сорт</td><td>сырые факты TransitPulse</td><td>01</td></tr><tr><td>ReplacingMergeTree</td><td>оставляет одну версию по ключу</td><td>заказы MarketPulse</td><td>02</td></tr><tr><td>AggregatingMergeTree</td><td>AggregateFunction states</td><td>MV-агрегаты</td><td>03</td></tr><tr><td>SummingMergeTree</td><td>суммирует числовые</td><td>счётчики</td><td>15</td></tr><tr><td>CollapsingMergeTree</td><td>sign +1/−1</td><td>исправления строк</td><td>14</td></tr><tr><td>VersionedCollapsing</td><td>sign+version</td><td>CDC-подобные правки</td><td>16</td></tr><tr><td>GraphiteMergeTree</td><td>rollup метрик</td><td>SensorGrid</td><td>17</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+<p><button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/02_replacing_mergetree.sql">Открыть файл · 02_replacing_mergetree.sql</button> <button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/03_aggregating_mergetree_mv.sql">Открыть файл · 03_aggregating_mergetree_mv.sql</button></p>
+    <div class="callout callout-warn"><p class="callout-title">Ловушка</p>
+    <p>Без <code>FINAL</code> или корректного запроса дубликаты RMT видны до merge — это контракт, не баг. На hot path лучше MV/проекция, чем FINAL на каждый SELECT.</p></div>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps"><li>Прогони 02 и 03.</li><li>Сравни SELECT с FINAL и без.</li></ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Увидите «лишние» версии до merge и стабильный агрегат через AggregatingMergeTree+MV.</p>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Когда ReplacingMergeTree, а когда Collapsing?</p>
+      <p><strong>Каркас (60–90 с):</strong> RMT — последняя версия по ключу; Collapsing — явные +1/−1 пары; Versioned — CDC с версией; trade-off — видимость до merge.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Движок = семантика merge.</li>
+      <li>Не обещай уникальность без FINAL/запроса.</li>
+      <li>Aggregating+MV — классика serving-агрегатов.</li>
+      </ul>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

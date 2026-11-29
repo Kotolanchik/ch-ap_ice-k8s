@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Time travel · branches · tags — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part II · Iceberg · 35 мин</p>
+      <h1>Time travel · branches · tags</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Считать as-of snapshot/timestamp.</li>
+      <li>Применить tag/branch для audit и rollback-сценариев.</li>
+      </ul>
+    </section>
+
+    <p><strong>time travel</strong> — чтение прошлого снимка. <strong>tag</strong> — именованная метка (например <code>mart_prod_ok</code>). <strong>branch</strong> — изолированная линия коммитов (эксперименты, audit).</p>
+    <p>Критично для Part VI: переключение витрин на «хороший» snapshot/tag.</p>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps"><li>lakehouse/sql/iceberg/05_time_travel_demo.sql при наличии.</li></ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>SELECT FOR SYSTEM_TIME AS OF / snapshot_id вернёт прошлое состояние без отката всего озера.</p>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Как откатить ошибочную загрузку в Iceberg?</p>
+      <p><strong>Каркас (60–90 с):</strong> Не «удалить файлы руками»: cherry-pick/rollback snapshot или читать старый tag и переиздать корректный current; expire — отдельно и осторожно.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Snapshot id / timestamp</li>
+      <li>Tags для prod-якорей</li>
+      <li>Branches для изоляции</li>
+      </ul>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

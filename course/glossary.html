@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Глоссарий — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="assets/css/course.css" />
+</head>
+<body data-depth="0">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part 0 · Справка</p>
+      <h1>Глоссарий стека</h1>
+      <p class="lead">
+        Все ключевые термины ClickHouse, Iceberg, Spark, Trino, Kubernetes, lakehouse,
+        Data Vault, Airflow и BI — в каноническом стиле: englishTerm (перевод — пояснение).
+      </p>
+      <p>
+        <label for="gloss-filter" class="sr-only">Фильтр</label>
+        <input type="search" id="gloss-filter" class="nav-filter" placeholder="Фильтр терминов…" style="max-width:24rem" />
+      </p>
+    </header>
+
+    <div class="table-block" id="gloss-ch">
+      <div class="table-legend">
+        <strong>ClickHouse</strong>
+        <ul>
+          <li><strong>Термин</strong> — имя на собесе</li>
+          <li><strong>Смысл</strong> — короткое определение</li>
+        </ul>
+      </div>
+      <div class="table-wrap">
+        <table class="gloss-table">
+          <thead><tr><th>Термин</th><th>Смысл</th></tr></thead>
+          <tbody>
+            <tr><td>MergeTree</td><td>семейство движков колоночного хранения с background merge</td></tr>
+            <tr><td>part</td><td>неизменяемый кусок таблицы на диске после INSERT</td></tr>
+            <tr><td>merge</td><td>фоновое слияние parts (сортировка, TTL, правила движка)</td></tr>
+            <tr><td>granule</td><td>гранула — блок ~8192 строк, единица sparse index</td></tr>
+            <tr><td>sparse primary index</td><td>разреженный первичный индекс по гранулам, не B-tree на строку</td></tr>
+            <tr><td>mark</td><td>метка смещения в сжатом .bin для прыжка к грануле</td></tr>
+            <tr><td>TTL</td><td>Time To Live — срок жизни: DELETE / TO VOLUME / RECOMPRESS / …</td></tr>
+            <tr><td>storage_policy</td><td>политика дисков/томов (hot/cold) для TTL TO VOLUME</td></tr>
+            <tr><td>mutation</td><td>мутация — фоновое ALTER UPDATE/DELETE с перезаписью parts</td></tr>
+            <tr><td>LWD</td><td>Lightweight Delete — пометка удаления без полной мутации сразу</td></tr>
+            <tr><td>MV</td><td>Materialized View — заранее посчитанная таблица по потоку INSERT</td></tr>
+            <tr><td>projection</td><td>проекция — альтернативное хранение внутри таблицы для ускорения</td></tr>
+            <tr><td>dictionary</td><td>словарь — справочник в памяти для dictGet</td></tr>
+            <tr><td>ReplacingMergeTree</td><td>RMT — дедуп по ключу сортировки на merge</td></tr>
+            <tr><td>Distributed</td><td>движок-прокси по шардам кластера</td></tr>
+            <tr><td>Keeper</td><td>ClickHouse Keeper — координация репликации (ZooKeeper-совместимый)</td></tr>
+            <tr><td>quorum</td><td>кворумная запись/чтение для согласованности реплик</td></tr>
+            <tr><td>async_insert</td><td>серверная буферизация мелких INSERT</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="table-block" id="gloss-ice">
+      <div class="table-legend">
+        <strong>Apache Iceberg / lakehouse</strong>
+        <ul>
+          <li><strong>Термин</strong> — имя</li>
+          <li><strong>Смысл</strong> — определение</li>
+        </ul>
+      </div>
+      <div class="table-wrap">
+        <table class="gloss-table">
+          <thead><tr><th>Термин</th><th>Смысл</th></tr></thead>
+          <tbody>
+            <tr><td>lakehouse</td><td>озёрный склад — таблицы на object storage + каталог метаданных</td></tr>
+            <tr><td>catalog</td><td>каталог метаданных таблиц (REST, Hive, JDBC…)</td></tr>
+            <tr><td>snapshot</td><td>снимок состояния таблицы; атомарный указатель current</td></tr>
+            <tr><td>manifest / manifest list</td><td>списки data files и их статистик для pruning</td></tr>
+            <tr><td>CoW</td><td>Copy-on-Write — копия файлов при записи/обновлении</td></tr>
+            <tr><td>MoR</td><td>Merge-on-Read — delete/update files, слияние при чтении</td></tr>
+            <tr><td>time travel</td><td>чтение данных на момент в прошлом (snapshot id / timestamp)</td></tr>
+            <tr><td>branch / tag</td><td>ветка таблицы / именованная метка снимка</td></tr>
+            <tr><td>compaction</td><td>компактация — объединение мелких файлов</td></tr>
+            <tr><td>orphan files</td><td>файлы-сироты без ссылок в метаданных</td></tr>
+            <tr><td>schema evolution</td><td>эволюция схемы без полной перезаписи истории</td></tr>
+            <tr><td>partition evolution</td><td>смена спецификации партиций для новых данных</td></tr>
+            <tr><td>Z-order / clustering</td><td>кластеризация данных для locality при фильтрах</td></tr>
+            <tr><td>hot path / cold path</td><td>горячий путь низкой задержки / холодное долгое хранение</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="table-block" id="gloss-spark">
+      <div class="table-legend"><strong>Apache Spark</strong><ul><li><strong>Термин</strong></li><li><strong>Смысл</strong></li></ul></div>
+      <div class="table-wrap">
+        <table class="gloss-table">
+          <thead><tr><th>Термин</th><th>Смысл</th></tr></thead>
+          <tbody>
+            <tr><td>Driver</td><td>процесс, строящий план и координирующий job</td></tr>
+            <tr><td>Executor</td><td>воркер, исполняющий tasks</td></tr>
+            <tr><td>job / stage / task</td><td>действие → стадии между shuffle → единица на partition</td></tr>
+            <tr><td>DAG</td><td>Directed Acyclic Graph — граф стадий вычисления</td></tr>
+            <tr><td>Catalyst</td><td>оптимизатор логических/физических планов Spark SQL</td></tr>
+            <tr><td>Tungsten</td><td>исполнение: off-heap, codegen, cache-aware</td></tr>
+            <tr><td>shuffle</td><td>перераспределение данных между партициями (дорого)</td></tr>
+            <tr><td>dynamic allocation</td><td>динамическое выделение executors по нагрузке</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="table-block" id="gloss-trino">
+      <div class="table-legend"><strong>Trino</strong><ul><li><strong>Термин</strong></li><li><strong>Смысл</strong></li></ul></div>
+      <div class="table-wrap">
+        <table class="gloss-table">
+          <thead><tr><th>Термин</th><th>Смысл</th></tr></thead>
+          <tbody>
+            <tr><td>Coordinator</td><td>узел, принимающий SQL и планирующий запрос</td></tr>
+            <tr><td>Worker</td><td>узел MPP, исполняющий фрагменты плана</td></tr>
+            <tr><td>MPP</td><td>Massively Parallel Processing — параллельная обработка</td></tr>
+            <tr><td>connector</td><td>плагин к источнику (Iceberg, Hive, JDBC…)</td></tr>
+            <tr><td>CBO</td><td>Cost-Based Optimizer — выбор плана по статистикам</td></tr>
+            <tr><td>federation</td><td>запрос сразу к нескольким каталогам/источникам</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="table-block" id="gloss-k8s">
+      <div class="table-legend"><strong>Kubernetes</strong><ul><li><strong>Термин</strong></li><li><strong>Смысл</strong></li></ul></div>
+      <div class="table-wrap">
+        <table class="gloss-table">
+          <thead><tr><th>Термин</th><th>Смысл</th></tr></thead>
+          <tbody>
+            <tr><td>Pod</td><td>минимальная единица запуска контейнеров</td></tr>
+            <tr><td>Deployment</td><td>статуeless-реплики с rolling update</td></tr>
+            <tr><td>StatefulSet</td><td>STS — упорядоченные поды со стабильной идентичностью</td></tr>
+            <tr><td>Service</td><td>стабильный сетевой endpoint к подам</td></tr>
+            <tr><td>Ingress</td><td>входной HTTP(S) трафик снаружи кластера</td></tr>
+            <tr><td>PVC</td><td>PersistentVolumeClaim — заявка на постоянный том</td></tr>
+            <tr><td>HPA</td><td>Horizontal Pod Autoscaler — автомасштаб по метрикам</td></tr>
+            <tr><td>RBAC</td><td>Role-Based Access Control — кто что может в API</td></tr>
+            <tr><td>NetworkPolicy</td><td>NetPol — сетевые правила между подами</td></tr>
+            <tr><td>Helm chart / values</td><td>пакет шаблонов манифестов / параметры чарта</td></tr>
+            <tr><td>reconcile</td><td>цикл: desired state → actual state → сходимость</td></tr>
+            <tr><td>kind</td><td>Kubernetes IN Docker — локальный кластер</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="table-block" id="gloss-platform">
+      <div class="table-legend"><strong>Platform: DV2 · Airflow · BI · marts</strong><ul><li><strong>Термин</strong></li><li><strong>Смысл</strong></li></ul></div>
+      <div class="table-wrap">
+        <table class="gloss-table">
+          <thead><tr><th>Термин</th><th>Смысл</th></tr></thead>
+          <tbody>
+            <tr><td>Data Vault 2.0</td><td>методология моделирования: hubs / links / satellites</td></tr>
+            <tr><td>hub</td><td>бизнес-ключ сущности (+ load metadata)</td></tr>
+            <tr><td>link</td><td>связь между hubs (многие-ко-многим как факт связи)</td></tr>
+            <tr><td>satellite</td><td>описательные атрибуты + история изменений</td></tr>
+            <tr><td>DAG</td><td>в Airflow — граф задач оркестрации</td></tr>
+            <tr><td>sensor</td><td>задача-ожидание внешнего условия</td></tr>
+            <tr><td>XCom</td><td>обмен мелкими метаданными между task (не датасетами)</td></tr>
+            <tr><td>idempotency</td><td>идемпотентность — повторный запуск даёт тот же эффект</td></tr>
+            <tr><td>backfill</td><td>догон исторических интервалов расписания</td></tr>
+            <tr><td>pool / SLA</td><td>лимит параллелизма / соглашение о сроке выполнения</td></tr>
+            <tr><td>mart</td><td>витрина — потребительски удобная таблица для BI</td></tr>
+            <tr><td>snapshot switch</td><td>переключение на другой Iceberg snapshot и reload витрин</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги</h2>
+      <ul>
+        <li>На собесе сначала дай englishTerm + короткое пояснение, потом детали.</li>
+        <li>Глоссарий — якорь; глубина — в Parts I–VII.</li>
+      </ul>
+    </section>
+  </main>
+  <footer class="site-footer">PolyLake · glossary</footer>
+  <script src="assets/js/curriculum.js"></script>
+  <script src="assets/js/modals.js"></script>
+  <script src="assets/js/nav.js"></script>
+  <script>
+    document.getElementById("gloss-filter").addEventListener("input", function () {
+      var q = this.value.trim().toLowerCase();
+      document.querySelectorAll(".gloss-table tbody tr").forEach(function (tr) {
+        tr.style.display = !q || tr.innerText.toLowerCase().indexOf(q) !== -1 ? "" : "none";
+      });
+    });
+  </script>
+</body>
+</html>

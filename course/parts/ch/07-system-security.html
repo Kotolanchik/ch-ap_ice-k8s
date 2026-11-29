@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>System · роли · бэкап — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part I · ClickHouse · 30 мин</p>
+      <h1>System · роли · бэкап</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Назвать ключевые system.* для ops.</li>
+      <li>Описать roles/quotas и BACKUP/RESTORE.</li>
+      </ul>
+    </section>
+
+    <p><button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/13_system_tables_playbook.sql">Открыть файл · 13_system_tables_playbook.sql</button>
+       <button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/25_roles_quotas.sql">Открыть файл · 25_roles_quotas.sql</button>
+       <button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/23_backup_restore.sql">Открыть файл · 23_backup_restore.sql</button></p>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>system.* must-know</strong>
+        <ul><li><strong>Таблица</strong> — имя</li><li><strong>Зачем</strong> — вопрос ops</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Таблица</th><th>Зачем</th></tr></thead>
+          <tbody><tr><td>system.parts / merges</td><td>слишком много parts? очередь merge?</td></tr><tr><td>system.query_log</td><td>кто тормозил?</td></tr><tr><td>system.mutations</td><td>застряла мутация?</td></tr><tr><td>system.replicas / replication_queue</td><td>лаг реплики?</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps"><li>Прогони playbook 13.</li><li>Создай роль из 25 (на стенде).</li></ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Увидите живые метрики parts/merges и объекты доступа.</p>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Как мониторить ClickHouse?</p>
+      <p><strong>Каркас (60–90 с):</strong> parts/merges/replicas/query_log → алерты на too many parts и replication lag → quotas на шумных пользователей.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>system.* — панель пилота</li>
+      <li>роли+квоты</li>
+      <li>BACKUP не заменяет репликацию</li>
+      </ul>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

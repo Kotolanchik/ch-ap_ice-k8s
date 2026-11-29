@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Keeper · репликация · шарды — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part I · ClickHouse · 50 мин</p>
+      <h1>Keeper · репликация · шарды</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Нарисовать shard × replica.</li>
+      <li>Объяснить Keeper, Distributed, quorum, failover.</li>
+      </ul>
+    </section>
+
+    <figure class="diagram"><img src="../../assets/img/shard-x-replica.svg" alt="shard replica" /><figcaption class="figcap">Шард = срез данных; реплика = копия среза</figcaption></figure>
+    <figure class="diagram"><img src="../../assets/img/ha-topology.svg" alt="HA" /><figcaption class="figcap">HA-топология стенда</figcaption></figure>
+<p><button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/24_distributed_and_replicated.sql">Открыть файл · 24_distributed_and_replicated.sql</button> <button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/29_multishard_and_quorum.sql">Открыть файл · 29_multishard_and_quorum.sql</button></p>
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps"><li>Изучи remote_servers / macros в clickhouse/docker.</li><li>Прогони 24 на кластерном стенде.</li></ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Distributed проксирует по шардам; реплики синхронизируются через Keeper; quorum insert ждёт подтверждений.</p>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Шард или реплика?</p>
+      <p><strong>Каркас (60–90 с):</strong> Реплика — HA и чтение; шард — масштаб данных/CPU; обычно матрица shard×replica; Keeper для координации.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>shard≠replica</li>
+      <li>Keeper обязателен для Replicated*</li>
+      <li>Distributed — прокси</li>
+      </ul>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

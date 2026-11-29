@@ -1,74 +1,74 @@
 # PolyLake Expert Textbook
 
-Офлайн HTML-учебник по стеку **PolyLake**: ClickHouse, Apache Iceberg (открытый табличный формат озера данных), Kubernetes (K8s — оркестратор контейнеров), Apache Spark и Trino — на живом стенде репозитория.
+Офлайн HTML-учебник для **Data Engineer** и **Platform Data Engineer**: ClickHouse, Apache Iceberg (открытый табличный формат озера данных), Apache Spark, Trino, Kubernetes (K8s — оркестратор контейнеров), Data Vault 2.0, Airflow и BI — на живом стенде PolyLake.
 
-Стиль терминов — как в [`docs/STYLE_RU.md`](../docs/STYLE_RU.md): при первом упоминании `englishTerm (русский перевод — краткое пояснение)`.
+Стиль терминов — [`docs/STYLE_RU.md`](../docs/STYLE_RU.md). Голос — [`VOICE.md`](VOICE.md) / [`docs/TEACHER_VOICE.md`](../docs/TEACHER_VOICE.md).
 
-## Как открыть локально
+## Как открыть (обязательно из корня репозитория)
 
-**Вариант A — простой HTTP-сервер (рекомендуется):**
+Кнопки **«Открыть файл»** и эталонные ответы подгружают SQL/YAML через `fetch`. Сервер должен отдавать и `course/`, и `clickhouse/`, и `lakehouse/`:
 
 ```bash
-cd course
+cd /path/to/ch-ap_ice-k8s
 python -m http.server 8765
 ```
 
-Открой в браузере: `http://127.0.0.1:8765/`
+Открой: **http://127.0.0.1:8765/course/**
 
-Из корня репозитория:
+Не используй `--directory course` — тогда `/clickhouse/sql/…` будет 404.
 
-```bash
-python -m http.server 8765 --directory course
-```
+## Карта курса (Parts)
 
-**Вариант B — файл напрямую:** открой `course/index.html` двойным щелчком. Большинство страниц работает; для Mermaid-диаграмм и части шрифтов надёжнее вариант A.
+| Part | Тема | Путь |
+|------|------|------|
+| **0** | Ориентация: обложка, [самое главное](essentials.html), [глоссарий](glossary.html) | `index.html`, … |
+| **I** | ClickHouse (исчерпывающе), в т.ч. **TTL → cold volume** | `parts/ch/` |
+| **II** | Apache Iceberg | `parts/iceberg/` |
+| **III** | Apache Spark | `parts/spark/` |
+| **IV** | Trino | `parts/trino/` |
+| **V** | Kubernetes | `parts/k8s/` |
+| **VI** | Wiring, **Data Vault 2.0**, **Airflow**, **BI**, **mart reload / snapshot switch** | `parts/wiring/` |
+| **VII** | [Best practices](best-practices.html), лабы, [interview](parts/practice/02-interview-matrix.html) | `best-practices.html`, `parts/practice/` |
 
-## Структура
+Legacy-файлы в `chapters/01–12` сохранены как архив; канон — `parts/` + Part 0.
+
+## Навигация и UX
+
+- Постоянный левый sidebar: PARTS → главы, collapse, фильтр, подсветка текущей.
+- Top bar: Prev / Next, breadcrumb, «Наверх»; на мобиле — collapse.
+- Мини-TOC на длинных главах.
+- Модалки: просмотр файла из репо + эталонный ответ на собесе.
+- В каждой главе: **Итоги главы**, **Сделай руками (необязательно)**, **Что произойдёт, если сделать руками**.
+- У таблиц — **легенда** колонок; у кода — панели с `hl-add` и сносками.
+
+## Assets
 
 | Путь | Назначение |
 |------|------------|
-| `index.html` | Обложка, как пользоваться, оглавление |
-| `chapters/NN-slug.html` | Главы 01–12 (slug-имена, см. список ниже) |
-| `assets/css/course.css` | Учебный dark-slate / teal / amber дизайн |
-| `assets/js/nav.js` | Подсветка главы, mobile nav, smooth scroll |
-| `assets/js/mermaid.min.js` | Mermaid 10.x локально |
-| `assets/img/*.svg` | Опорные образовательные схемы |
-| `assets/chapter-shell.html` | Шаблон header/footer/nav/includes |
-| `VOICE.md` | Голос преподавателя (tracked) |
-| `../docs/TEACHER_VOICE.md` | Та же копия для доки репозитория |
+| `assets/css/course.css` | Стили + sidebar/modals/legends |
+| `assets/js/curriculum.js` | Карта Parts → главы |
+| `assets/js/nav.js` | Shell: sidebar, topbar, mini-TOC |
+| `assets/js/modals.js` | File viewer + interview popup |
+| `assets/js/interview-answers.js` | Банк эталонных ответов |
+| `assets/js/mermaid.min.js` | Mermaid 10.x |
+| `assets/img/*.svg` | Схемы |
+| `_gen_shell.py` / `_gen_pages.py` | Генераторы HTML (пересборка контента) |
 
-## Список глав
+## Координация с sibling-артефактами
 
-| # | Файл | Тема |
-|---|------|------|
-| 01 | `01-polylake-map.html` | Карта PolyLake, домены, hot/cold |
-| 02 | `02-clickhouse-architecture.html` | Архитектура CH, parts, sparse index |
-| 03 | `03-engines-ttl-mv.html` | Движки, TTL (Time To Live — срок жизни данных), MV |
-| 04 | `04-cluster-ha.html` | Кластер, shard × replica, HA |
-| 05 | `05-iceberg-architecture.html` | Catalog, metadata stack |
-| 06 | `06-iceberg-ops.html` | CoW/MoR, time travel, maintenance (обслуживание) |
-| 07 | `07-spark-deep-dive.html` | Spark ETL / compaction |
-| 08 | `08-trino-deep-dive.html` | Trino ad-hoc / federation |
-| 09 | `09-decision-matrix.html` | Spark vs Trino vs ClickHouse |
-| 10 | `10-kubernetes-polylake.html` | K8s reconcile, Helm, kind |
-| 11 | `11-labs-map.html` | End-to-end labs |
-| 12 | `12-interview-matrix.html` | Mock interview |
+Ожидаемые пути (могут появиться в Compose/репо параллельно):
 
-Шаблон новой главы: копируй `assets/chapter-shell.html` → `chapters/NN-slug.html`, поправь заголовок и пейджер.
+| Путь | Назначение |
+|------|------------|
+| `airflow/dags/` | DAG оркестрации, в т.ч. mart reload |
+| `bi/` (metabase или superset) | Дашборды над CH marts |
+| `clickhouse/sql/07_ttl_to_disk_volume.sql` | TTL TO VOLUME / cold tier |
+| `clickhouse/sql/28_iceberg_read.sql` | Чтение Iceberg → задел под reload |
 
-## Quality bar (планка качества)
+Главы Part VI ссылаются на эти пути кнопками «Открыть файл».
 
-- Язык пояснений — **русский**; жаргон — в каноническом стиле STYLE_RU.
-- В главе есть: **цели обучения**, ядро с примерами, блок **«Сделай руками»** (`callout--lab`), блок **«Спросят на собесе»** (`callout--interview`).
-- Диаграммы: либо SVG из `assets/img/`, либо Mermaid; подпись объясняет, *что* показать на интервью.
-- Код и пути файлов — как в репозитории, без «ломания» ссылок.
-- Голос — [`VOICE.md`](VOICE.md) / [`docs/TEACHER_VOICE.md`](../docs/TEACHER_VOICE.md): ясно, структурно, interview-ready.
-- Не оставляй пустые TODO-страницы: либо полноценная глава, либо краткий stub «глава готовится» в том же shell.
+## Quality bar
 
-## Опорные SVG
-
-Минимум в `assets/img/`: `merge-lifecycle`, `sparse-index`, `iceberg-metadata-stack`, `cow-vs-mor`, `shard-x-replica`, `spark-vs-trino-vs-ch`, `k8s-reconcile`, `polylake-dataflow`, `ttl-hot-cold`, `catalog-pointer-swap`.
-
-## Связь со study-plan
-
-Линейный трек в Markdown: [`docs/study-plan/TRACK.md`](../docs/study-plan/TRACK.md). HTML-курс — параллельная «книжная» подача тех же тем с визуалами и голосовым каркасом.
+- Русский поясняющий текст; жаргон при первом упоминании с расшифровкой.
+- Не оставлять тонкие stub-главы в `parts/`.
+- Голос преподавателя: аналогия → модель → пример → собес.

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Чтение Iceberg из CH — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part I · ClickHouse · 25 мин</p>
+      <h1>Чтение Iceberg из CH</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Показать iceberg() / движок чтения из озера.</li>
+      <li>Отличить «читать озеро» от «загрузить mart».</li>
+      </ul>
+    </section>
+
+    <p>ClickHouse умеет читать Iceberg (функция/таблица) для сверки hot/cold. Для BI с низкой задержкой обычно <em>загружают</em> выбранный snapshot в MergeTree-витрины — см. Part VI mart reload.</p>
+    <p><button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/28_iceberg_read.sql">Открыть файл · 28_iceberg_read.sql</button></p>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps"><li>Нужен заполненный warehouse.</li><li>Прогони 28.</li></ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>SELECT из Iceberg вернёт строки текущего/указанного снимка; latency выше, чем у локальной витрины.</p>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Читать Iceberg из CH или грузить в mart?</p>
+      <p><strong>Каркас (60–90 с):</strong> Ad-hoc/сверка — читать; дашборды и SLA — загрузка snapshot→mart; переключение снимка — отдельный runbook.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>iceberg() для чтения</li>
+      <li>marts для serving</li>
+      <li>связь с time travel</li>
+      </ul>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

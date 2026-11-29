@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mart reload · snapshot switch — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part VI · Критический сценарий · 45 мин</p>
+      <h1>Mart reload · snapshot switch</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Рассказать storyboard: много snapshot → load в CH → marts → BI → ошибка → switch snapshot → reload → refresh.</li>
+      <li>Связать Iceberg tags/time travel, Airflow и BI.</li>
+      <li>Дать interview framing для Platform DE.</li>
+      </ul>
+    </section>
+
+    <p class="lead">Это главный «платформенный сюжет» учебника: озеро хранит историю снимков; serving-слой переключаемо перезагружается.</p>
+    <h2 id="storyboard">Storyboard</h2>
+    <div class="mermaid">
+sequenceDiagram
+  participant Ice as Iceberg/MinIO
+  participant Cat as Catalog
+  participant AF as Airflow
+  participant CH as ClickHouse
+  participant BI as BI
+  Note over Ice,Cat: Много snapshots (s100..s110)
+  AF->>Cat: выбрать tag mart_ok / snapshot s108
+  AF->>CH: load s108 → staging
+  CH->>CH: построить marts
+  CH->>BI: данные для дашбордов
+  Note over BI: Обнаружена ошибка метрики
+  AF->>Cat: switch на tag mart_ok_prev (s105)
+  AF->>CH: reload staging из s105
+  CH->>CH: rebuild marts (идемпотентно)
+  CH->>BI: refresh / новая версия view
+    </div>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>Шаги runbook</strong>
+        <ul><li><strong>Шаг</strong> — №</li><li><strong>Действие</strong> — что делаем</li><li><strong>Артефакт</strong> — где видно</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Шаг</th><th>Действие</th><th>Артефакт</th></tr></thead>
+          <tbody><tr><td>1</td><td>Найти «плохой» и «хороший» snapshot/tag</td><td>Iceberg history / tags</td></tr><tr><td>2</td><td>Остановить publish (или переключить traffic на prev mart)</td><td>Airflow / feature flag</td></tr><tr><td>3</td><td>Загрузить выбранный snapshot в CH staging</td><td>INSERT SELECT iceberg() / Spark→CH</td></tr><tr><td>4</td><td>Пересобрать marts (PARTITION REPLACE / EXCHANGE)</td><td>demo.mart_*</td></tr><tr><td>5</td><td>DQ checks</td><td>row count, checksum vs Trino</td></tr><tr><td>6</td><td>Обновить BI кеш / exchange table</td><td>дашборды</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2 id="why">Зачем так (platform DE)</h2>
+    <ul>
+      <li>Озеро — source of truth с time travel; CH — ускоритель serving.</li>
+      <li>Ошибка в трансформации не требует «пилить S3» — переключаете указатель/загрузку.</li>
+      <li>Идемпотентный reload + атомарный EXCHANGE в CH уменьшает окно неконсистентности BI.</li>
+    </ul>
+    <figure class="diagram"><img src="../../assets/img/catalog-pointer-swap.svg" alt="pointer" /><figcaption class="figcap">В озере меняется указатель/выбор снимка; в CH — перезагрузка витрин</figcaption></figure>
+
+    <div class="code-panel">
+      <div class="code-panel__bar">
+        <span>clickhouse/sql/28_iceberg_read.sql</span>
+        <button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/28_iceberg_read.sql">Открыть файл · 28_iceberg_read.sql</button>
+      </div>
+      <pre><code>-- Эскиз reload (идея; точные имена — по стенду)
+<span class="hl-add">-- 1) читаем нужный snapshot</span>
+<span class="hl-add">INSERT INTO demo.stg_tp_trips</span>
+<span class="hl-add">SELECT * FROM iceberg('...', SETTINGS ... /* snapshot/tag */);</span>
+<span class="hl-add">-- 2) строим mart</span>
+<span class="hl-add">TRUNCATE demo.mart_tp_trips_daily;</span>
+<span class="hl-add">INSERT INTO demo.mart_tp_trips_daily SELECT ... FROM demo.stg_tp_trips;</span>
+<span class="hl-add">-- 3) EXCHANGE/rename для атомарности (если используете пару mart_a/mart_b)</span></code></pre>
+      <div class="code-footnote"><dl><dt>snapshot/tag</dt><dd>Берите из catalog history; tag mart_prod_ok — якорь.</dd><dt>EXCHANGE</dt><dd>Классика blue/green витрин в CH.</dd></dl></div>
+    </div>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps">
+        <li>Убедитесь, что warehouse заполнен (Spark ETL).</li>
+        <li><button type="button" class="btn btn-ghost" data-open-file="clickhouse/sql/28_iceberg_read.sql">Открыть файл · 28_iceberg_read.sql</button> — чтение.</li>
+        <li>Отметьте два snapshot_id; опишите rollback plan устно.</li>
+        <li>Если есть <code>airflow/dags/</code> — откройте reload DAG.</li>
+      </ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Вы увидите данные снимка в CH; смена snapshot_id в загрузке даст другой состав строк; после пересборки mart дашборд (при наличии BI) покажет прежние «правильные» цифры.
+            Если BI/Airflow ещё не в Compose — отрабатываете runbook на SQL+устном пересказе: этого достаточно для собеса platform DE.</p>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> У вас в озере 200 snapshot, витрины в CH покраснели. Что делаете?</p>
+      <p><strong>Каркас (60–90 с):</strong> Диагноз DQ → найти last known good tag → остановить publish → идемпотентный reload из снимка → rebuild marts (EXCHANGE) → refresh BI → постмортем пайплайна; не удалять data files руками.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Snapshot — валюта отката.</li>
+      <li>CH marts перезагружаемы и идемпотентны.</li>
+      <li>Airflow+tags+BI = операционный контур.</li>
+      </ul>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

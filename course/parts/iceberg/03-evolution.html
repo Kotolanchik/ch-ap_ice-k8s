@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Эволюция схемы и партиций — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part II · Iceberg · 35 мин</p>
+      <h1>Эволюция схемы и партиций</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Перечислить безопасные schema evolution.</li>
+      <li>Объяснить partition evolution и clustering/Z-order.</li>
+      </ul>
+    </section>
+
+    <p>Добавление колонок, rename через id, widen типов — по спецификации. Partition evolution меняет spec для <em>новых</em> данных; старые файлы сохраняют старый layout. Clustering/Z-order улучшают locality для фильтров.</p>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps"><li>Найди SQL эволюции в lakehouse/sql/iceberg/.</li></ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>После ADD COLUMN старые файлы читаются с null/default; новые пишут значение.</p>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Как эволюционировать партиции без rewrite всего озера?</p>
+      <p><strong>Каркас (60–90 с):</strong> Partition evolution: новый spec для новых snapshot; старые данные не обязаны переписываться сразу; query planning учитывает оба.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Schema by field id</li>
+      <li>Partition evolution</li>
+      <li>Z-order ≠ магия, нужен rewrite</li>
+      </ul>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

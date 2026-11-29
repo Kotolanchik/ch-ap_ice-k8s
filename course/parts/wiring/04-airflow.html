@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Apache Airflow — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part VI · Airflow · 45 мин</p>
+      <h1>Apache Airflow</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Собрать практики: DAG, schedule, sensors, XCom, idempotency, backfill, pools, SLA.</li>
+      <li>Описать паттерны reload Iceberg/CH.</li>
+      <li>Знать, куда смотреть в репо: airflow/ (sibling может добавить DAG).</li>
+      </ul>
+    </section>
+
+    <p class="lead">Airflow оркестрирует <em>зависимости и расписание</em>, а не заменяет Spark/CH. Task должен быть идемпотентным.</p>
+    <h2 id="core">Ядро</h2>
+
+    <div class="table-block">
+      <div class="table-legend">
+        <strong>Практики Airflow</strong>
+        <ul><li><strong>Тема</strong> — имя</li><li><strong>Правило</strong> — как делать</li><li><strong>Антипаттерн</strong> — как не надо</li></ul>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Тема</th><th>Правило</th><th>Антипаттерн</th></tr></thead>
+          <tbody><tr><td>DAG</td><td>явные зависимости, маленькие task</td><td>монолит на 2000 строк</td></tr><tr><td>Schedule</td><td>data interval понятен</td><td>использовать now() внутри логики</td></tr><tr><td>Sensors</td><td>poke/reschedule с таймаутом</td><td>вечный sensor без timeout</td></tr><tr><td>XCom</td><td>мелкие метаданные (paths, ids)</td><td>пихать датафреймы</td></tr><tr><td>Idempotency</td><td>повтор безопасен</td><td>append без ключа при retry</td></tr><tr><td>Backfill</td><td>догон интервалов осознанно</td><td>backfill ломает downstream SLA</td></tr><tr><td>Pools</td><td>лимит параллелизма к CH/Spark</td><td>DDOS своего же кластера</td></tr><tr><td>SLA</td><td>алерт на просрочку</td><td>SLA без владельца</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2 id="patterns">Паттерны PolyLake</h2>
+    <div class="mermaid">
+flowchart TB
+  S[sensor: snapshot ready] --> SP[Spark: Iceberg ETL]
+  SP --> TAG[tag snapshot mart_candidate]
+  TAG --> LOAD[CH: load snapshot → staging]
+  LOAD --> MART[CH: build marts]
+  MART --> BI[BI refresh / notify]
+  MART -->|dq fail| ROLL[switch tag / prior snapshot]
+  ROLL --> LOAD
+    </div>
+
+    <div class="code-panel">
+      <div class="code-panel__bar">
+        <span>airflow/dags/polylake_mart_reload.py</span>
+        <button type="button" class="btn btn-ghost" data-open-file="airflow/dags/polylake_mart_reload.py">Открыть файл · polylake_mart_reload.py</button>
+      </div>
+      <pre><code># Ожидаемый путь (sibling может добавить файл)
+<span class="hl-add">with DAG("polylake_mart_reload", schedule="@hourly", ... ) as dag:</span>
+<span class="hl-add">    wait = ExternalTaskSensor(...)  # или HttpSensor на catalog</span>
+<span class="hl-add">    spark = BashOperator(task_id="spark_etl", ...)</span>
+<span class="hl-add">    load_ch = BashOperator(task_id="ch_load_snapshot", ...)</span>
+<span class="hl-add">    wait >> spark >> load_ch</span></code></pre>
+      <div class="code-footnote"><dl><dt>airflow/dags/</dt><dd>Каноническое место DAG в репо; если файла ещё нет — глава задаёт контракт для sibling.</dd><dt>Idempotent load</dt><dd>CH: TRUNCATE staging / PARTITION REPLACE по interval.</dd></dl></div>
+    </div>
+
+    <div class="callout callout-warn"><p class="callout-title">XCom</p>
+    <p>Передавайте snapshot_id и path, не таблицы. Большие данные — в Iceberg/CH.</p></div>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <ol class="lab-steps">
+        <li>Проверьте, появился ли каталог <code>airflow/</code> (sibling).</li>
+        <li>Если да — откройте DAG кнопкой «Открыть файл».</li>
+        <li>Если нет — набросайте DAG на бумаге по схеме выше.</li>
+      </ol>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>При наличии Airflow в Compose: DAG станет Visible в UI, sensor дождётся условия, task залогирует snapshot_id. Без Airflow вы всё равно закрепите контракт оркестрации.</p>
+    </div>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Как оркестровать reload витрин из Iceberg в CH?</p>
+      <p><strong>Каркас (60–90 с):</strong> Sensor готовности снимка → Spark/noop → передать snapshot_id через XCom → идемпотентная загрузка в CH → DQ → publish mart → при fail switch tag/snapshot; pools на CH.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Airflow = зависимости+время, не compute.</li>
+      <li>Идемпотентность и мелкий XCom.</li>
+      <li>Контракт путей: airflow/dags/.</li>
+      </ul>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>

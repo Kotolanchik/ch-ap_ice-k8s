@@ -1,51 +1,22 @@
-# BI — Metabase поверх ClickHouse
+# BI над витринами ClickHouse
 
-**Metabase** (BI — business intelligence, дашборды и ad-hoc вопросы к БД) подключается к **ClickHouse** по HTTP **8123**.
+Каталог зарезервирован под учебный BI (Metabase **или** Apache Superset — что подключит sibling в Compose).
 
-Профиль Compose: **`analytics`** (вместе с Airflow, чтобы не утяжелять базовый HA-стек).
+Глава курса: [`course/parts/wiring/05-bi-dashboards.html`](../course/parts/wiring/05-bi-dashboards.html).
 
-## Подъём
+## Контракт
 
-```powershell
-# из корня репо
-docker compose -f compose/docker-compose.yml --env-file compose/.env --profile analytics up -d --build
+- Источник дашбордов — **CH marts** (`demo.mart_*`), не сырой Data Vault и не «тяжёлый» Trino на CEO-экране.
+- После **mart reload / snapshot switch** имена витрин стабильны; BI обновляет кеш / читает atomic EXCHANGE.
+- Compose: сервис `bi` → `CLICKHOUSE_HOST=polylake-ch-01` (порт HTTP 8123).
+
+## Ожидаемая структура
+
+```text
+bi/
+  README.md
+  metabase/   # либо
+  superset/
 ```
 
-| Сервис | Host port | URL |
-|--------|-----------|-----|
-| Metabase | **3000** | http://127.0.0.1:3000 |
-
-Первый запуск: мастер настройки (email/password локально). Образ собирается из [`Dockerfile.metabase`](Dockerfile.metabase) с драйвером ClickHouse в `/plugins`.
-
-## Подключение к ClickHouse
-
-В Admin → Databases → Add database → **ClickHouse**:
-
-| Поле | Значение |
-|------|----------|
-| Host | `clickhouse-01` (из Docker-сети) или `host.docker.internal` |
-| Port | `8123` |
-| User | `default` |
-| Password | *(пусто)* |
-| Database | `marts` |
-
-Проверка с хоста:
-
-```powershell
-curl.exe "http://127.0.0.1:8123/?query=SELECT%20*%20FROM%20marts.tp_trips_daily%20LIMIT%205"
-```
-
-## Seed витрины
-
-```powershell
-Get-Content clickhouse\sql\marts\01_iceberg_snapshot_marts.sql -Raw |
-  docker exec -i polylake-ch-01 clickhouse-client --multiquery
-```
-
-Простой вопрос в Metabase: `SELECT trip_day, sum(trips), sum(gmv_cents) FROM marts.tp_trips_daily GROUP BY 1 ORDER BY 1`.
-
-После `scripts/demo-snapshot-reload.ps1` обновите дашборд (Refresh) — сменится `snapshot_id` / GMV.
-
-## Если драйвер не скачался при build
-
-Скачайте jar вручную в `bi/plugins/clickhouse.metabase-driver.jar` и смонтируйте volume (см. compose service `metabase` comments). Releases: [ClickHouse/metabase-clickhouse-driver](https://github.com/ClickHouse/metabase-clickhouse-driver/releases).
+Пока UI не поднят — в курсе достаточно описать подключение и один график TransitPulse `trips_by_city_day`.

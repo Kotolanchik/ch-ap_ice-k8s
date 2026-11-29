@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru" data-course-base="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PolyLake на K8s — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../../assets/css/course.css" />
+</head>
+<body data-depth="2">
+  <a class="skip-link" href="#main">К содержимому</a>
+  <main id="main" class="chapter-content">
+    <header class="chapter-hero">
+      <p class="eyebrow">Part V · Kubernetes · 30 мин</p>
+      <h1>PolyLake на K8s</h1>
+    </header>
+
+    <section class="objectives" id="objectives">
+      <h2>Цели обучения</h2>
+      <ul>
+      <li>Как стенд кладётся в kind/Helm</li>
+      <li>Сосуществование с Compose</li>
+      </ul>
+    </section>
+
+    <figure class="diagram"><img src="../../assets/img/kind-port-coexist.svg" alt="kind" /><figcaption class="figcap">kind рядом с Compose — порты</figcaption></figure>
+    <p>Namespace <code>polylake</code>, chart <code>k8s/helm/polylake/</code>. Compose остаётся для быстрого DE-цикла; K8s — платформенный трек.</p>
+
+    <div class="callout callout--interview" id="interview">
+      <h3>Спросят на собесе</h3>
+      <p><strong>Вопрос:</strong> Зачем K8s, если есть Compose?</p>
+      <p><strong>Каркас (60–90 с):</strong> Compose — локальная скорость; K8s — reconcile, HPA, RBAC, приближение к прод-платформе.</p>
+    </div>
+
+    <section class="chapter-summary" id="summary">
+      <h2>Итоги главы</h2>
+      <ul>
+      <li>Helm chart polylake</li>
+      <li>kind coexist</li>
+      <li>Манифесты в k8s/</li>
+      </ul>
+    </section>
+
+    <div class="callout callout--lab" id="lab">
+      <h3>Сделай руками (необязательно)</h3>
+      <p>См. docs/kubernetes и scripts kind.</p>
+    </div>
+    <div class="callout callout-outcome" id="outcome">
+      <p class="callout-title">Что произойдёт, если сделать руками</p>
+      <p>Кластер поднимется рядом с Compose при правильных портах.</p>
+    </div>
+
+  </main>
+  <footer class="site-footer">
+    PolyLake Expert Textbook ·
+    <a href="../../README.md">course/README</a> ·
+    открывай через <code>python -m http.server 8765</code> из корня репо
+  </footer>
+  <script src="../../assets/js/curriculum.js"></script>
+  <script src="../../assets/js/modals.js"></script>
+  <script src="../../assets/js/mermaid.min.js"></script>
+  <script src="../../assets/js/nav.js"></script>
+</body>
+</html>
