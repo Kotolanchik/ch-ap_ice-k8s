@@ -1,6 +1,8 @@
 # PolyLake
 
-**Локальная аналитическая платформа — lakehouse (озёрный склад — таблицы на object storage + каталог):** озеро **Apache Iceberg** + горячий **ClickHouse** (OLAP) + **Kubernetes** + **MinIO** + **Redpanda**.
+**PolyLake** — имя **учебной платформы этого репозитория** (не отдельный продукт и не бренд ClickHouse). **Poly** = несколько доменов (**TransitPulse**, **MarketPulse**, **SensorGrid**) на одном стеке; **Lake** = data lake / **lakehouse** (озёрный склад — таблицы на object storage + каталог). Это зонтичное имя локального стенда, а не приложение, которое «открывают» отдельно. В проекте встречается как префикс контейнеров `polylake-…`, Kubernetes namespace `polylake`, Helm chart [`k8s/helm/polylake/`](k8s/helm/polylake/). Подробнее: [`START_HERE.md`](START_HERE.md#что-такое-polylake).
+
+**Стек:** озеро **Apache Iceberg** + горячий **ClickHouse** (OLAP — Online Analytical Processing, быстрые агрегации) + **Kubernetes** + **MinIO** + **Redpanda**.
 
 > **👉 Начните здесь:** [`START_HERE.md`](START_HERE.md) — куда смотреть, что поднять, что набрать руками за первые 2–3 часа.
 

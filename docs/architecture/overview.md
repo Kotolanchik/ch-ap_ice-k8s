@@ -2,6 +2,10 @@
 
 End-to-end локальная архитектура (v1): генераторы → потоки (streaming) / object storage → lakehouse (озёрный склад — таблицы на object storage + каталог) + OLAP.
 
+## Что такое PolyLake (кратко)
+
+**PolyLake** — зонтичное имя учебной платформы этого репозитория (не отдельный продукт). Идентификаторы: контейнеры `polylake-…`, namespace `polylake`, chart `k8s/helm/polylake/`. Развёрнуто: [`START_HERE.md`](../../START_HERE.md#что-такое-polylake).
+
 ## Diagram
 
 ```mermaid
