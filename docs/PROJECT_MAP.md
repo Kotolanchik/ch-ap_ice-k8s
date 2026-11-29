@@ -31,10 +31,11 @@
 
 | Путь | Что | Зачем | Как |
 |------|-----|-------|-----|
-| [`clickhouse/README.md`](../clickhouse/README.md) | Индекс папки CH | Навигация по конфигам и SQL | Читать |
-| `clickhouse/docker/` | Конфиги Keeper, кластера, пользователей | Готовность к ReplicatedMergeTree (репликация через ClickHouse Keeper) | Монтируется в контейнер Compose |
-| **`clickhouse/sql/`** | **27 runnable SQL-демо** (`01`–`27`) | Собеседование: MergeTree*, TTL, типы, indexes, mutations, JOIN… | `clickhouse-client --multiquery < file.sql` |
-| [`docs/clickhouse/`](../docs/clickhouse/) | Тематические статьи по CH | Теория + связь с доменами | См. [`docs/clickhouse/README.md`](clickhouse/README.md) |
+| [`clickhouse/README.md`](../clickhouse/README.md) | Исчерпывающий индекс CH | Структура, Compose, плейлист 01–27, порядок интервью | Читать |
+| `clickhouse/docker/` | XML config.d / users.d | Keeper endpoint, macros, remote_servers, hot/cold | Монтируется в Compose; [`docker/README.md`](../clickhouse/docker/README.md) |
+| **`clickhouse/sql/`** | **27 SQL-демо** (`01`–`27`) | MergeTree*, TTL, MV, Kafka, ops, JOIN… | `docker exec -i polylake-ch-01 clickhouse-client --multiquery` |
+| `clickhouse/benchmarks/` | B01–B03 | MT vs RMT, MV vs Projection, TTL | HTTP `:8123` / native `:9002` |
+| [`docs/clickhouse/`](clickhouse/README.md) | Тематические статьи по CH | Теория + связь с доменами | См. [`docs/clickhouse/README.md`](clickhouse/README.md) |
 
 ---
 
@@ -42,11 +43,11 @@
 
 | Путь | Что | Зачем | Как |
 |------|-----|-------|-----|
-| [`lakehouse/README.md`](../lakehouse/README.md) | Обзор слоя озера | Связь catalog → Spark → MinIO | Читать |
-| `lakehouse/sql/iceberg/` | DDL и демо SQL (`01`–`12`) | Домены, evolution, CoW/MoR, branches, maintenance, metadata | Spark SQL / Trino против REST catalog + MinIO |
-| `lakehouse/spark/jobs/` | Stub jobs: ingest, compact, expire snapshots | TransitPulse / SensorGrid пайплайны | Запуск — по README; полного Spark-кластера в v1 нет |
-| `lakehouse/trino/catalog/` | `iceberg.properties` | Конфиг коннектора Trino (SQL-движок поверх Iceberg) | Подключить к локальному catalog |
-| `lakehouse/catalogs/` | Пример ENV для REST catalog | Метаданные Iceberg на MinIO | `rest-catalog.env.example` |
+| [`lakehouse/README.md`](../lakehouse/README.md) | Исчерпывающий обзор озера | MinIO→Iceberg→Spark/Trino/CH; stubs vs runnable | Читать |
+| `lakehouse/sql/iceberg/` | DDL и демо SQL (`01`–`12`) | Домены, evolution, CoW/MoR, maintenance, metadata | Spark SQL / Trino при живом REST catalog |
+| `lakehouse/spark/jobs/` | Stub jobs: ingest, compact, expire | TransitPulse / SensorGrid | `python …` → stub exit; кластера Spark в v1 нет |
+| `lakehouse/trino/` | `catalog/iceberg.properties` | Конфиг коннектора Trino | Смонтировать в Trino; сервиса в Compose нет |
+| `lakehouse/catalogs/` | `rest-catalog.env.example` | ENV REST + MinIO | Копировать в `rest-catalog.env` (не коммитить) |
 | [`docs/iceberg/`](iceberg/README.md) | Полный курс Iceberg в репо | Подготовка к собеседованию | См. [`docs/iceberg/README.md`](iceberg/README.md) |
 
 ---
@@ -81,6 +82,7 @@
 |------|-----|-------|-----|
 | `PROJECT_MAP.md` | Этот файл | Навигация по репо | Читать |
 | [`INTERVIEW_CHECKLIST.md`](INTERVIEW_CHECKLIST.md) | Чеклист CH / Iceberg / K8s со статусами | Подготовка к интервью | Отмечать ✅🟡❌ |
+| **[`operations/`](operations/README.md)** | Практический гайд: bootstrap, CH, MinIO, Redpanda, Spark/Trino stubs, kind | Как пользоваться стендом day-to-day | [`operations/README.md`](operations/README.md) → [`day-to-day.md`](operations/day-to-day.md), [`spark-vs-trino.md`](operations/spark-vs-trino.md) |
 | `domains/` | Описание трёх доменов | Продуктовый контекст | [`domains/README.md`](domains/README.md) |
 | `architecture/` | E2E-диаграммы, data-flow, local-first | Большая картина | [`architecture/overview.md`](architecture/overview.md) |
 | **`clickhouse/`** | Статьи по ClickHouse | Глубина по OLAP | [`clickhouse/README.md`](clickhouse/README.md) |

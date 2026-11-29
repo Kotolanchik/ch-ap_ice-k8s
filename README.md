@@ -51,7 +51,8 @@ python -m pip install -r requirements.txt
 
 Готовые выборки лежат в `data/seeds/` — демо работает **офлайн** без генераторов.
 
-Подробности Compose: [`compose/README.md`](compose/README.md)
+Подробности Compose: [`compose/README.md`](compose/README.md)  
+Практика «стек уже поднят»: [`docs/operations/README.md`](docs/operations/README.md) (ClickHouse, MinIO, Redpanda, stubs Spark/Trino, kind)
 
 ---
 
@@ -73,6 +74,7 @@ ch-ap_ice-k8s/
 ├── docs/
 │   ├── PROJECT_MAP.md
 │   ├── INTERVIEW_CHECKLIST.md
+│   ├── operations/             # Практическая эксплуатация стенда
 │   ├── clickhouse/             # Темы ClickHouse
 │   ├── iceberg/                # Темы Iceberg
 │   ├── kubernetes/             # Темы Kubernetes
