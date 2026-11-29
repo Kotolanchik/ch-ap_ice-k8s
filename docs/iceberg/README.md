@@ -8,7 +8,9 @@
 | Маркетплейс | **MarketPulse** | `orders`, `order_items`, `product_catalog`, `clicks`, `returns` |
 | IoT | **SensorGrid** | `telemetry`, `device_registry`, `alerts`, `calibration_events` |
 
-Стек PolyLake: **MinIO (S3)** → **Iceberg REST Catalog** → writers (**Spark**) / readers (**Trino**, **ClickHouse**) → **Kubernetes (kind)**.
+Стек PolyLake: **MinIO (S3)** → **Iceberg REST Catalog** (**catalog** — каталог метаданных таблиц по HTTP) → writers (**Spark**) / readers (**Trino**, **ClickHouse**) → **Kubernetes (kind)**.
+
+**Сначала mental model:** [`docs/architecture/iceberg-internals.md`](../architecture/iceberg-internals.md).
 
 ---
 

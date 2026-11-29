@@ -1,5 +1,7 @@
 # Архитектура метаданных Apache Iceberg
 
+> **Сначала mental model:** [`docs/architecture/iceberg-internals.md`](../architecture/iceberg-internals.md) — immutable files, ACID, CoW/MoR, maintenance. Этот файл — детальная иерархия metadata.
+
 **Apache Iceberg** (открытая спецификация *table format* — формата таблицы для data lake) описывает не байты в Parquet, а **иерархию метаданных**, по которой движки находят согласованный снимок данных. В PolyLake (TransitPulse / MarketPulse / SensorGrid) эта иерархия лежит в **MinIO** (S3-compatible object storage — хранилище объектов, совместимое с Amazon S3), а **REST catalog** (каталог по HTTP API) хранит указатель на «кончик» таблицы.
 
 ---
@@ -137,7 +139,7 @@ s3://polylake-warehouse/
 3. Записать новый **table metadata** с новым snapshot.
 4. **Catalog commit:** заменить pointer только если база не изменилась → [acid-transactions.md](./acid-transactions.md).
 
-При abort между шагами 1–3 остаются **orphan files** (сиротские файлы без ссылки в snapshot) — чистка через maintenance.
+При abort между шагами 1–3 остаются **orphan files** (сиротские файлы без ссылки в snapshot) — чистка через **maintenance** (обслуживание — компактация и очистка).
 
 ---
 

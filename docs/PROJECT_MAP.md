@@ -85,7 +85,7 @@
 | **[`study-plan/`](study-plan/README.md)** | Учебный план фаз `00`–`09` + [`TRACK.md`](study-plan/TRACK.md) | Порядок изучения с лабами и ссылками на реальные пути | Начать с [`study-plan/00-orientation.md`](study-plan/00-orientation.md) |
 | **[`operations/`](operations/README.md)** | Практический гайд: bootstrap (первичная инициализация), CH, MinIO, Redpanda, Spark/Trino stub (заглушка), kind | Как пользоваться стендом day-to-day | [`operations/README.md`](operations/README.md) → [`day-to-day.md`](operations/day-to-day.md), [`spark-vs-trino.md`](operations/spark-vs-trino.md) |
 | `domains/` | Описание трёх доменов | Продуктовый контекст | [`domains/README.md`](domains/README.md) |
-| `architecture/` | E2E-диаграммы, data-flow, local-first | Большая картина | [`architecture/overview.md`](architecture/overview.md) |
+| `architecture/` | E2E-обзор + **mental models** CH / Iceberg / K8s | Сначала картина платформы, потом internals для интервью | [`overview.md`](architecture/overview.md) → [`clickhouse-internals.md`](architecture/clickhouse-internals.md) · [`iceberg-internals.md`](architecture/iceberg-internals.md) · [`kubernetes-internals.md`](architecture/kubernetes-internals.md); также [`data-flow.md`](architecture/data-flow.md), [`local-vs-cloud.md`](architecture/local-vs-cloud.md) |
 | **`clickhouse/`** | Статьи по ClickHouse | Глубина по OLAP | [`clickhouse/README.md`](clickhouse/README.md) |
 | **`iceberg/`** | Статьи по Iceberg | Глубина по lakehouse (озёрный слой) | [`iceberg/README.md`](iceberg/README.md) |
 | **`kubernetes/`** | Статьи по Kubernetes | Деплой и эксплуатация | [`kubernetes/README.md`](kubernetes/README.md) |

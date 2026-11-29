@@ -42,7 +42,7 @@
 | 4 | 5 мин | `.\scripts\smoke.ps1` — health MinIO / Redpanda / ClickHouse | **одна команда** |
 | 5 | 5 мин | `docker exec polylake-ch-01 clickhouse-client -q "SELECT version()"` | **вы печатаете** |
 | 6 | 20–40 мин | Прогнать SQL `01` → `02` → `03` (см. чеклист ClickHouse ниже) | **вы печатаете** pipeline |
-| 7 | 20 мин | Пробежать глазами [`docs/architecture/overview.md`](docs/architecture/overview.md) + [`docs/domains/README.md`](docs/domains/README.md) | читать |
+| 7 | 20–40 мин | **Сначала архитектура:** [`docs/architecture/overview.md`](docs/architecture/overview.md) → праймеры [CH](docs/architecture/clickhouse-internals.md) / [Iceberg](docs/architecture/iceberg-internals.md) / [K8s](docs/architecture/kubernetes-internals.md); затем [`docs/domains/README.md`](docs/domains/README.md) | читать |
 | 8 | 15 мин | Открыть [`docs/study-plan/TRACK.md`](docs/study-plan/TRACK.md) и отметить день 1 | читать / галочки |
 | 9 | опц. | `.\scripts\generate-data.ps1 -Count 100` — синтетика в `data/out/` | **вы печатаете** |
 
@@ -57,11 +57,12 @@
 | Цель | Читать | Делать руками |
 |------|--------|---------------|
 | Понять «зачем репо» | этот файл, [`README.md`](README.md), [`docs/PROJECT_MAP.md`](docs/PROJECT_MAP.md) | — |
+| **Сначала архитектура** (mental models) | [`docs/architecture/overview.md`](docs/architecture/overview.md) + [CH](docs/architecture/clickhouse-internals.md) · [Iceberg](docs/architecture/iceberg-internals.md) · [K8s](docs/architecture/kubernetes-internals.md) | — |
 | Поднять стенд | [`compose/README.md`](compose/README.md) | `bootstrap.ps1` + `smoke.ps1` |
-| ClickHouse вглубь | [`docs/clickhouse/`](docs/clickhouse/README.md) | `clickhouse/sql/01`–`27` через `docker exec` |
-| Iceberg теория | [`docs/iceberg/`](docs/iceberg/README.md) | читать SQL `lakehouse/sql/iceberg/01`–`12`; **живой catalog в v1 нет** |
+| ClickHouse вглубь | [`docs/clickhouse/`](docs/clickhouse/README.md) (после [clickhouse-internals](docs/architecture/clickhouse-internals.md)) | `clickhouse/sql/01`–`27` через `docker exec` |
+| Iceberg теория | [`docs/iceberg/`](docs/iceberg/README.md) (после [iceberg-internals](docs/architecture/iceberg-internals.md)) | читать SQL `lakehouse/sql/iceberg/01`–`12`; **живой catalog в v1 нет** |
 | Spark / Trino | [`docs/operations/spark-vs-trino.md`](docs/operations/spark-vs-trino.md) | `python lakehouse/spark/jobs/*.py` → **stub** (заглушка) |
-| Kubernetes | [`docs/kubernetes/`](docs/kubernetes/README.md) | kind + `kubectl apply` (если kind установлен) |
+| Kubernetes | [`docs/kubernetes/`](docs/kubernetes/README.md) (после [kubernetes-internals](docs/architecture/kubernetes-internals.md)) | kind + `kubectl apply` (если kind установлен) |
 | Собеседование | [`docs/INTERVIEW_CHECKLIST.md`](docs/INTERVIEW_CHECKLIST.md) | устные ответы + лабы из study-plan |
 | Эксплуатация | [`docs/operations/`](docs/operations/README.md) | day-to-day команды |
 
@@ -129,6 +130,7 @@ Native на хосте сдвинут на **9002**, чтобы не конфл�
 
 | Что | Ссылка |
 |-----|--------|
+| **Сначала:** mental model | [`docs/architecture/clickhouse-internals.md`](docs/architecture/clickhouse-internals.md) |
 | Теория | [`docs/clickhouse/README.md`](docs/clickhouse/README.md) |
 | SQL-демо | [`clickhouse/sql/`](clickhouse/sql/) (`01`–`27`) |
 | Конфиги Compose | [`clickhouse/docker/`](clickhouse/docker/README.md) |
@@ -159,6 +161,7 @@ Get-Content clickhouse\sql\01_mergetree_basics.sql -Raw |
 
 | Что | Ссылка |
 |-----|--------|
+| **Сначала:** mental model | [`docs/architecture/iceberg-internals.md`](docs/architecture/iceberg-internals.md) |
 | Теория | [`docs/iceberg/README.md`](docs/iceberg/README.md) |
 | SQL 01–12 | [`lakehouse/sql/iceberg/`](lakehouse/sql/iceberg/README.md) |
 | Catalog ENV | [`lakehouse/catalogs/`](lakehouse/catalogs/README.md) |
@@ -167,7 +170,7 @@ Get-Content clickhouse\sql\01_mergetree_basics.sql -Raw |
 
 ### Сделай руками
 
-- [ ] Прочитать [`docs/iceberg/overview.md`](docs/iceberg/overview.md) + [`architecture.md`](docs/iceberg/architecture.md)
+- [ ] Прочитать [`docs/architecture/iceberg-internals.md`](docs/architecture/iceberg-internals.md), затем [`docs/iceberg/overview.md`](docs/iceberg/overview.md) + [`architecture.md`](docs/iceberg/architecture.md)
 - [ ] Открыть `lakehouse/sql/iceberg/01_*.sql` … понять DDL доменов (выполнить «в голове» / в заметках — **без** живого REST catalog e2e не заработает)
 - [ ] Скопировать `lakehouse/catalogs/rest-catalog.env.example` → изучить переменные (файл `rest-catalog.env` не коммитить)
 - [ ] Запустить stub: `python lakehouse/spark/jobs/ingest_transitpulse.py` — убедиться, что это заглушка
@@ -181,6 +184,7 @@ Get-Content clickhouse\sql\01_mergetree_basics.sql -Raw |
 
 | Что | Ссылка |
 |-----|--------|
+| **Сначала:** mental model (с нуля) | [`docs/architecture/kubernetes-internals.md`](docs/architecture/kubernetes-internals.md) |
 | Теория | [`docs/kubernetes/README.md`](docs/kubernetes/README.md) |
 | kind | [`k8s/kind/README.md`](k8s/kind/README.md), [`docs/kubernetes/kind-local.md`](docs/kubernetes/kind-local.md) |
 | Manifests | [`k8s/manifests/README.md`](k8s/manifests/README.md) |
@@ -260,6 +264,7 @@ Study-plan (порядок обучения): [`docs/study-plan/README.md`](docs
 | Этот вход | `START_HERE.md` (вы здесь) |
 | Короткий README | [`README.md`](README.md) |
 | Карта папок | [`docs/PROJECT_MAP.md`](docs/PROJECT_MAP.md) |
+| Архитектура (mental models) | [`docs/architecture/overview.md`](docs/architecture/overview.md) · [CH](docs/architecture/clickhouse-internals.md) · [Iceberg](docs/architecture/iceberg-internals.md) · [K8s](docs/architecture/kubernetes-internals.md) |
 | Учебный трек | [`docs/study-plan/TRACK.md`](docs/study-plan/TRACK.md) |
 | Ops | [`docs/operations/day-to-day.md`](docs/operations/day-to-day.md) |
 | GitHub | https://github.com/Kotolanchik/ch-ap_ice-k8s |

@@ -2,6 +2,8 @@
 
 **Kubernetes (K8s — оркестратор контейнеров)** — деплой, сеть, тома и масштабирование сервисов. В PolyLake K8s описывает **платформу lakehouse (озёрный склад — таблицы на object storage + каталог)**: MinIO, ClickHouse (+ **ClickHouse Keeper** — координация реплик), Redpanda, **REST catalog** Iceberg (метаданные таблиц), задания Spark/Trino, генераторы нагрузки. Подход **local-first**: кластер **kind** (Kubernetes in Docker — локальный K8s в контейнерах Docker) → **manifest** (манифест — YAML-описание ресурса) в `k8s/manifests/` → **chart** (Helm-чарт — пакет шаблонов) `polylake`.
 
+> **Сначала с нуля:** [`docs/architecture/kubernetes-internals.md`](../architecture/kubernetes-internals.md) — Pod / Deployment / Service / Ingress / StatefulSet / PVC и reconciliation loop.
+
 **Практика и дерево файлов:** подробный разбор `kind/` → `manifests/` → `helm/polylake/`, глоссарий, workflow с нуля и когда что выбирать — в [`k8s/README.md`](../../k8s/README.md). Этот каталог `docs/kubernetes/` — теория по темам для интервью.
 
 Связь с продуктами:
@@ -61,10 +63,10 @@ Iceberg-слой документирован в [../iceberg/](../iceberg/).
 ## Чеклист собеседования
 
 1. Зачем stateless **Deployment** vs **StatefulSet** для CH/MinIO.
-2. Разница emptyDir / PVC / hostPath в контексте Keeper.
-3. Как HPA масштабирует Kafka consumers (и чего не масштабирует).
-4. Почему compaction — CronJob с `concurrencyPolicy: Forbid`.
-5. Минимальный RBAC для Spark operator.
-6. Probes: liveness vs readiness для CH.
-7. NetworkPolicy: MinIO только от catalog/CH/Spark.
+2. Разница emptyDir / **PVC** (PersistentVolumeClaim — запрос постоянного тома) / hostPath в контексте Keeper.
+3. Как **HPA** (Horizontal Pod Autoscaler — автомасштабирование подов по нагрузке) масштабирует Kafka consumers (и чего не масштабирует).
+4. Почему compaction — **CronJob** (задание по расписанию) с `concurrencyPolicy: Forbid`.
+5. Минимальный **RBAC** (Role-Based Access Control — ролевой доступ) для Spark operator.
+6. **probe** (проверка живости/готовности пода): liveness vs readiness для CH.
+7. **NetworkPolicy** (сетевые правила на уровне pod): MinIO только от catalog/CH/Spark.
 8. Типичный Pending PVC на kind и как чинить.

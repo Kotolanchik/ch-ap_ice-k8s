@@ -7,10 +7,12 @@
 | Домен | Область | Типичные сущности | Где в ClickHouse |
 |-------|---------|-------------------|------------------|
 | **TransitPulse** | Мобильность / такси / транзит | поездки, GPS-треки, споры, ETA | Kafka → MV → MergeTree; Collapsing / VersionedCollapsing |
-| **MarketPulse** | Marketplace | заказы, клики, возвраты, SKU, категории | Dictionaries; ReplacingMergeTree; skipping bloom |
+| **MarketPulse** | Маркетплейс | заказы, клики, возвраты, SKU, категории | **Dictionary** (словарь — справочник для dictGet); ReplacingMergeTree; skipping bloom |
 | **SensorGrid** | IoT / телеметрия | датчики, алерты, массивы измерений | Array JOIN; GraphiteMergeTree; async_insert; TTL |
 
 Приоритет глубины в проекте: **ClickHouse ≫ Iceberg ≫ Kubernetes**. Этот раздел — основной «экзаменационный» материал.
+
+**Сначала mental model:** [`docs/architecture/clickhouse-internals.md`](../architecture/clickhouse-internals.md).
 
 ## Как пользоваться
 
@@ -127,7 +129,7 @@ SQL **16–27** используют базу `polylake`; **01–15** — час
 
 ## Типичная архитектура горячего пути
 
-**Hot path** (горячий путь — свежие события в Kafka и MergeTree за секунды) отделён от **cold path** (холодный путь — история и сверка через озеро Iceberg на MinIO).
+**hot path** (горячий путь — свежие события в Kafka и MergeTree за секунды) отделён от **cold path** (холодный путь — история и сверка через озеро Iceberg на MinIO). На схеме ниже — **projection** (проекция — альтернативная раскладка внутри MergeTree) и Dictionary.
 
 ```
 События домена

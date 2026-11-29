@@ -1,5 +1,7 @@
 # Внутренняя архитектура MergeTree: parts, merges, granules, codecs
 
+> **Сначала mental model:** [`docs/architecture/clickhouse-internals.md`](../architecture/clickhouse-internals.md) — колоночность, merges, ORDER BY, батчинг для интервью. Этот файл — углублённая физика MergeTree.
+
 ## Концепция
 
 **ClickHouse** — колоночная аналитическая СУБД (система управления базами данных), оптимизированная под OLAP (Online Analytical Processing, онлайн-аналитическую обработку) и агрегаты по большим объёмам. Основной движок хранения — **MergeTree**: строки не обновляются «на месте», а дописываются **кусками** (*parts*), а фоновые **слияния** (*merges*) сжимают и упорядочивают данные.

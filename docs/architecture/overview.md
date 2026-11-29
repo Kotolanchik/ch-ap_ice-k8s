@@ -1,10 +1,22 @@
-# Architecture Overview — PolyLake
+# Обзор архитектуры (architecture overview) — PolyLake
 
-End-to-end локальная архитектура (v1): генераторы → потоки (streaming) / object storage → lakehouse (озёрный склад — таблицы на object storage + каталог) + OLAP.
+**End-to-end** (сквозной путь) локальная архитектура (v1): генераторы → **streaming** (потоковая доставка) / **object storage** (объектное хранилище) → **lakehouse** (озёрный склад — таблицы на object storage + catalog) + **OLAP** (аналитика).
 
 ## Что такое PolyLake (кратко)
 
 **PolyLake** — зонтичное имя учебной платформы этого репозитория (не отдельный продукт). Идентификаторы: контейнеры `polylake-…`, namespace `polylake`, chart `k8s/helm/polylake/`. Развёрнуто: [`START_HERE.md`](../../START_HERE.md#что-такое-polylake).
+
+## Сначала прочитай архитектуру (mental models)
+
+Перед детальными статьями в `docs/clickhouse/`, `docs/iceberg/`, `docs/kubernetes/` — три праймера «как устроено в голове»:
+
+| Технология | Праймер | О чём |
+|------------|---------|--------|
+| **ClickHouse** | [`clickhouse-internals.md`](./clickhouse-internals.md) | колоночность, parts / merges, ORDER BY, батч INSERT, что ускоряет запросы |
+| **Apache Iceberg** | [`iceberg-internals.md`](./iceberg-internals.md) | immutable files, snapshots / manifests, ACID, CoW/MoR, maintenance |
+| **Kubernetes** | [`kubernetes-internals.md`](./kubernetes-internals.md) | с нуля: Pod / Deployment / Service / Ingress / StatefulSet / PVC, reconciliation |
+
+Глубже по физике: [`docs/clickhouse/architecture.md`](../clickhouse/architecture.md), [`docs/iceberg/architecture.md`](../iceberg/architecture.md). Темы K8s: [`docs/kubernetes/README.md`](../kubernetes/README.md).
 
 ## Diagram
 
@@ -59,9 +71,9 @@ flowchart TB
 |-------|------------------|
 | **Producers** | Синтетика + seed (начальное наполнение данными) для демо |
 | **Streaming** | Развязка продюсеров; replay; несколько потребителей |
-| **Object storage** | Сырьё, Iceberg warehouse, бэкапы |
-| **Lakehouse** | Открытый табличный формат, time travel, пакетная аналитика |
-| **OLAP** | serving (отдача данных потребителям) с низкой задержкой, MV, TTL, словари |
+| **Object storage** | Сырьё, Iceberg **warehouse** (склад данных — бакет/префикс), бэкапы |
+| **Lakehouse** | Открытый табличный формат, **time travel** (чтение на момент в прошлом), пакетная аналитика |
+| **OLAP** | **serving** (отдача данных потребителям) с низкой задержкой, MV, TTL, словари |
 
 ## Network (Compose)
 
@@ -75,4 +87,4 @@ flowchart TB
 4. kind / K8s port of the same topology
 5. Optional cloud (not Yandex Cloud in v1)
 
-See also: [data-flow.md](data-flow.md) · [local-vs-cloud.md](local-vs-cloud.md)
+See also: [clickhouse-internals.md](clickhouse-internals.md) · [iceberg-internals.md](iceberg-internals.md) · [kubernetes-internals.md](kubernetes-internals.md) · [data-flow.md](data-flow.md) · [local-vs-cloud.md](local-vs-cloud.md)
