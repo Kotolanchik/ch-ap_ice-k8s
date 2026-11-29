@@ -2,7 +2,7 @@
 
 **Apache Spark** — движок batch/stream; в **lakehouse** (озёрный склад — таблицы на object storage + каталог) PolyLake задуман как основной **writer** (писатель в озеро) и инструмент **maintenance** (обслуживание — регулярные работы по компактации и очистке) Iceberg (rewrite, expire).
 
-Все три файла — **stub** (заглушка) / каркас для интервью и будущего **wiring** (обвязка — связка сервисов, конфигов и зависимостей), не готовый `spark-submit` на Compose.
+Все три файла — **stub** (заглушка) / каркас для интервью. Контейнер Spark в Compose есть (`polylake-spark`), но эти Python-jobs **ещё не** wired к Iceberg runtime — `build_spark()` → `NotImplementedError`.
 
 ---
 

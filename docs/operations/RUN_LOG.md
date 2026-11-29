@@ -14,7 +14,15 @@
 docker compose -f compose/docker-compose.yml --env-file compose/.env --profile ha up -d
 ```
 
-Образы: MinIO/`minio-init` → `pgsty/silo:latest` (Hub `minio/minio` недоступен).  
+Образы (проверено `docker pull`):
+
+| Образ | Результат |
+|-------|-----------|
+| `pgsty/silo:latest` | ✅ MinIO + mc |
+| `tabulario/iceberg-rest:1.6.0` | ✅ (`:1.6.1` — нет на Hub) |
+| `trinodb/trino:435` | ✅ |
+| `apache/spark:3.5.1-java17-python3` | ✅ (`bitnami/spark:*` / `latest` — нет на Hub) |
+
 Keeper: добавлен `listen_host` `0.0.0.0` (иначе слушался только `127.0.0.1` — CH-ноды не коннектились).  
 Макросы: per-node `clickhouse/docker/macros/ch-01.xml` / `ch-02.xml`.
 

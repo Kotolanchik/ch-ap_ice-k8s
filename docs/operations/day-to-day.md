@@ -229,12 +229,13 @@ Streaming-режима «вечный цикл → Kafka» в репозитор
 
 ### Что есть сейчас
 
-Файл [`lakehouse/catalogs/rest-catalog.env.example`](../../lakehouse/catalogs/rest-catalog.env.example) — **шаблон**, не живой сервис:
+- Сервис Compose: **`polylake-iceberg-rest`** (`tabulario/iceberg-rest:1.6.0`, host **`:8181`**), warehouse **`s3://warehouse/`**.
+- ENV-шаблон: [`lakehouse/catalogs/rest-catalog.env.example`](../../lakehouse/catalogs/rest-catalog.env.example).
 
 | Переменная | Смысл |
 |------------|--------|
-| `CATALOG_URI` | URL REST Catalog (`http://localhost:8181/` с хоста; `http://iceberg-rest:8181/` в сети Docker/K8s) |
-| `WAREHOUSE` | Корневой S3 URI таблиц (`s3://…`) |
+| `CATALOG_URI` | `http://localhost:8181/` с хоста; `http://iceberg-rest:8181/` в Docker |
+| `WAREHOUSE` | Канон: `s3://warehouse/` (alias-бакет `polylake-warehouse` тоже есть) |
 | `S3_ENDPOINT` | MinIO (`http://localhost:9000` / `http://minio:9000`) |
 | `S3_PATH_STYLE_ACCESS` | Path-style для MinIO (обязательно `true`) |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | Ключи MinIO |
@@ -243,25 +244,24 @@ Streaming-режима «вечный цикл → Kafka» в репозитор
 ### Как пользоваться
 
 ```powershell
+curl.exe http://127.0.0.1:8181/v1/config
 Copy-Item lakehouse\catalogs\rest-catalog.env.example lakehouse\catalogs\rest-catalog.env
-# Отредактируйте WAREHOUSE под реальный бакет (warehouse vs polylake-warehouse)
 # Не коммитьте rest-catalog.env
+docker exec polylake-trino trino --execute "SHOW SCHEMAS FROM iceberg"
 ```
 
-**Сервиса `iceberg-rest` в Compose пока нет.** Когда добавите (отдельный контейнер / **chart** (чарт Helm)):
-
-1. Выставьте `CATALOG_URI` на его DNS.
-2. Spark: раскомментируйте блок `spark.sql.catalog.polylake.*` в ENV / `spark-defaults.conf` (см. комментарии в example).
-3. Trino: смонтируйте [`lakehouse/trino/catalog/iceberg.properties`](../../lakehouse/trino/catalog/iceberg.properties) в `etc/catalog/` контейнера Trino.
-4. DDL: `lakehouse/sql/iceberg/01_*.sql` … `12_*.sql` через Spark SQL или Trino.
-
-Теория: [`docs/iceberg/catalog.md`](../iceberg/catalog.md), hands-on: [`docs/iceberg/first-table.md`](../iceberg/first-table.md).
+Теория: [`docs/iceberg/catalog.md`](../iceberg/catalog.md), hands-on: [`docs/iceberg/first-table.md`](../iceberg/first-table.md), лог: [`RUN_LOG.md`](RUN_LOG.md).
 
 ---
 
-## 7. Spark jobs (**stub** — заглушка без кластера)
+## 7. Spark (контейнер + **stub** jobs)
 
-Папка [`lakehouse/spark/jobs/`](../../lakehouse/spark/) — **scaffold** (каркас — заготовка под будущий ETL), не готовый ETL-кластер.
+Compose: **`polylake-spark`** (`apache/spark:3.5.1-java17-python3`) — keep-alive для `docker exec` / `spark-submit`.  
+Папка [`lakehouse/spark/jobs/`](../../lakehouse/spark/) — **scaffold** (каркас — заготовка ETL); Python jobs пока **stub** (заглушка).
+
+```powershell
+docker exec polylake-spark /opt/spark/bin/spark-submit --version
+```
 
 | Файл | Назначение | Ожидания |
 |------|------------|----------|
@@ -306,20 +306,23 @@ $env:AWS_SECRET_ACCESS_KEY = "minioadmin"
 
 ### Что есть в репо
 
-Только файл каталога: [`lakehouse/trino/catalog/iceberg.properties`](../../lakehouse/trino/catalog/iceberg.properties).
+- Сервис Compose: **`polylake-trino`** (`trinodb/trino:435`, host **`:8080`**).
+- Каталог: [`lakehouse/trino/catalog/iceberg.properties`](../../lakehouse/trino/catalog/iceberg.properties) → смонтирован в `etc/trino/catalog/`.
 
-Ключевые свойства (имена зависят от версии Trino — сверяйте docs):
+Ключевые свойства:
 
 - `connector.name=iceberg`
 - `iceberg.catalog.type=rest` + `iceberg.rest-catalog.uri=http://iceberg-rest:8181`
 - S3/MinIO: `fs.native-s3.enabled=true`, `s3.endpoint=http://minio:9000`, path-style, ключи `minioadmin`
 
-### Как подключить (когда Trino появится)
+### CLI
 
-1. Добавьте сервис Trino в Compose или **Deployment** (деплой stateless-нагрузки) в kind.
-2. Смонтируйте `iceberg.properties` в `etc/catalog/iceberg.properties` (имя файла = имя каталога в SQL: `iceberg`).
-3. Убедитесь, что DNS `iceberg-rest` и `minio` резолвятся из сети Trino.
-4. CLI / UI → запросы:
+```powershell
+docker exec polylake-trino trino --execute "SHOW CATALOGS"
+docker exec polylake-trino trino --execute "SHOW SCHEMAS FROM iceberg"
+```
+
+Запросы:
 
 ```sql
 SHOW CATALOGS;
