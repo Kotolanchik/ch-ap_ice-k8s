@@ -11,14 +11,14 @@
 
 | Компонент | Compose (`compose/`) | kind + `k8s/manifests/` | Статус |
 |-----------|----------------------|-------------------------|--------|
-| **MinIO** (S3-совместимое object storage) | ✅ `polylake-minio` | ✅ | Работает; бакеты создаёт `minio-init` / bootstrap |
-| **Redpanda** (брокер с Kafka API) | ✅ `polylake-redpanda` | ✅ | Работает; топики — bootstrap |
-| **ClickHouse** + **Keeper** | ✅ `polylake-ch-01`, `polylake-keeper-01` | ✅ | Работает; SQL `01`–`27` |
-| **Iceberg REST Catalog** | ❌ нет сервиса | ❌ нет **Deployment** (деплой — контроллер stateless-нагрузки) | Только ENV-пример + ConfigMap URI |
-| **Apache Spark** | ❌ нет | **CronJob** (задача по расписанию) со stub-образом | Jobs — Python stubs в `lakehouse/spark/jobs/` |
-| **Trino** | ❌ нет | **Ingress** (вход HTTP в кластер) → `trino` (заглушка) | Только `lakehouse/trino/catalog/iceberg.properties` |
+| **MinIO** (S3-совместимое object storage) | ✅ `polylake-minio` (`pgsty/silo`) | ✅ | Бакеты: `warehouse`, `polylake-warehouse`, `clickhouse-backups`, `raw` |
+| **Redpanda** (брокер с Kafka API) | ✅ `polylake-redpanda` | ✅ | Топики — bootstrap |
+| **ClickHouse** + **Keeper** | ✅ CH-01 + Keeper; CH-02 с `--profile ha` | ✅ | HA smoke RMT/Distributed — см. [`RUN_LOG.md`](RUN_LOG.md) |
+| **Iceberg REST Catalog** | ✅ `polylake-iceberg-rest` `:8181` | ❌ нет **Deployment** (деплой — контроллер stateless-нагрузки) | `tabulario/iceberg-rest` + MinIO `s3://warehouse/` |
+| **Apache Spark** | ⚪ `polylake-spark` keep-alive | **CronJob** (задача по расписанию) со stub-образом | Python jobs — stub в `lakehouse/spark/jobs/` |
+| **Trino** | ✅ `polylake-trino` `:8080` | **Ingress** (вход HTTP в кластер) → `trino` | Каталог `iceberg` → REST |
 
-Primary local stack v1 — **Docker Compose** + `scripts/bootstrap.*` (**bootstrap** — первичный запуск: сервисы, бакеты, топики). Kind — параллельный учебный трек K8s.
+Primary local stack — **Docker Compose** + `scripts/bootstrap.*` (**bootstrap** — первичный запуск). Kind — отдельный трек K8s (бинарь может отсутствовать).
 
 ---
 
@@ -41,6 +41,9 @@ Primary local stack v1 — **Docker Compose** + `scripts/bootstrap.*` (**bootstr
 # 1) Поднять стек + бакеты + топики
 .\scripts\bootstrap.ps1
 
+# 1b) HA: второй узел ClickHouse + уже включённые REST/Trino/Spark
+docker compose -f compose/docker-compose.yml --env-file compose/.env --profile ha up -d
+
 # 2) Health-check
 .\scripts\smoke.ps1
 
@@ -48,8 +51,10 @@ Primary local stack v1 — **Docker Compose** + `scripts/bootstrap.*` (**bootstr
 Get-Content clickhouse\sql\01_mergetree_basics.sql -Raw |
   docker exec -i polylake-ch-01 clickhouse-client --multiquery
 
-# 4) MinIO Console
+# 4) MinIO Console / REST / Trino
 # http://127.0.0.1:9001  (minioadmin / minioadmin)
+# curl.exe http://127.0.0.1:8181/v1/config
+# docker exec polylake-trino trino --execute "SHOW SCHEMAS FROM iceberg"
 
 # 5) Топики Redpanda
 docker exec polylake-redpanda rpk topic list --brokers redpanda:9092
@@ -57,10 +62,11 @@ docker exec polylake-redpanda rpk topic list --brokers redpanda:9092
 # 6) Генераторы → data/out
 .\scripts\generate-data.ps1 -Count 100
 
-# 7) Spark stubs (без кластера — каркас)
+# 7) Spark: контейнер + stub jobs
+docker exec polylake-spark /opt/spark/bin/spark-submit --version
 python lakehouse/spark/jobs/ingest_transitpulse.py
 
-# 8) kind (отдельный трек; не параллельно с Compose на тех же портах без нужды)
+# 8) kind (отдельный трек; нужен бинарь — см. k8s/kind/README.md)
 kind create cluster --config k8s/kind/cluster.yaml
 kubectl apply -f k8s/manifests/namespace.yaml,k8s/manifests/minio.yaml,k8s/manifests/redpanda.yaml,k8s/manifests/clickhouse.yaml
 ```

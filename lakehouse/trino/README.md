@@ -30,6 +30,7 @@
 
 ## Статус
 
-Сервиса Trino в [`compose/`](../../compose/) и полноценных манифестов в `k8s/` **пока нет**. Файл — контракт конфигурации для курса и будущего контейнера.
+Сервис Trino в Compose: `polylake-trino` (`trinodb/trino:435`, host `:8080`). Каталог монтируется из этой папки (`etc/trino/catalog`).  
+Проверка: `docker exec polylake-trino trino --execute "SHOW CATALOGS"`.
 
 Когда Spark vs когда Trino: [`../README.md`](../README.md). Теория: [`docs/iceberg/trino-integration.md`](../../docs/iceberg/trino-integration.md).

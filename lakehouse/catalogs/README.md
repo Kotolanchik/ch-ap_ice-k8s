@@ -24,7 +24,7 @@ Copy-Item lakehouse\catalogs\rest-catalog.env.example lakehouse\catalogs\rest-ca
 |------------|--------|
 | `CATALOG_TYPE=rest` | Каталог по HTTP (не Hive Metastore / не Glue) |
 | `CATALOG_URI` | Например `http://localhost:8181/` или DNS `http://iceberg-rest:8181/` в Docker/K8s |
-| `WAREHOUSE` | `s3://polylake-warehouse/` (бакет создаёт `minio-init` в Compose как `warehouse`) |
+| `WAREHOUSE` | Канон: `s3://warehouse/` (создаёт `minio-init`; также есть alias-бакет `polylake-warehouse`) |
 | `S3_ENDPOINT` | MinIO API: с хоста `http://localhost:9000`, из сети compose — `http://minio:9000` |
 | `S3_PATH_STYLE_ACCESS=true` | Нужно для MinIO (path-style, не virtual-host) |
 | `AWS_ACCESS_KEY_ID` / `SECRET` | В демо: `minioadmin` / `minioadmin` |
@@ -38,6 +38,6 @@ Copy-Item lakehouse\catalogs\rest-catalog.env.example lakehouse\catalogs\rest-ca
 
 Один URI для нескольких движков; проще поднять sidecar в K8s, чем полный HMS. Альтернативы (HMS, Glue, Nessie): [`docs/iceberg/catalog.md`](../../docs/iceberg/catalog.md).
 
-**Сейчас:** сервиса REST catalog в [`compose/`](../../compose/) **нет** — только бакет MinIO. ENV готовят к следующему шагу **wiring** (обвязка — связка сервисов, конфигов и зависимостей).
+**Сейчас:** сервис REST catalog в Compose — `polylake-iceberg-rest` (`:8181`), warehouse `s3://warehouse/`. ENV / Trino / Spark подключаются к нему. Лог прогона: [`docs/operations/RUN_LOG.md`](../../docs/operations/RUN_LOG.md).
 
 Родитель: [`../README.md`](../README.md). Первая таблица: [`docs/iceberg/first-table.md`](../../docs/iceberg/first-table.md).

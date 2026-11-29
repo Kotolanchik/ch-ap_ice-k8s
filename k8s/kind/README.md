@@ -26,6 +26,18 @@
 - `kubectl`
 - опционально: `helm` (для `k8s/helm/polylake`)
 
+### Установка kind на Windows (если бинаря нет)
+
+```powershell
+winget install Kubernetes.kind
+# или: choco install kind
+# или бинарь с https://kind.sigs.k8s.io/docs/user/quick-start/#installation
+kind version
+```
+
+`kubectl` часто уже есть с Docker Desktop (`kubectl.exe` в PATH).  
+**Не** поднимайте kind параллельно с Compose на тех же host-портах без нужды.
+
 ---
 
 ## Создание кластера

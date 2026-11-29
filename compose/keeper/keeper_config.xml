@@ -6,6 +6,9 @@
         <console>true</console>
     </logger>
 
+    <!-- Must listen on all interfaces so CH nodes reach Keeper over Docker DNS (IPv4 only — :: fails in this image/WSL) -->
+    <listen_host>0.0.0.0</listen_host>
+
     <keeper_server>
         <tcp_port>9181</tcp_port>
         <server_id>1</server_id>

@@ -95,18 +95,20 @@
 6. Читать docs и отмечать TRACK / INTERVIEW_CHECKLIST.
 7. (Опционально) kind, `kubectl`, Helm — **отдельный** трек; не часть «compose up».
 
-### Чего **нет** после `compose up` (честно)
+### Что поднимает Compose сейчас (проверено на стенде)
 
-| Компонент | Статус в v1 |
-|-----------|-------------|
-| **Iceberg REST Catalog** (HTTP-каталог таблиц) | 🟡 в обновлённом Compose может быть `polylake-iceberg-rest` (:8181); иначе только ENV-пример + бакет `warehouse` |
-| **Apache Spark** | 🟡 контейнер `polylake-spark` может быть поднят; Python jobs в `lakehouse/spark/jobs/` всё ещё **stub** (заглушка) без полного e2e |
-| **Trino** | 🟡 контейнер `polylake-trino` (:8080) может быть поднят; проверьте catalog props |
-| **MinIO image** | `pgsty/silo` (fork) — официальные `minio/minio` / `minio/mc` сняты с Docker Hub (2026-09) |
-| Второй узел ClickHouse | ⚪ профиль / compose (см. `docker compose ps`) |
-| kind-кластер | ⚪ вручную; бинарь `kind` может быть не установлен |
+| Компонент | Статус |
+|-----------|--------|
+| **Iceberg REST Catalog** (HTTP-каталог таблиц) | ✅ `polylake-iceberg-rest` (`tabulario/iceberg-rest:1.6.0`) → `:8181`, warehouse `s3://warehouse/` |
+| **Apache Spark** | ⚪ `polylake-spark` keep-alive; Python jobs — **stub** (заглушка) без полного Iceberg e2e |
+| **Trino** | ✅ `polylake-trino` → `:8080`, каталог `iceberg` через REST |
+| **MinIO image** | ✅ `pgsty/silo` (fork; `minio/minio` / `minio/mc` сняты с Docker Hub) |
+| Второй узел ClickHouse | ✅ `--profile ha` → `polylake-ch-02` `:8124` / `:9003` |
+| kind-кластер | ⚪ вручную; `winget install Kubernetes.kind` если бинаря нет |
 
-Подробная таблица: [`docs/operations/README.md`](docs/operations/README.md).
+Базовый `up`: MinIO, Redpanda, Keeper, CH-01, REST, Trino, Spark.  
+HA: `docker compose -f compose/docker-compose.yml --env-file compose/.env --profile ha up -d`  
+Подробности: [`docs/operations/README.md`](docs/operations/README.md), лог: [`docs/operations/RUN_LOG.md`](docs/operations/RUN_LOG.md).
 
 ---
 
@@ -119,7 +121,11 @@
 | Redpanda Kafka | `polylake-redpanda` | **9092** |
 | ClickHouse HTTP | `polylake-ch-01` | **8123** |
 | ClickHouse native (хост) | `polylake-ch-01` | **9002** (внутри контейнера :9000) |
+| ClickHouse-02 HTTP (profile `ha`) | `polylake-ch-02` | **8124** |
 | Keeper | `polylake-keeper-01` | **9181** |
+| Iceberg REST Catalog | `polylake-iceberg-rest` | **8181** |
+| Trino | `polylake-trino` | **8080** |
+| Spark (keep-alive) | `polylake-spark` | **4040** / **7077** |
 
 Native на хосте сдвинут на **9002**, чтобы не конфликтовать с MinIO **:9000**.
 
@@ -172,12 +178,13 @@ Get-Content clickhouse\sql\01_mergetree_basics.sql -Raw |
 ### Сделай руками
 
 - [ ] Прочитать [`docs/architecture/iceberg-internals.md`](docs/architecture/iceberg-internals.md), затем [`docs/iceberg/overview.md`](docs/iceberg/overview.md) + [`architecture.md`](docs/iceberg/architecture.md)
-- [ ] Открыть `lakehouse/sql/iceberg/01_*.sql` … понять DDL доменов (выполнить «в голове» / в заметках — **без** живого REST catalog e2e не заработает)
-- [ ] Скопировать `lakehouse/catalogs/rest-catalog.env.example` → изучить переменные (файл `rest-catalog.env` не коммитить)
-- [ ] Запустить stub: `python lakehouse/spark/jobs/ingest_transitpulse.py` — убедиться, что это заглушка
+- [ ] Проверить REST: `curl.exe http://127.0.0.1:8181/v1/config`
+- [ ] Trino: `docker exec polylake-trino trino --execute "SHOW SCHEMAS FROM iceberg"`
+- [ ] Скопировать `lakehouse/catalogs/rest-catalog.env.example` → `WAREHOUSE=s3://warehouse/` (`rest-catalog.env` не коммитить)
+- [ ] Запустить stub job: `python lakehouse/spark/jobs/ingest_transitpulse.py` — каркас без полного Iceberg submit
 - [ ] Связать с CH: [`docs/clickhouse/iceberg-read.md`](docs/clickhouse/iceberg-read.md) (нужен заполненный warehouse)
 
-**Не ждите**, что `bootstrap` поднимет Spark/Trino/REST — это осознанный stub-контур v1.
+Обычный `compose up` / bootstrap поднимает REST + Trino + Spark-контейнер; для 2-й ноды CH — `--profile ha`.
 
 ---
 
@@ -198,7 +205,7 @@ Get-Content clickhouse\sql\01_mergetree_basics.sql -Raw |
 - [ ] Дальше: MinIO / Redpanda manifests — **не** параллельно с Compose на тех же host-портах без нужды
 - [ ] StatefulSet ClickHouse vs Deployment — читать README манифестов, не apply «всё подряд» в конфликт с Compose
 
-Если `kind` не найден в PATH — сначала только Compose + теория K8s из docs; установку kind отложите.
+Если `kind` не найден в PATH (Windows): `winget install Kubernetes.kind` затем переоткройте терминал; пока — Compose + теория K8s из docs.
 
 ---
 
@@ -233,17 +240,17 @@ Study-plan (порядок обучения): [`docs/study-plan/README.md`](docs
 
 ---
 
-## Честный список stubs / пробелов v1
+## Честный список stubs / пробелов
 
-1. **REST Catalog / Spark / Trino** — в актуальном `compose/docker-compose.yml` сервисы `iceberg-rest`, `spark`, `trino` **есть**; всё равно проверьте `docker compose ps` и health (не путайте с «полным production lake»).
-2. **Python Spark jobs** в `lakehouse/spark/jobs/*.py` — по-прежнему **stub** (заглушка: план + exit 0), пока не подключите pyspark runtime к живому catalog.
-3. **Iceberg SQL 01–12** — учебный диалект; e2e требует живой catalog + compute (Spark SQL / Trino).
+1. **REST Catalog / Trino** — ✅ в Compose; не production-hardening (JdbcCatalog in-memory у sample REST).
+2. **Python Spark jobs** в `lakehouse/spark/jobs/*.py` — **stub** (заглушка: план + exit 0); контейнер Spark — keep-alive для ручного `spark-sql` / submit.
+3. **Iceberg SQL 01–12** — учебный диалект; выполнять вручную через Trino/Spark.
 4. **ClickHouse `iceberg()` read** — док есть; нужен заполненный warehouse / writer.
-5. **kind / полный K8s e2e** — манифесты apply-ready, отдельный трек; без бинаря `kind` — только docs.
-6. **Образы MinIO** — используем `pgsty/silo` (официальные `minio/*` сняты с Docker Hub).
+5. **kind / полный K8s e2e** — манифесты apply-ready; без бинаря `kind` — install notes + docs.
+6. **Образы MinIO** — `pgsty/silo` (официальные `minio/*` сняты с Docker Hub).
 7. **Облако (Yandex Cloud и т.п.)** — отложено; политика local-first.
 
-Это нормально для учебного репо: теория + runnable ClickHouse на Compose закрывают основной interview-track.
+Runnable Compose (CH HA + REST + Trino) закрывает основной interview-track.
 
 ---
 

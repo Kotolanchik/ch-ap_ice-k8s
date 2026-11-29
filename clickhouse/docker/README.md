@@ -23,7 +23,8 @@ XML-конфигурация **ClickHouse Server**, которую Docker Compos
 
 | Путь на хосте | В контейнере | Сервисы |
 |---------------|--------------|---------|
-| `clickhouse/docker/config.d/` | `/etc/clickhouse-server/config.d/` | `clickhouse-01`, `clickhouse-02` |
+| `config.d/keeper.xml`, `remote_servers.xml`, `storage.xml` | `/etc/clickhouse-server/config.d/…` (per-file mounts) | `clickhouse-01`, `clickhouse-02` |
+| `macros/ch-01.xml` / `macros/ch-02.xml` | `/etc/clickhouse-server/config.d/macros.xml` | CH-01 / CH-02 соответственно |
 | `clickhouse/docker/users.d/` | `/etc/clickhouse-server/users.d/` | то же |
 
 **Keeper** в Compose берёт конфиг из **`compose/keeper/keeper_config.xml`** → контейнер `clickhouse-keeper-01`.  
@@ -37,7 +38,8 @@ XML-конфигурация **ClickHouse Server**, которую Docker Compos
 |------|------------|------------------|
 | `keeper.xml` | Секция `<zookeeper>`: хост `clickhouse-keeper-01:9181` | Чтобы ReplicatedMergeTree и DDL ON CLUSTER могли говорить с Keeper |
 | `macros.xml` | `cluster=polylake`, `shard=01`, `replica=clickhouse-01` | Шаблон для `ReplicatedMergeTree('/clickhouse/tables/{shard}/…', '{replica}')` |
-| `remote_servers.xml` | Кластер `polylake`: реплики `clickhouse-01` и `clickhouse-02` на native **9000** (внутри Docker-сети) | Демо Distributed; вторая нода — только с `--profile ha` |
+| `remote_servers.xml` | Кластер `polylake`: реплики `clickhouse-01` и `clickhouse-02` на native **9000** (внутри Docker-сети) | Демо Distributed; вторая нода — `--profile ha` |
+| `../macros/ch-01.xml` / `ch-02.xml` | Per-node macros (`cluster`/`shard`/`replica`) | Монтируются как `config.d/macros.xml` (не общий каталог — overlay :ro на Desktop ломается) |
 | `storage.xml` | Диски `default` + `cold`, policy **`hot_cold`** | Учебный tiered storage под TTL TO VOLUME (SensorGrid); см. `sql/07_ttl_to_disk_volume.sql` |
 
 Замечание по macros: оба контейнера сейчас монтируют **один и тот же** `macros.xml` с `replica=clickhouse-01`. Для настоящей пары реплик на CH-02 нужен отдельный macros (или overlay) с `replica=clickhouse-02` — в v1 это учебный каркас, не production HA.

@@ -1,6 +1,6 @@
 # Compose — локальный стек PolyLake
 
-Сервисы: **MinIO** (через образ `pgsty/silo` — S3-совместимый fork после снятия `minio/minio` с Docker Hub), **Redpanda** (брокер Kafka API), **ClickHouse Keeper** (координация реплик), **ClickHouse-01** (+ опционально CH-02).
+Сервисы: **MinIO** (образ `pgsty/silo` — S3-совместимый fork после снятия `minio/minio` с Docker Hub), **Redpanda** (брокер Kafka API), **ClickHouse Keeper** (координация реплик), **ClickHouse-01** (+ CH-02 с profile `ha`), **Iceberg REST Catalog** (HTTP-каталог таблиц), **Trino**, **Spark** (keep-alive контейнер).
 
 ## Ports
 
@@ -12,11 +12,14 @@
 | Redpanda Admin | **9644** | 9644 | |
 | Pandaproxy | **8082** | 18082 | |
 | Schema Registry | **8081** | 18081 | |
-| Keeper | **9181** | 9181 | |
+| Keeper | **9181** | 9181 | `listen_host` 0.0.0.0 |
 | ClickHouse-01 HTTP | **8123** | 8123 | |
 | ClickHouse-01 Native | **9002** | 9000 | сдвинут — конфликт с MinIO :9000 |
 | ClickHouse-02 HTTP | **8124** | 8123 | profile `ha` |
 | ClickHouse-02 Native | **9003** | 9000 | profile `ha` |
+| Iceberg REST | **8181** | 8181 | `tabulario/iceberg-rest` |
+| Trino | **8080** | 8080 | catalog `iceberg` |
+| Spark UI / master | **4040** / **7077** | 4040 / 7077 | keep-alive; `docker exec` |
 
 ## Up / Down
 
@@ -38,7 +41,8 @@ docker compose -f compose/docker-compose.yml --env-file compose/.env down
 
 ## Buckets (minio-init)
 
-- `warehouse` — корневой бакет **Apache Iceberg** (table format — метаданные и snapshot поверх Parquet)
+- `warehouse` — канонический корневой бакет **Apache Iceberg** (`s3://warehouse/`)
+- `polylake-warehouse` — alias-бакет для старых ENV/docs
 - `clickhouse-backups` — бэкапы CH
 - `raw` — сырые выгрузки
 
