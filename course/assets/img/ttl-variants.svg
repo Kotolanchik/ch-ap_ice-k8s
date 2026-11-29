@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 400" role="img" aria-labelledby="t3 d3">
+  <title id="t3">Варианты TTL в ClickHouse</title>
+  <desc id="d3">DELETE, WHERE, GROUP BY SET, TO DISK/VOLUME, recompress, column TTL</desc>
+  <rect width="920" height="400" fill="#f3efe6" rx="12"/>
+  <text x="28" y="36" font-family="Georgia, serif" font-size="20" fill="#0e1a24" font-weight="700">TTL — шесть действий, один механизм merges</text>
+  <text x="28" y="58" font-family="Segoe UI, sans-serif" font-size="12" fill="#243447">Применяется при background merge / MATERIALIZE TTL — не «по таймеру на строку»</text>
+
+  <!-- six cards -->
+  <g font-family="Segoe UI, sans-serif">
+    <rect x="28" y="80" width="280" height="90" rx="8" fill="#fffdf8" stroke="#c45c26" stroke-width="2"/>
+    <text x="44" y="108" font-size="14" fill="#c45c26" font-family="Georgia, serif">1. DELETE</text>
+    <text x="44" y="132" font-size="12" fill="#0e1a24">Удалить строки по возрасту</text>
+    <text x="44" y="152" font-size="11" fill="#243447">sql/04_ttl_delete.sql</text>
+
+    <rect x="320" y="80" width="280" height="90" rx="8" fill="#fffdf8" stroke="#c45c26" stroke-width="2"/>
+    <text x="336" y="108" font-size="14" fill="#c45c26" font-family="Georgia, serif">2. DELETE WHERE</text>
+    <text x="336" y="132" font-size="12" fill="#0e1a24">Условное удаление (debug…)</text>
+    <text x="336" y="152" font-size="11" fill="#243447">sql/05_ttl_where.sql</text>
+
+    <rect x="612" y="80" width="280" height="90" rx="8" fill="#fffdf8" stroke="#1a6b5c" stroke-width="2"/>
+    <text x="628" y="108" font-size="14" fill="#1a6b5c" font-family="Georgia, serif">3. GROUP BY … SET</text>
+    <text x="628" y="132" font-size="12" fill="#0e1a24">Свернуть детали в агрегат</text>
+    <text x="628" y="152" font-size="11" fill="#243447">sql/06_ttl_group_by_set.sql</text>
+
+    <rect x="28" y="190" width="280" height="90" rx="8" fill="#fffdf8" stroke="#1a6b5c" stroke-width="2"/>
+    <text x="44" y="218" font-size="14" fill="#1a6b5c" font-family="Georgia, serif">4. TO DISK / VOLUME</text>
+    <text x="44" y="242" font-size="12" fill="#0e1a24">Hot → cold storage policy</text>
+    <text x="44" y="262" font-size="11" fill="#243447">sql/07_ttl_to_disk_volume.sql</text>
+
+    <rect x="320" y="190" width="280" height="90" rx="8" fill="#fffdf8" stroke="#243447" stroke-width="2"/>
+    <text x="336" y="218" font-size="14" fill="#243447" font-family="Georgia, serif">5. RECOMPRESS</text>
+    <text x="336" y="242" font-size="12" fill="#0e1a24">Сменить codec на старых</text>
+    <text x="336" y="262" font-size="11" fill="#243447">sql/08_ttl_recompress.sql</text>
+
+    <rect x="612" y="190" width="280" height="90" rx="8" fill="#fffdf8" stroke="#243447" stroke-width="2"/>
+    <text x="628" y="218" font-size="14" fill="#243447" font-family="Georgia, serif">6. Column TTL</text>
+    <text x="628" y="242" font-size="12" fill="#0e1a24">Обнулить колонку раньше</text>
+    <text x="628" y="262" font-size="11" fill="#243447">sql/09_ttl_column.sql</text>
+  </g>
+
+  <rect x="28" y="300" width="864" height="70" rx="8" fill="#0e1a24"/>
+  <text x="48" y="330" font-family="Georgia, serif" font-size="14" fill="#f3efe6">SensorGrid пример тиров</text>
+  <text x="48" y="352" font-family="Segoe UI, sans-serif" font-size="12" fill="#d9ebe6">7д hot → 90д cold disk → DELETE · детальные колонки обнуляются раньше агрегатов</text>
+</svg>

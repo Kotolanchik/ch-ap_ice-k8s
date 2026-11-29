@@ -1,0 +1,403 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>08 · Trino deep dive — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../assets/css/course.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержимому</a>
+  <header class="site-header">
+    <a class="site-brand" href="../index.html">PolyLake <span>Textbook</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="chapter-nav">Главы</button>
+  </header>
+  <div class="layout">
+    <nav class="chapter-nav" id="chapter-nav" aria-label="Оглавление курса">
+      <h2>Главы</h2>
+      <ol>
+        <li><a href="01-polylake-map.html">01 · Карта PolyLake</a></li>
+        <li><a href="02-clickhouse-architecture.html">02 · Архитектура CH</a></li>
+        <li><a href="03-engines-ttl-mv.html">03 · Engines / TTL / MV</a></li>
+        <li><a href="04-cluster-ha.html">04 · Кластер / HA</a></li>
+        <li><a href="05-iceberg-architecture.html">05 · Iceberg architecture</a></li>
+        <li><a href="06-iceberg-ops.html">06 · Iceberg ops</a></li>
+        <li><a href="07-spark-deep-dive.html">07 · Spark deep dive</a></li>
+        <li><a href="08-trino-deep-dive.html">08 · Trino deep dive</a></li>
+        <li><a href="09-decision-matrix.html">09 · Decision matrix</a></li>
+        <li><a href="10-kubernetes-polylake.html">10 · Kubernetes</a></li>
+        <li><a href="11-labs-map.html">11 · Labs map</a></li>
+        <li><a href="12-interview-matrix.html">12 · Interview</a></li>
+      </ol>
+    </nav>
+
+    <main id="main" class="chapter">
+      <header class="chapter-hero">
+        <p class="eyebrow">Глава 08 · CRITICAL DEPTH</p>
+        <h1>Trino: MPP SQL, Iceberg connector, federation</h1>
+        <p class="chapter-meta">
+          Coordinator/workers · splits · CBO · Presto→Trino · vs Spark.
+          Конфиг: <code>lakehouse/trino/catalog/iceberg.properties</code> ·
+          <a href="../../docs/iceberg/trino-integration.md">trino-integration.md</a> ·
+          <a href="../../docs/operations/spark-vs-trino.md">spark-vs-trino.md</a> ·
+          <a href="../../docs/operations/RUN_LOG.md">RUN_LOG</a>
+        </p>
+      </header>
+
+      <section class="objectives" id="objectives">
+        <h2>Цели обучения</h2>
+        <ul>
+          <li>Объяснить <strong>MPP</strong> (Massively Parallel Processing — массово-параллельная обработка) модель Trino: coordinator vs workers.</li>
+          <li>Разобрать путь запроса: parse → analyze → optimize (CBO) → schedule stages/splits → fetch.</li>
+          <li>Настроить мысленно Iceberg connector к REST + MinIO и сказать, зачем federation.</li>
+          <li>Чётко противопоставить Trino и Spark (latency vs throughput) в контексте PolyLake.</li>
+          <li>Дать 15+ модельных ответов на собеседование.</li>
+        </ul>
+      </section>
+
+      <nav class="toc-local">
+        <h2>В этой главе</h2>
+        <ol>
+          <li><a href="#history">Presto → Trino: история</a></li>
+          <li><a href="#analogy">Аналогия: диспетчер такси</a></li>
+          <li><a href="#mpp">Coordinator, workers, MPP</a></li>
+          <li><a href="#exec">Splits, tasks, stages, exchanges</a></li>
+          <li><a href="#cbo">Cost-based optimization</a></li>
+          <li><a href="#connectors">Connectors и federation</a></li>
+          <li><a href="#iceberg">Iceberg connector в PolyLake</a></li>
+          <li><a href="#vs">Trino vs Spark</a></li>
+          <li><a href="#lab">Сделай руками</a></li>
+          <li><a href="#interview">Спросят на собесе (15+)</a></li>
+        </ol>
+      </nav>
+
+      <section id="history">
+        <h2>Presto → Trino: зачем знать историю</h2>
+        <p>
+          <strong>Presto</strong> родился в Facebook как интерактивный SQL по большим данным без MapReduce.
+          В 2020 сообщество форкнуло проект в <strong>Trino</strong> (имя после trademark-истории вокруг «PrestoSQL»).
+          На собесе важно:
+        </p>
+        <ul>
+          <li>Trino = бывший PrestoSQL; PrestoDB — отдельная линия развития.</li>
+          <li>Идеология та же: <em>SQL на месте данных</em> через connectors, без обязательного ETL в одно хранилище.</li>
+          <li>В PolyLake мы говорим «Trino» и ставим образ <code>trinodb/trino</code> (в README — 435+).</li>
+        </ul>
+      </section>
+
+      <section id="analogy">
+        <h2>Аналогия: диспетчер такси</h2>
+        <p>
+          Клиент звонит в диспетчерскую (<strong>coordinator</strong> — координатор запросов):
+          «нужно объехать 1000 адресов и посчитать сумму чеков».
+          Диспетчер не ездит сам: режет заказ на куски (<strong>splits</strong> — единицы параллельной работы)
+          и раздаёт водителям (<strong>workers</strong>). Водители иногда передают промежуточные сумки друг другу
+          (<strong>exchange</strong> — обмен данными между стадиями). Клиент получает один ответ.
+        </p>
+        <p>
+          В отличие от Spark, «такси» заточены под <em>короткие поездки</em> (секунды–минуты интерактива),
+          а не под ночную фуру compaction на терабайты.
+        </p>
+      </section>
+
+      <section id="mpp">
+        <h2>Coordinator, workers, MPP</h2>
+        <figure class="diagram">
+          <img src="../assets/img/trino-mpp.svg" alt="Trino MPP архитектура">
+          <figcaption>Рис. 1. Coordinator планирует; workers исполняют splits.</figcaption>
+        </figure>
+        <table>
+          <thead><tr><th>Роль</th><th>Обязанности</th><th>Типичный failure mode</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Coordinator</strong></td>
+              <td>принять SQL; проанализировать; построить план; назначить stages; держать query state; отдать результат клиенту</td>
+              <td>перегруз metadata/planning; OOM на огромном результате без limit</td>
+            </tr>
+            <tr>
+              <td><strong>Worker</strong></td>
+              <td>выполнять tasks; читать splits из connector; локальные joins/aggs; exchange</td>
+              <td>нехватка memory на hash join; медленный object storage</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          <strong>MPP</strong> значит: один запрос параллелится по многим workers одновременно.
+          Нет «driver собирает RDD и раздаёт closures» в стиле Spark — модель ближе к классическим MPP SQL-engines
+          (фрагменты пайплайна + exchanges).
+        </p>
+        <div class="callout callout-info">
+          <p class="callout-title">Память важнее «магии»</p>
+          <p>
+            Широкий scan SensorGrid без partition filter → много splits → давление на worker memory.
+            Всегда учи фильтры и проверяй pruning через <code>EXPLAIN</code> / <code>EXPLAIN ANALYZE</code>.
+          </p>
+        </div>
+      </section>
+
+      <section id="exec">
+        <h2>Splits, tasks, stages, exchanges</h2>
+        <ol>
+          <li><strong>Split</strong> — кусок работы от connector (для Iceberg часто группа файлов/часть файла с учётом манифестов).</li>
+          <li><strong>Task</strong> — выполнение pipeline операторов на worker над набором splits.</li>
+          <li><strong>Stage</strong> — слой плана (scan stage, join stage, aggregation stage…).</li>
+          <li><strong>Exchange</strong> — перераспределение (REPARTITION / REPLICATE / GATHER) между stages.</li>
+        </ol>
+        <figure class="diagram">
+          <pre class="mermaid">
+flowchart TB
+  SQL["SQL client"] --> Coord["Coordinator: analyze + CBO"]
+  Coord --> S1["Stage: Iceberg TableScan splits"]
+  S1 --> X["Exchange REPARTITION"]
+  X --> S2["Stage: HashJoin / Aggregate"]
+  S2 --> Out["Gather to coordinator → client"]
+          </pre>
+          <figcaption>Рис. 2. Упрощённый путь интерактивного запроса.</figcaption>
+        </figure>
+        <p>
+          Сравни со Spark: там Job/Stage/Task тоже есть, но lifecycle другой (RDD lineage, shuffle files на диск executors,
+          долгие batch-jobs). Trino держит больше в memory pipeline и оптимизирован под concurrent short queries.
+        </p>
+      </section>
+
+      <section id="cbo">
+        <h2>Cost-based optimization (CBO)</h2>
+        <p>
+          <strong>CBO</strong> (cost-based optimization — выбор плана по оценке стоимости) использует статистику
+          (размеры таблиц, NDV колонок, если доступны через connector/Iceberg metadata) чтобы:
+        </p>
+        <ul>
+          <li>выбрать порядок join;</li>
+          <li>решить broadcast vs partitioned join;</li>
+          <li>оцениться, стоит ли partial aggregation.</li>
+        </ul>
+        <p>
+          Без статистики оптимизатор ближе к rule-based эвристикам → риск плохого join order на MarketPulse
+          (clicks ⋈ orders ⋈ catalog).
+          Практика: обновляй/обеспечивай stats там, где connector умеет; всегда давай selective predicates.
+        </p>
+        <pre><code>EXPLAIN ANALYZE
+SELECT o.order_id, c.campaign
+FROM iceberg.marketpulse.orders o
+JOIN iceberg.marketpulse.clicks c ON o.user_id = c.user_id
+WHERE o.order_ts &gt;= TIMESTAMP '2026-11-01';</code></pre>
+      </section>
+
+      <section id="connectors">
+        <h2>Connectors и federation</h2>
+        <p>
+          <strong>Connector</strong> (коннектор — плагин доступа к источнику) реализует SPI:
+          список схем/таблиц, splits, чтение страниц колонок, иногда запись.
+        </p>
+        <p>
+          <strong>Federation</strong> (федерация — один SQL across нескольких каталогов):
+        </p>
+        <pre><code>-- Псевдопример целевой картины PolyLake
+SELECT h.day, h.revenue_ch, l.revenue_lake
+FROM clickhouse.demo.mp_revenue_daily h
+JOIN iceberg.marketpulse.orders_agg l USING (day);</code></pre>
+        <p>
+          На учебном стенде фокус — Iceberg catalog; идея federation важна на собесе:
+          «Trino — клеящий слой ad-hoc, не замена CH serving и не замена Spark ETL».
+        </p>
+        <table>
+          <thead><tr><th>Каталог Trino</th><th>Источник</th><th>Роль в PolyLake</th></tr></thead>
+          <tbody>
+            <tr><td><code>iceberg</code></td><td>Iceberg REST + MinIO</td><td>озеро: QA, time travel, ad-hoc</td></tr>
+            <tr><td>(опц.) JDBC/CH</td><td>ClickHouse</td><td>сверка hot vs cold</td></tr>
+            <tr><td>(опц.) Hive/JMX…</td><td>другие системы</td><td>расширения стенда</td></tr>
+          </tbody>
+        </table>
+        <div class="callout callout-warn">
+          <p class="callout-title">Два смысла слова catalog</p>
+          <p>
+            <em>Trino catalog</em> = файл в <code>etc/catalog/*.properties</code> (конфиг connector).
+            <em>Iceberg catalog</em> = сервис имён таблиц (REST). Не путай на собесе.
+          </p>
+        </div>
+      </section>
+
+      <section id="iceberg">
+        <h2>Iceberg connector в PolyLake</h2>
+        <span class="file-ref">lakehouse/trino/catalog/iceberg.properties</span>
+        <pre><code>connector.name=iceberg
+iceberg.catalog.type=rest
+iceberg.rest-catalog.uri=http://iceberg-rest:8181
+iceberg.rest-catalog.warehouse=s3://warehouse/
+iceberg.file-format=PARQUET
+iceberg.compression-codec=ZSTD
+fs.native-s3.enabled=true
+s3.endpoint=http://minio:9000
+s3.path-style-access=true
+s3.region=us-east-1
+s3.aws-access-key=minioadmin
+s3.aws-secret-key=minioadmin</code></pre>
+        <p>
+          После деплоя:
+        </p>
+        <pre><code>SHOW CATALOGS;
+SHOW SCHEMAS FROM iceberg;
+SHOW TABLES FROM iceberg.sensorgrid;
+DESCRIBE iceberg.sensorgrid.telemetry;
+
+SELECT device_id, avg(value) AS avg_temp
+FROM iceberg.sensorgrid.telemetry
+WHERE event_ts &gt;= TIMESTAMP '2026-11-29'
+  AND metric = 'temperature'
+GROUP BY 1
+ORDER BY 2 DESC
+LIMIT 20;
+
+SELECT *
+FROM iceberg.transitpulse.trips
+FOR TIMESTAMP AS OF TIMESTAMP '2026-11-20 12:00:00'
+WHERE trip_id = 'tp-9f3a';</code></pre>
+        <p>
+          Docs: <a href="../../docs/iceberg/trino-integration.md">trino-integration.md</a>,
+          <a href="../../lakehouse/trino/README.md">lakehouse/trino/README.md</a>.
+        </p>
+        <h3>Что Trino делает хорошо / плохо</h3>
+        <table>
+          <thead><tr><th>Хорошо</th><th>Плохо / осторожно</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Ad-hoc аналитика, QA lake vs CH, time travel «посмотреть»</td>
+              <td>Ночной rewrite TB как замена Spark compaction</td>
+            </tr>
+            <tr>
+              <td>EXPLAIN pruning, metadata tables глазами аналитика</td>
+              <td>Тяжёлые MERGE без ресурсного запаса</td>
+            </tr>
+            <tr>
+              <td>Federation across catalogs</td>
+              <td>Serving дашбордов с жёстким p99 (это ClickHouse)</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          Connector умеет writes, но в архитектуре PolyLake рекомендуем:
+          <strong>writes/maintenance → Spark</strong>, <strong>interactive read → Trino</strong>.
+        </p>
+      </section>
+
+      <section id="vs">
+        <h2>Trino vs Spark: latency vs throughput</h2>
+        <figure class="diagram">
+          <img src="../assets/img/spark-vs-trino-vs-ch.svg" alt="Роли Spark Trino ClickHouse">
+          <figcaption>Рис. 3. Три compute-роли вокруг одного озера.</figcaption>
+        </figure>
+        <table>
+          <thead><tr><th></th><th>Trino</th><th>Spark</th></tr></thead>
+          <tbody>
+            <tr><td>Цель</td><td>интерактивный SQL</td><td>batch / micro-batch ETL</td></tr>
+            <tr><td>Latency</td><td>секунды–минуты</td><td>минуты–часы</td></tr>
+            <tr><td>Throughput jobs</td><td>не основной сценарий</td><td>основной</td></tr>
+            <tr><td>Модель</td><td>MPP coordinator/workers</td><td>driver/executors + DAG</td></tr>
+            <tr><td>Iceberg роль в PolyLake</td><td>reader / QA</td><td>writer / maintainer</td></tr>
+            <tr><td>Shuffle</td><td>in-memory exchanges (с огр.)</td><td>shuffle files, spill на диск норма</td></tr>
+          </tbody>
+        </table>
+        <p>Полная матрица и доменные сценарии — <a href="09-decision-matrix.html">глава 09</a>.</p>
+      </section>
+
+      <section id="lab" class="callout callout-lab">
+        <h2>Сделай руками</h2>
+        <ol class="lab-steps">
+          <li>Сверь каждый ключ <code>iceberg.properties</code> с тем, что в <code>spark_session.py</code> (один REST, один MinIO).</li>
+          <li>Напиши на бумаге путь запроса SensorGrid top-N: какие splits отсекутся partition filter’ом.</li>
+          <li>Сформулируй вслух разницу «Trino catalog» vs «Iceberg catalog».</li>
+          <li>Если Compose с Trino поднят: <code>docker exec polylake-trino trino --execute "SHOW CATALOGS"</code>.</li>
+          <li>Отметь в <a href="../../docs/operations/RUN_LOG.md">RUN_LOG</a>, поднимался ли Trino в фактическом прогоне.</li>
+        </ol>
+      </section>
+
+      <section id="interview" class="callout callout-interview">
+        <h2>Спросят на собесе (15+ модельных ответов)</h2>
+        <div class="qa">
+          <details>
+            <summary>1. Чем Trino отличается от Presto?</summary>
+            <p class="answer">Trino — развитие линии PrestoSQL после форка/переименования. PrestoDB — отдельный проект. Идеология MPP SQL + connectors общая.</p>
+          </details>
+          <details>
+            <summary>2. Что делает coordinator?</summary>
+            <p class="answer">Парсит и анализирует SQL, строит оптимизированный план, планирует stages/splits, следит за query, возвращает результат. Не должен быть узким местом для тяжёлых данных — данные обрабатывают workers.</p>
+          </details>
+          <details>
+            <summary>3. Что такое split?</summary>
+            <p class="answer">Единица параллельной работы от connector (кусок таблицы/файлов). Workers получают splits и читают их независимо.</p>
+          </details>
+          <details>
+            <summary>4. Как устроен MPP в Trino?</summary>
+            <p class="answer">Запрос режется на stages; внутри stage tasks на workers; между stages — exchanges (repartition/replicate/gather).</p>
+          </details>
+          <details>
+            <summary>5. Что такое CBO?</summary>
+            <p class="answer">Cost-based optimization — выбор join order/strategy по статистике стоимости. Без stats — эвристики и риск плохого плана.</p>
+          </details>
+          <details>
+            <summary>6. Зачем connectors?</summary>
+            <p class="answer">Единый SQL-движок над разными источниками: Iceberg, JDBC, Hive, Kafka… Connector даёт metadata + data access API.</p>
+          </details>
+          <details>
+            <summary>7. Что такое federation?</summary>
+            <p class="answer">JOIN/агрегации across нескольких catalogs в одном запросе (озеро + OLTP + CH), без предварительной выгрузки всего в одно место.</p>
+          </details>
+          <details>
+            <summary>8. Trino catalog vs Iceberg catalog?</summary>
+            <p class="answer">Trino catalog — конфиг connector в etc/catalog. Iceberg catalog — сервис table metadata (REST/HMS/Glue). Trino Iceberg connector ходит в Iceberg catalog.</p>
+          </details>
+          <details>
+            <summary>9. Как Trino читает Iceberg?</summary>
+            <p class="answer">Через connector: REST → metadata/snapshot → manifests → Parquet на S3/MinIO; pruning по partition и column stats.</p>
+          </details>
+          <details>
+            <summary>10. Пишет ли Trino в Iceberg?</summary>
+            <p class="answer">Умеет, но в PolyLake целевая роль — interactive read/QA; тяжёлые writes и maintenance оставляем Spark.</p>
+          </details>
+          <details>
+            <summary>11. Как проверить partition pruning?</summary>
+            <p class="answer">EXPLAIN / EXPLAIN ANALYZE: смотри количество scanned splits/files относительно фильтра по партиции.</p>
+          </details>
+          <details>
+            <summary>12. Почему Trino не заменяет ClickHouse?</summary>
+            <p class="answer">CH заточен под низкую latency serving, MV, TTL hot/cold внутри MergeTree. Trino — ad-hoc federation/lake SQL, не p99 дашборд-движок PolyLake.</p>
+          </details>
+          <details>
+            <summary>13. Почему Trino не заменяет Spark?</summary>
+            <p class="answer">Нет той же культуры долгих ETL/compaction jobs, shuffle spill модели и экосистемы batch pipelines. Другой sweet spot — интерактив.</p>
+          </details>
+          <details>
+            <summary>14. Что будет на full table scan SensorGrid?</summary>
+            <p class="answer">Много splits, высокая нагрузка на MinIO и worker memory; запрос может упереться в лимиты. Нужны partition filters и maintenance против tiny files.</p>
+          </details>
+          <details>
+            <summary>15. Как выглядят секреты MinIO правильно?</summary>
+            <p class="answer">В git — только demo. В shared/prod — K8s Secret / vault, не plaintext в properties навсегда.</p>
+          </details>
+          <details>
+            <summary>16. Time travel синтаксис в Trino?</summary>
+            <p class="answer">Часто <code>FOR TIMESTAMP AS OF …</code> / version as of — сверяй с версией Trino. Смысл тот же: читать конкретный snapshot.</p>
+          </details>
+          <details>
+            <summary>17. Когда выбрать Trino для MarketPulse?</summary>
+            <p class="answer">Продуктовый аналитик проверяет воронку клик→заказ по lake, пока CH MV догоняет; сверка COUNT с витриной.</p>
+          </details>
+          <details>
+            <summary>18. Где в репо лежит wiring Trino?</summary>
+            <p class="answer">lakehouse/trino/catalog/iceberg.properties + README; теория docs/iceberg/trino-integration.md; сравнение docs/operations/spark-vs-trino.md.</p>
+          </details>
+        </div>
+        <p>Дальше: <a href="09-decision-matrix.html">09 · Decision matrix</a> — кто пишет hot/cold и кто serves.</p>
+      </section>
+
+      <footer class="chapter-footer">
+        <a href="07-spark-deep-dive.html">← 07 Spark</a>
+        <a href="09-decision-matrix.html">09 Decision matrix →</a>
+      </footer>
+    </main>
+  </div>
+  <script src="../assets/js/mermaid.min.js"></script>
+  <script src="../assets/js/nav.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "loose" });</script>
+</body>
+</html>

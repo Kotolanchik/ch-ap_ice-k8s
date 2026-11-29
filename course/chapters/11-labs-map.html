@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>11 · Карта лаб — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../assets/css/course.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержанию</a>
+  <header class="site-header">
+    <a class="site-brand" href="../index.html">PolyLake <span>Textbook</span></a>
+    <button type="button" class="nav-toggle" aria-expanded="false">Меню</button>
+  </header>
+
+  <div class="layout">
+    <aside class="chapter-nav" id="chapter-nav" aria-label="Оглавление курса">
+      <h2>Главы</h2>
+      <ol>
+        <li><a href="01-polylake-map.html">01 · Карта PolyLake</a></li>
+        <li><a href="02-clickhouse-architecture.html">02 · Архитектура CH</a></li>
+        <li><a href="03-engines-ttl-mv.html">03 · Engines / TTL / MV</a></li>
+        <li><a href="04-cluster-ha.html">04 · Кластер / HA</a></li>
+        <li><a href="05-iceberg-architecture.html">05 · Iceberg архитектура</a></li>
+        <li><a href="06-iceberg-ops.html">06 · Iceberg ops</a></li>
+        <li><a href="07-spark-deep-dive.html">07 · Spark</a></li>
+        <li><a href="08-trino-deep-dive.html">08 · Trino</a></li>
+        <li><a href="09-decision-matrix.html">09 · Decision matrix</a></li>
+        <li><a href="10-kubernetes-polylake.html">10 · Kubernetes</a></li>
+        <li><a href="11-labs-map.html" aria-current="page">11 · Карта лаб</a></li>
+        <li><a href="12-interview-matrix.html">12 · Interview matrix</a></li>
+      </ol>
+    </aside>
+
+    <main id="main" class="chapter">
+      <header class="chapter-hero">
+        <p class="eyebrow">Глава 11 · Practice map</p>
+        <h1>Карта лаб: каждый SQL и каждый Spark job</h1>
+        <p class="chapter-meta">
+          Полный каталог исполняемых артефактов: что учит, как запускать, куда смотреть evidence.
+          Домены: <strong>TransitPulse</strong> (мобильность), <strong>MarketPulse</strong> (маркетплейс), <strong>SensorGrid</strong> (IoT).
+        </p>
+      </header>
+
+      <section class="objectives" id="objectives">
+        <h2>Цели главы</h2>
+        <ul>
+          <li>Найти любой файл в <code>clickhouse/sql/</code>, <code>lakehouse/sql/iceberg/</code>, <code>lakehouse/spark/jobs/</code> и понять «что учит».</li>
+          <li>Сгруппировать лабы по темам собеседования, а не только по номеру.</li>
+          <li>Запускать команды стенда и сверяться с <a href="../../docs/operations/RUN_LOG.md">docs/operations/RUN_LOG.md</a>.</li>
+        </ul>
+      </section>
+
+      <nav class="toc-local">
+        <h2>Содержание</h2>
+        <ol>
+          <li><a href="#how">Как запускать</a></li>
+          <li><a href="#ch">ClickHouse SQL (28 файлов)</a></li>
+          <li><a href="#ice">Iceberg SQL (13 файлов)</a></li>
+          <li><a href="#spark">Spark jobs</a></li>
+          <li><a href="#runlog">Связь с RUN_LOG</a></li>
+        </ol>
+      </nav>
+
+      <section id="how">
+        <h2>1. Как запускать (шпаргалка)</h2>
+        <p>Сначала стенд: <code>.\scripts\bootstrap.ps1</code> → <code>.\scripts\smoke.ps1</code>.</p>
+
+        <h3>ClickHouse</h3>
+        <pre><code># PowerShell: прогнать файл через client
+Get-Content clickhouse\sql\01_mergetree_basics.sql -Raw |
+  docker exec -i polylake-ch-01 clickhouse-client --multiquery
+
+# HA-профиль для 24_distributed_and_replicated.sql
+docker compose --profile ha up -d</code></pre>
+
+        <h3>Iceberg SQL (Spark SQL)</h3>
+        <pre><code># Порядок: 01→02→03→00_seed→04…12
+.\scripts\run-iceberg-sql.ps1
+# или вручную:
+docker exec polylake-spark bash /opt/polylake/spark/bin/run-spark-sql.sh `
+  /opt/polylake/sql/iceberg/01_create_transitpulse.sql</code></pre>
+
+        <h3>Spark jobs</h3>
+        <pre><code>docker exec polylake-spark bash /opt/polylake/spark/bin/run-job.sh `
+  /opt/polylake/spark/jobs/ingest_transitpulse.py</code></pre>
+
+        <div class="callout callout-info">
+          <p class="callout-title">Evidence</p>
+          <p>Фактические прогоны, exit codes и правки диалекта — в <strong>RUN_LOG</strong> (журнал реальных прогонов стенда): <a href="../../docs/operations/RUN_LOG.md">docs/operations/RUN_LOG.md</a>.</p>
+        </div>
+      </section>
+
+      <section id="ch">
+        <h2>2. ClickHouse SQL — <code>clickhouse/sql/*.sql</code></h2>
+        <p>Всего <strong>29</strong> файлов (01–29). Ниже — группировка по теме и колонка «что учит».</p>
+
+        <h3>2.1 MergeTree family и основы</h3>
+        <table>
+          <thead>
+            <tr><th>Файл</th><th>Что учит</th><th>Домен</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>01_mergetree_basics.sql</code></td>
+              <td>MergeTree: PARTITION BY / ORDER BY — фундамент семейства</td>
+              <td>TransitPulse</td>
+            </tr>
+            <tr>
+              <td><code>02_replacing_mergetree.sql</code></td>
+              <td>ReplacingMergeTree (RMT — дедуп по ключу сортировки): актуальная версия строки</td>
+              <td>MarketPulse</td>
+            </tr>
+            <tr>
+              <td><code>03_aggregating_mergetree_mv.sql</code></td>
+              <td>AggregatingMergeTree + MV (материализованное представление): State/Merge без полного пересчёта</td>
+              <td>SensorGrid</td>
+            </tr>
+            <tr>
+              <td><code>14_collapsing_mergetree.sql</code></td>
+              <td>CollapsingMergeTree (Sign +1/−1): смена состояния вставками</td>
+              <td>TransitPulse</td>
+            </tr>
+            <tr>
+              <td><code>15_summing_mergetree.sql</code></td>
+              <td>SummingMergeTree (SMT): счётчики по ключу на merge</td>
+              <td>MarketPulse</td>
+            </tr>
+            <tr>
+              <td><code>16_versioned_collapsing.sql</code></td>
+              <td>VersionedCollapsingMergeTree: CDC out-of-order</td>
+              <td>TransitPulse</td>
+            </tr>
+            <tr>
+              <td><code>17_graphite_mergetree.sql</code></td>
+              <td>GraphiteMergeTree: rollup time-series по правилам Graphite</td>
+              <td>SensorGrid</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>2.2 TTL (Time To Live — срок жизни данных)</h3>
+        <table>
+          <thead>
+            <tr><th>Файл</th><th>Что учит</th><th>Домен</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>04_ttl_delete.sql</code></td>
+              <td>TTL DELETE: автоудаление сырой телеметрии</td>
+              <td>SensorGrid</td>
+            </tr>
+            <tr>
+              <td><code>05_ttl_where.sql</code></td>
+              <td>TTL DELETE WHERE: разный срок по severity</td>
+              <td>SensorGrid</td>
+            </tr>
+            <tr>
+              <td><code>06_ttl_group_by_set.sql</code></td>
+              <td>TTL GROUP BY … SET: rollup перед удалением</td>
+              <td>SensorGrid</td>
+            </tr>
+            <tr>
+              <td><code>07_ttl_to_disk_volume.sql</code></td>
+              <td>TTL TO DISK/VOLUME: tiered storage (горячий/холодный диск)</td>
+              <td>SensorGrid / MarketPulse</td>
+            </tr>
+            <tr>
+              <td><code>08_ttl_recompress.sql</code></td>
+              <td>TTL RECOMPRESS: сильнее codec (ZSTD) после hot-периода</td>
+              <td>TransitPulse / SensorGrid</td>
+            </tr>
+            <tr>
+              <td><code>09_ttl_column.sql</code></td>
+              <td>Column-level TTL: обнулить тяжёлую колонку раньше строки</td>
+              <td>TransitPulse</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>2.3 Ускорение чтения и справочники</h3>
+        <table>
+          <thead>
+            <tr><th>Файл</th><th>Что учит</th><th>Домен</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>10_projections.sql</code></td>
+              <td>projection (проекция — альтернативный ORDER BY / агрегат)</td>
+              <td>TransitPulse</td>
+            </tr>
+            <tr>
+              <td><code>11_dictionaries.sql</code></td>
+              <td>dictionary (словарь — справочник в памяти) без JOIN на каждое событие</td>
+              <td>MarketPulse</td>
+            </tr>
+            <tr>
+              <td><code>19_skipping_indexes.sql</code></td>
+              <td>data-skipping index (bloom / minmax / ngram): фильтры без смены ORDER BY</td>
+              <td>MarketPulse / TransitPulse</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>2.4 Потоки, типы, запросы, мутации</h3>
+        <table>
+          <thead>
+            <tr><th>Файл</th><th>Что учит</th><th>Домен</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>12_kafka_pipeline.sql</code></td>
+              <td>Kafka engine + MV: брокер → staging → MergeTree</td>
+              <td>TransitPulse</td>
+            </tr>
+            <tr>
+              <td><code>18_data_types_demo.sql</code></td>
+              <td>Типы: UUID, Decimal, Map, Array, Nested…</td>
+              <td>все домены</td>
+            </tr>
+            <tr>
+              <td><code>20_mutations_lightweight_delete.sql</code></td>
+              <td>mutation vs lightweight DELETE vs tombstone</td>
+              <td>MarketPulse / SensorGrid</td>
+            </tr>
+            <tr>
+              <td><code>21_window_explain.sql</code></td>
+              <td>window functions + EXPLAIN (план запроса)</td>
+              <td>TransitPulse / SensorGrid</td>
+            </tr>
+            <tr>
+              <td><code>22_async_inserts.sql</code></td>
+              <td>async_insert: батчинг мелких HTTP INSERT</td>
+              <td>SensorGrid</td>
+            </tr>
+            <tr>
+              <td><code>27_joins_array_join.sql</code></td>
+              <td>JOIN-алгоритмы и ARRAY JOIN</td>
+              <td>SensorGrid / MarketPulse</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>2.5 Ops, HA, безопасность, озеро</h3>
+        <table>
+          <thead>
+            <tr><th>Файл</th><th>Что учит</th><th>Домен / профиль</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>13_system_tables_playbook.sql</code></td>
+              <td>system.*: parts, merges, queries, mutations — диагностика</td>
+              <td>ops</td>
+            </tr>
+            <tr>
+              <td><code>23_backup_restore.sql</code></td>
+              <td>BACKUP / RESTORE на disk/S3</td>
+              <td>MarketPulse</td>
+            </tr>
+            <tr>
+              <td><code>24_distributed_and_replicated.sql</code></td>
+              <td>Distributed + ReplicatedMergeTree; кластер polylake</td>
+              <td>HA profile</td>
+            </tr>
+            <tr>
+              <td><code>25_roles_quotas.sql</code></td>
+              <td>roles / quotas (роли и квоты запросов)</td>
+              <td>MarketPulse / TransitPulse</td>
+            </tr>
+            <tr>
+              <td><code>26_partitions_attach_detach.sql</code></td>
+              <td>ATTACH / DETACH / DROP PARTITION — архив месяца целиком</td>
+              <td>TransitPulse</td>
+            </tr>
+            <tr>
+              <td><code>28_iceberg_read.sql</code></td>
+              <td>Federated read Iceberg из CH (path-style MinIO); лимиты MoR</td>
+              <td>cold path</td>
+            </tr>
+            <tr>
+              <td><code>29_multishard_and_quorum.sql</code></td>
+              <td>multi-shard Distributed (<code>polylake_ms</code>) + insert quorum на HA; vs 1×2 реплики</td>
+              <td>HA profile / TransitPulse</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout callout-lab">
+          <p class="callout-title">Минимальный маршрут новичка</p>
+          <p><code>01</code> → <code>02</code> → <code>03</code> → один TTL (<code>04</code>) → <code>13</code> → <code>19</code>/<code>20</code>. Затем HA <code>24</code>/<code>29</code> и мост <code>28</code> после seed озера.</p>
+        </div>
+      </section>
+
+      <section id="ice">
+        <h2>3. Iceberg SQL — <code>lakehouse/sql/iceberg/*.sql</code></h2>
+        <p>Файлы <code>00</code>–<code>12</code> плюс bridge <code>13_mor_rewrite_for_ch.sql</code>. Движок: Spark SQL + Apache Iceberg (открытый табличный формат озера) + REST catalog + MinIO.</p>
+
+        <h3>3.1 Каркас доменов и seed</h3>
+        <table>
+          <thead>
+            <tr><th>Файл</th><th>Что учит</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>01_create_transitpulse.sql</code></td>
+              <td>Bronze/silver каркас поездок и GPS; база для evolution / time travel</td>
+            </tr>
+            <tr>
+              <td><code>02_create_marketpulse.sql</code></td>
+              <td>Каталог, заказы, позиции, клики — каркас под CDC и MERGE</td>
+            </tr>
+            <tr>
+              <td><code>03_create_sensorgrid.sql</code></td>
+              <td>Telemetry / registry / alerts — каркас под мелкие файлы и maintenance</td>
+            </tr>
+            <tr>
+              <td><code>00_seed_demo.sql</code></td>
+              <td>Минимальные INSERT после 01–03 для e2e без внешних landing</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>3.2 Эволюция, travel, партиции, updates</h3>
+        <table>
+          <thead>
+            <tr><th>Файл</th><th>Что учит</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>04_schema_evolution_demo.sql</code></td>
+              <td>schema evolution (эволюция схемы): ADD/RENAME/ALTER — metadata-only</td>
+            </tr>
+            <tr>
+              <td><code>05_time_travel_demo.sql</code></td>
+              <td>time travel (чтение на момент в прошлом): snapshot / rollback / tag</td>
+            </tr>
+            <tr>
+              <td><code>06_partitioning_evolution.sql</code></td>
+              <td>partition evolution: hidden partitioning, ADD/REPLACE PARTITION FIELD</td>
+            </tr>
+            <tr>
+              <td><code>07_cow_mor_updates.sql</code></td>
+              <td>CoW (Copy-on-Write) vs MoR (Merge-on-Read), DELETE / MERGE</td>
+            </tr>
+            <tr>
+              <td><code>08_branching_tagging.sql</code></td>
+              <td>branch (ветка) и tag (метка snapshot); идея Nessie-каталога</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>3.3 Maintenance, clustering, метаданные, ACID</h3>
+        <table>
+          <thead>
+            <tr><th>Файл</th><th>Что учит</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>09_maintenance.sql</code></td>
+              <td>maintenance: rewrite_data_files, expire_snapshots, remove_orphan_files</td>
+            </tr>
+            <tr>
+              <td><code>10_clustering_zorder.sql</code></td>
+              <td>sort order / clustering rewrite; заметка про Z-order</td>
+            </tr>
+            <tr>
+              <td><code>11_metadata_tables.sql</code></td>
+              <td>metadata tables: snapshots, files, manifests, partitions</td>
+            </tr>
+            <tr>
+              <td><code>12_acid_concurrency_notes.sql</code></td>
+              <td>ACID и optimistic concurrency: коммиты, overwrite, read-your-writes</td>
+            </tr>
+            <tr>
+              <td><code>13_mor_rewrite_for_ch.sql</code></td>
+              <td>Workaround MoR deletes → CH <code>iceberg()</code>: rewrite_data_files / CTAS serving без delete side-cars</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p class="file-ref">Рекомендуемый порядок e2e</p>
+        <pre><code>01 → 02 → 03 → 00_seed → 04 → 05 → 06 → 07 → 08 → 09 → 10 → 11 → 12
+# после 07, если нужен CH read trips:
+13_mor_rewrite_for_ch → clickhouse/sql/28_iceberg_read.sql</code></pre>
+      </section>
+
+      <section id="spark">
+        <h2>4. Spark jobs — <code>lakehouse/spark/jobs/*</code></h2>
+        <p>
+          <strong>Apache Spark</strong> — batch/stream движок; в PolyLake — writer в озеро и инструмент maintenance.
+          Общий builder сессии: <code>spark_session.py</code> (REST catalog + MinIO).
+        </p>
+        <table>
+          <thead>
+            <tr><th>Файл</th><th>Что учит</th><th>Домен</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>spark_session.py</code></td>
+              <td>Wiring SparkSession: CATALOG_URI, WAREHOUSE, S3 endpoint/keys</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td><code>ingest_transitpulse.py</code></td>
+              <td>Реальный ETL ingest в <code>transitpulse.trips</code> (не stub)</td>
+              <td>TransitPulse</td>
+            </tr>
+            <tr>
+              <td><code>compact_sensorgrid.py</code></td>
+              <td>rewrite_data_files (binpack) + expire_snapshots</td>
+              <td>SensorGrid</td>
+            </tr>
+            <tr>
+              <td><code>expire_transitpulse_snapshots.py</code></td>
+              <td>expire_snapshots с retention (ENV EXPIRE_*)</td>
+              <td>TransitPulse</td>
+            </tr>
+            <tr>
+              <td><code>README.md</code></td>
+              <td>Команды запуска и проверка через Trino</td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <pre><code>docker exec polylake-spark bash /opt/polylake/spark/bin/run-job.sh `
+  /opt/polylake/spark/jobs/ingest_transitpulse.py
+docker exec polylake-spark bash /opt/polylake/spark/bin/run-job.sh `
+  /opt/polylake/spark/jobs/compact_sensorgrid.py
+docker exec polylake-spark bash /opt/polylake/spark/bin/run-job.sh `
+  /opt/polylake/spark/jobs/expire_transitpulse_snapshots.py
+docker exec polylake-trino trino --execute `
+  "SELECT count(*) FROM iceberg.transitpulse.trips"</code></pre>
+      </section>
+
+      <section id="runlog">
+        <h2>5. Связь с RUN_LOG</h2>
+        <p>
+          <a href="../../docs/operations/RUN_LOG.md">docs/operations/RUN_LOG.md</a> — не теория, а журнал: Iceberg SQL 01–12 e2e,
+          Spark ETL, ClickHouse <code>iceberg()</code>, kind coexist, HA failover.
+          После каждой серии лаб добавляйте свою строку: дата → команда → ✅/❌.
+        </p>
+
+        <div class="diagram">
+          <pre class="mermaid">
+flowchart LR
+  CH["clickhouse/sql 01–29"] --> Smoke["smoke + client"]
+  ICE["iceberg SQL 00–13"] --> SparkSQL["run-spark-sql.sh"]
+  Jobs["spark/jobs/*.py"] --> RunJob["run-job.sh"]
+  Smoke --> Log["RUN_LOG.md"]
+  SparkSQL --> Log
+  RunJob --> Log
+  K8s["kind coexist"] --> Log
+          </pre>
+        </div>
+
+        <div class="callout callout-interview">
+          <p class="callout-title">Спросят на собесе</p>
+          <p>«Покажи, что ты реально гонял» — открываете RUN_LOG + конкретный SQL/job из этой карты. «Что учит файл 07?» — CoW vs MoR. «А 28?» — federated read и лимит delete-файлов в CH 24.8.</p>
+        </div>
+      </section>
+
+      <section class="callout callout-lab" id="lab-summary">
+        <h2>Сделай руками (чеклист дня)</h2>
+        <ol class="lab-steps">
+          <li>Прогоните CH <code>01–03</code> и запишите результат в RUN_LOG.</li>
+          <li>Прогоните Iceberg <code>01–03</code> + <code>00_seed</code> + <code>05</code> (time travel).</li>
+          <li>Запустите <code>ingest_transitpulse.py</code> и проверьте count в Trino.</li>
+          <li>Выполните <code>28_iceberg_read.sql</code> — сравните orders/clicks vs trips с MoR.</li>
+          <li>Отметьте в этой главе, какие тематические блоки закрыты.</li>
+        </ol>
+      </section>
+
+      <footer class="chapter-footer">
+        <a href="10-kubernetes-polylake.html">← 10 · Kubernetes</a>
+        <a href="12-interview-matrix.html">12 · Interview matrix →</a>
+      </footer>
+    </main>
+  </div>
+
+  <script src="../assets/js/mermaid.min.js"></script>
+  <script src="../assets/js/nav.js"></script>
+</body>
+</html>

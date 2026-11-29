@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="t9 d9">
+  <title id="t9">TTL hot / cold — срок жизни и тиры хранения</title>
+  <desc id="d9">TTL moves or deletes data from hot to cold storage over time</desc>
+  <rect width="720" height="300" fill="#0f1419"/>
+  <text x="24" y="32" fill="#2dd4bf" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="16" font-weight="600">TTL · hot / cold path</text>
+  <text x="24" y="52" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">TTL (Time To Live — срок жизни данных) · тиры хранения</text>
+
+  <!-- Timeline -->
+  <line x1="60" y1="200" x2="660" y2="200" stroke="#2a3848" stroke-width="2"/>
+  <circle cx="100" cy="200" r="6" fill="#2dd4bf"/>
+  <circle cx="280" cy="200" r="6" fill="#f5b942"/>
+  <circle cx="460" cy="200" r="6" fill="#7eb8da"/>
+  <circle cx="620" cy="200" r="6" fill="#f07178"/>
+
+  <text x="70" y="230" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">t=0 insert</text>
+  <text x="240" y="230" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">7 дней</text>
+  <text x="420" y="230" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">30 дней</text>
+  <text x="580" y="230" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">90+ дней</text>
+
+  <!-- Tiers -->
+  <rect x="60" y="80" width="180" height="70" rx="6" fill="rgba(45,212,191,0.12)" stroke="#2dd4bf" stroke-width="2"/>
+  <text x="100" y="110" fill="#2dd4bf" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="13" font-weight="600">HOT · SSD</text>
+  <text x="85" y="132" fill="#e8eef4" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">свежие партиции</text>
+
+  <rect x="250" y="80" width="180" height="70" rx="6" fill="rgba(245,185,66,0.1)" stroke="#f5b942" stroke-width="2"/>
+  <text x="275" y="110" fill="#f5b942" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="13" font-weight="600">WARM · volume</text>
+  <text x="265" y="132" fill="#e8eef4" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">TTL TO DISK / VOLUME</text>
+
+  <rect x="440" y="80" width="220" height="70" rx="6" fill="rgba(126,184,218,0.1)" stroke="#7eb8da" stroke-width="2"/>
+  <text x="470" y="110" fill="#7eb8da" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="13" font-weight="600">COLD · Iceberg/S3</text>
+  <text x="465" y="132" fill="#e8eef4" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">архив / lakehouse tier</text>
+
+  <path d="M240 115 H250" stroke="#f5b942" stroke-width="2"/>
+  <path d="M430 115 H440" stroke="#7eb8da" stroke-width="2"/>
+
+  <text x="60" y="270" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">SensorGrid пример: hot в CH → TTL move → cold в object storage; DELETE только когда политика требует</text>
+</svg>

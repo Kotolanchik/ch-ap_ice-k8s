@@ -62,7 +62,8 @@ python -m pip install -r requirements.txt
 
 | Фаза | Статус |
 |------|--------|
-| Compose + ClickHouse SQL 01–27 | ✅ |
-| Iceberg docs + SQL + Spark/Trino **stub** (заглушка) | 🟡 контент есть; e2e catalog/cluster нет |
-| kind / manifests / Helm | 🟡 apply-ready; отдельный трек |
+| Compose + ClickHouse SQL 01–29 | ✅ (+ HA multi-shard/quorum) |
+| Iceberg SQL + Spark/Trino e2e | ✅ Compose; см. RUN_LOG |
+| kind / manifests / Helm | ✅ coexist + safe manifests; full Deploy отдельно |
+| HTML-курс `course/` | ✅ 12 глав |
 | Облако | 🔲 отложено (local-first) |

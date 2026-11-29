@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NN · Title — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../assets/css/course.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержимому</a>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="site-brand" href="../index.html">PolyLake <span>Textbook</span></a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="chapter-nav">Главы</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="chapter-nav" id="chapter-nav" aria-label="Оглавление курса">
+      <h2>Главы</h2>
+      <ol>
+        <li><a href="01-polylake-map.html">01 · Карта PolyLake</a></li>
+        <li><a href="02-clickhouse-architecture.html">02 · Архитектура CH</a></li>
+        <li><a href="03-engines-ttl-mv.html">03 · Движки · TTL · MV</a></li>
+        <li><a href="04-cluster-ha.html">04 · Кластер · HA</a></li>
+        <li><a href="05-iceberg-architecture.html">05 · Iceberg architecture</a></li>
+        <li><a href="06-iceberg-ops.html">06 · Iceberg ops</a></li>
+        <li><a href="07-spark-deep-dive.html">07 · Spark deep dive</a></li>
+        <li><a href="08-trino-deep-dive.html">08 · Trino deep dive</a></li>
+        <li><a href="09-decision-matrix.html">09 · Decision matrix</a></li>
+        <li><a href="10-kubernetes-polylake.html">10 · Kubernetes</a></li>
+        <li><a href="11-labs-map.html">11 · Labs map</a></li>
+        <li><a href="12-interview-matrix.html">12 · Interview</a></li>
+      </ol>
+    </nav>
+
+    <main id="main" class="chapter">
+      <header class="chapter-hero">
+        <p class="eyebrow">Глава NN · тема</p>
+        <h1>Заголовок главы</h1>
+        <p class="chapter-meta">Одно предложение контекста · домен · ~X–Y ч</p>
+      </header>
+
+      <nav class="page-toc" aria-label="Содержание главы">
+        <p class="page-toc-title">В этой главе</p>
+        <ol>
+          <li><a href="#objectives">Цели обучения</a></li>
+          <li><a href="#core">Ядро темы</a></li>
+          <li><a href="#lab">Сделай руками</a></li>
+          <li><a href="#interview">Спросят на собесе</a></li>
+        </ol>
+      </nav>
+
+      <section class="objectives" id="objectives">
+        <h2>Цели обучения</h2>
+        <ul>
+          <li>Сформулировать … своими словами.</li>
+          <li>Сделать … на стенде PolyLake.</li>
+          <li>Ответить на вопрос собеседования про …</li>
+        </ul>
+      </section>
+
+      <section id="core">
+        <h2>Ядро темы</h2>
+        <p>
+          Пиши в стиле <a href="../VOICE.md">VOICE.md</a> /
+          <a href="../../docs/TEACHER_VOICE.md">docs/TEACHER_VOICE.md</a>:
+          сначала картина целиком, потом деталь, потом «как сказать на собесе».
+        </p>
+
+        <div class="callout callout-info">
+          <p class="callout-title">Инфо</p>
+          <p>Ключевой термин: <code>englishTerm</code> (перевод — краткое пояснение).</p>
+        </div>
+
+        <div class="callout callout-warn">
+          <p class="callout-title">Осторожно</p>
+          <p>Типичная ловушка или антипаттерн.</p>
+        </div>
+
+        <figure class="diagram">
+          <!-- <img src="../assets/img/EXAMPLE.svg" alt="…" /> -->
+          <figcaption class="figcap">Подпись к диаграмме (RU + EN термин).</figcaption>
+        </figure>
+
+        <pre><code>-- пример SQL / команды
+SELECT 1;</code></pre>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Вариант</th><th>Когда</th><th>Цена</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>A</td><td>…</td><td>…</td></tr>
+              <tr><td>B</td><td>…</td><td>…</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mermaid">
+flowchart LR
+  A[Источник] --> B[Обработка]
+  B --> C[Serving]
+        </div>
+      </section>
+
+      <div class="callout callout--lab" id="lab">
+        <h3>Сделай руками</h3>
+        <ol class="lab-steps">
+          <li>Открой стенд / файл …</li>
+          <li>Выполни …</li>
+          <li>Зафиксируй результат (скрин / вывод) …</li>
+        </ol>
+      </div>
+
+      <div class="callout callout--interview" id="interview">
+        <h3>Спросят на собесе</h3>
+        <p><strong>Вопрос:</strong> …</p>
+        <p><strong>Каркас ответа (60–90 с):</strong> тезис → 2–3 опоры → trade-off → вывод.</p>
+      </div>
+
+      <nav class="pager" aria-label="Навигация по главам">
+        <a href="PREV.html">← Предыдущая</a>
+        <a href="NEXT.html">Следующая →</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    PolyLake Expert Textbook · см. <a href="../README.md">course/README.md</a>
+  </footer>
+
+  <!-- Local Mermaid 10.x; if missing use CDN:
+       https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js -->
+  <script src="../assets/js/mermaid.min.js"></script>
+  <script src="../assets/js/nav.js"></script>
+</body>
+</html>

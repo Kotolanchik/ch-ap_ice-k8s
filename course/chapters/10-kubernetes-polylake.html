@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>10 · Kubernetes → PolyLake — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../assets/css/course.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержанию</a>
+  <header class="site-header">
+    <a class="site-brand" href="../index.html">PolyLake <span>Textbook</span></a>
+    <button type="button" class="nav-toggle" aria-expanded="false">Меню</button>
+  </header>
+
+  <div class="layout">
+    <aside class="chapter-nav" id="chapter-nav" aria-label="Оглавление курса">
+      <h2>Главы</h2>
+      <ol>
+        <li><a href="01-polylake-map.html">01 · Карта PolyLake</a></li>
+        <li><a href="02-clickhouse-architecture.html">02 · Архитектура CH</a></li>
+        <li><a href="03-engines-ttl-mv.html">03 · Engines / TTL / MV</a></li>
+        <li><a href="04-cluster-ha.html">04 · Кластер / HA</a></li>
+        <li><a href="05-iceberg-architecture.html">05 · Iceberg архитектура</a></li>
+        <li><a href="06-iceberg-ops.html">06 · Iceberg ops</a></li>
+        <li><a href="07-spark-deep-dive.html">07 · Spark</a></li>
+        <li><a href="08-trino-deep-dive.html">08 · Trino</a></li>
+        <li><a href="09-decision-matrix.html">09 · Decision matrix</a></li>
+        <li><a href="10-kubernetes-polylake.html" aria-current="page">10 · Kubernetes</a></li>
+        <li><a href="11-labs-map.html">11 · Карта лаб</a></li>
+        <li><a href="12-interview-matrix.html">12 · Interview matrix</a></li>
+      </ol>
+    </aside>
+
+    <main id="main" class="chapter">
+      <header class="chapter-hero">
+        <p class="eyebrow">Глава 10 · DevOps track</p>
+        <h1>Kubernetes с нуля до PolyLake</h1>
+        <p class="chapter-meta">От Pod до Helm chart и kind: как оркестрировать lakehouse-стенд без войны портов с Compose.</p>
+      </header>
+
+      <section class="objectives" id="objectives">
+        <h2>Цели главы</h2>
+        <ul>
+          <li>Объяснить <strong>desired state</strong> (желаемое состояние) и цикл <strong>reconciliation</strong> (согласование — подтянуть факт к желанию).</li>
+          <li>Различить Pod, Deployment, StatefulSet, Service, Ingress, PVC, ConfigMap/Secret, RBAC, probes, HPA, CronJob.</li>
+          <li>Поднять локальный кластер <strong>kind</strong> (Kubernetes IN Docker) рядом с Compose через <code>cluster-coexist.yaml</code>.</li>
+          <li>Указать пальцем на реальные файлы в <code>k8s/kind/</code>, <code>k8s/manifests/</code>, <code>k8s/helm/polylake/</code>, <code>docs/kubernetes/</code>.</li>
+        </ul>
+      </section>
+
+      <nav class="toc-local" aria-label="Содержание главы">
+        <h2>Содержание</h2>
+        <ol>
+          <li><a href="#mental">Ментальная модель</a></li>
+          <li><a href="#objects">Объекты от Pod до Helm</a></li>
+          <li><a href="#kind">kind и сосуществование портов</a></li>
+          <li><a href="#wiring">Wiring PolyLake в манифестах</a></li>
+          <li><a href="#lab">Сделай руками</a></li>
+          <li><a href="#interview">Спросят на собесе</a></li>
+        </ol>
+      </nav>
+
+      <section id="mental">
+        <h2>1. Ментальная модель: Compose vs Kubernetes</h2>
+        <p>
+          <strong>Docker Compose</strong> говорит: «подними эти контейнеры <em>здесь</em>».
+          <strong>Kubernetes (K8s — оркестратор контейнеров)</strong> говорит: «вот желаемое состояние — держи его всегда».
+          Вы пишете YAML; control plane бесконечно сравнивает факт с желанием.
+        </p>
+        <p>
+          В <strong>PolyLake</strong> (учебная lakehouse-платформа репозитория) Compose — повседневный стенд для SQL и Spark.
+          K8s — отдельный трек: те же идеи MinIO / ClickHouse / Redpanda / compaction, но в объектах кластера.
+          Теория с нуля: <code>docs/architecture/kubernetes-internals.md</code>. Тематические статьи: <code>docs/kubernetes/</code>.
+        </p>
+
+        <figure class="diagram">
+          <img src="../assets/img/k8s-reconcile.svg" alt="Цикл reconciliation: desired state, etcd, controller, actual Pods">
+          <figcaption>Рис. 1. Reconciliation loop — сердце declarative API.</figcaption>
+        </figure>
+
+        <div class="diagram">
+          <pre class="mermaid">
+flowchart LR
+  You["YAML / Helm<br/>desired state"] --> API["API Server"]
+  API --> Etcd["etcd"]
+  Etcd --> Ctrl["Controllers"]
+  Ctrl --> Workers["Workers · Pods"]
+  Workers -->|"факт ≠ желание"| Ctrl
+          </pre>
+        </div>
+
+        <div class="callout callout-info">
+          <p class="callout-title">Аналогия</p>
+          <p>Термостат: вы ставите 22°C (desired). Контроллер греет/охлаждает, пока факт не совпадёт. Deployment с <code>replicas: 3</code> — тот же термостат для числа Pod.</p>
+        </div>
+      </section>
+
+      <section id="objects">
+        <h2>2. Объекты: от Pod до Helm chart</h2>
+
+        <h3>2.1 Pod (под — минимальная единица запуска)</h3>
+        <p>
+          Один или несколько контейнеров с общей сетью на одном узле.
+          Голый Pod надолго почти не создают — его создаёт контроллер.
+          Аналогия: один «логический процесс» (один инстанс MinIO).
+        </p>
+
+        <h3>2.2 Deployment (контроллер для stateless-реплик)</h3>
+        <p>
+          «Хочу N одинаковых копий». Rolling update, откат. Для <strong>stateless</strong> (без своего постоянного диска): генераторы, consumers, API.
+          В репо: stub Deployment генератора в <code>k8s/manifests/hpa.yaml</code>, MinIO Deployment в <code>k8s/manifests/minio.yaml</code>.
+        </p>
+
+        <h3>2.3 StatefulSet (контроллер со стабильной идентичностью)</h3>
+        <p>
+          Имена <code>clickhouse-ss-0</code>, свой диск на реплику, ordered start/stop.
+          Для ClickHouse, Keeper, часто Kafka-подобных систем.
+          Файл: <code>k8s/manifests/statefulset-clickhouse.yaml</code> (и монолит <code>clickhouse.yaml</code> — не применяйте оба сразу).
+        </p>
+        <p class="file-ref">k8s/manifests/statefulset-clickhouse.yaml</p>
+        <pre><code>apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: clickhouse-ss
+  namespace: polylake
+spec:
+  serviceName: clickhouse-headless
+  replicas: 1
+  # … PVC + probes /ping на 8123</code></pre>
+
+        <h3>2.4 Service (сервис — стабильный DNS / VIP)</h3>
+        <p>
+          Pod пересоздаётся — IP меняется. Service даёт постоянное имя и балансирует на готовые Pod по labels.
+          Типы: ClusterIP (внутри), NodePort (порт на узле), LoadBalancer.
+          В kind NodePort + <code>extraPortMappings</code> открывают MinIO/CH с хоста (см. §3).
+        </p>
+
+        <h3>2.5 Ingress (входной HTTP(S)-трафик снаружи кластера)</h3>
+        <p>
+          Правила host/path → Service. Нужен Ingress controller (часто nginx).
+          Манифест: <code>k8s/manifests/ingress.yaml</code>; в chart — <code>k8s/helm/polylake/templates/ingress.yaml</code>.
+          Док: <code>docs/kubernetes/services-ingress.md</code>.
+        </p>
+
+        <h3>2.6 PVC (PersistentVolumeClaim — запрос постоянного тома)</h3>
+        <p>
+          «Дайте 20Gi». Без PVC данные ClickHouse/MinIO уедут вместе с Pod.
+          Pending PVC на kind → смотрите StorageClass / provisioner (<code>docs/kubernetes/volumes-pvs.md</code>).
+        </p>
+
+        <h3>2.7 ConfigMap и Secret</h3>
+        <p>
+          <strong>ConfigMap</strong> (карта конфигурации — несекретные ключ→значение): listen.xml, URI catalog, Kafka bootstrap.
+          <strong>Secret</strong> (секрет — чувствительные данные): ключи MinIO.
+          Файлы: <code>k8s/manifests/configmap-clickhouse.yaml</code>, секреты в <code>minio.yaml</code>.
+          Док: <code>docs/kubernetes/configmaps-secrets.md</code>.
+        </p>
+
+        <h3>2.8 RBAC (Role-Based Access Control — ролевой доступ)</h3>
+        <p>
+          ServiceAccount + Role + RoleBinding: кто может читать ConfigMap / запускать Job compaction.
+          Файл: <code>k8s/manifests/rbac.yaml</code>. Док: <code>docs/kubernetes/rbac.md</code>.
+        </p>
+
+        <h3>2.9 Probes (проверки живости / готовности / старта)</h3>
+        <table>
+          <thead>
+            <tr><th>Probe</th><th>Смысл</th><th>В PolyLake (CH)</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>startupProbe</td>
+              <td>Дать время на старт, пока не «живой»</td>
+              <td><code>HTTP /ping</code>, failureThreshold 30</td>
+            </tr>
+            <tr>
+              <td>readinessProbe</td>
+              <td>Готов принимать трафик (из Service)</td>
+              <td><code>/ping</code> каждые 5 с</td>
+            </tr>
+            <tr>
+              <td>livenessProbe</td>
+              <td>Завис → перезапуск контейнера</td>
+              <td><code>/ping</code> каждые 20 с</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>Углублённо: <code>docs/kubernetes/probes.md</code>.</p>
+
+        <h3>2.10 HPA (Horizontal Pod Autoscaler — автомасштабирование подов по нагрузке)</h3>
+        <p>
+          Меняет <code>replicas</code> Deployment по CPU/custom metrics. Нужен metrics-server.
+          Не масштабирует StatefulSet ClickHouse «в лоб» как веб-API — для CH другая модель (шарды/реплики).
+          Файл: <code>k8s/manifests/hpa.yaml</code>, chart: <code>k8s/helm/polylake/templates/hpa.yaml</code>.
+          Док: <code>docs/kubernetes/hpa-resources.md</code>.
+        </p>
+
+        <h3>2.11 CronJob (задание по расписанию)</h3>
+        <p>
+          Compaction SensorGrid и expire snapshots TransitPulse — регулярный <strong>maintenance</strong> (обслуживание — компактация и очистка) озера.
+          <code>concurrencyPolicy: Forbid</code> — не запускать второй Job, пока первый не закончил.
+          Файл: <code>k8s/manifests/cronjob-compact.yaml</code> (ссылается на логику <code>lakehouse/spark/jobs/compact_sensorgrid.py</code>).
+          Док: <code>docs/kubernetes/jobs-cronjobs.md</code>.
+        </p>
+        <p class="file-ref">k8s/manifests/cronjob-compact.yaml</p>
+        <pre><code>spec:
+  schedule: "0 * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: polylake-compaction
+          containers:
+            - name: compact
+              command: ["python", "/jobs/compact_sensorgrid.py"]</code></pre>
+
+        <h3>2.12 Helm chart (Helm-чарт — пакет шаблонов)</h3>
+        <p>
+          <strong>Helm</strong> (пакетный менеджер K8s) параметризует манифесты через <strong>values</strong> (параметры чарта).
+          Chart <code>k8s/helm/polylake/</code> — каркас: namespace, опциональные CronJob / HPA / Ingress.
+          <em>Не</em> деплоит полный MinIO/CH/Redpanda — workload’ы платформы живут в плоских manifests.
+          См. <code>k8s/helm/polylake/README.md</code>, <code>docs/kubernetes/helm-basics.md</code>.
+        </p>
+        <pre><code>helm upgrade --install polylake k8s/helm/polylake \
+  -n polylake --create-namespace</code></pre>
+      </section>
+
+      <section id="kind">
+        <h2>3. kind: локальный кластер без войны с Compose</h2>
+        <p>
+          <strong>kind</strong> поднимает K8s внутри Docker. Конфиги: <code>k8s/kind/cluster.yaml</code> и <code>k8s/kind/cluster-coexist.yaml</code>.
+          README: <code>k8s/kind/README.md</code>. Теория: <code>docs/kubernetes/kind-local.md</code>.
+        </p>
+
+        <figure class="diagram">
+          <img src="../assets/img/kind-port-coexist.svg" alt="Сравнение cluster.yaml и cluster-coexist.yaml при работающем Compose">
+          <figcaption>Рис. 2. Выбирайте конфиг по занятости портов хоста.</figcaption>
+        </figure>
+
+        <table>
+          <thead>
+            <tr><th>Файл</th><th>hostPort</th><th>Когда</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>cluster.yaml</code></td>
+              <td>9000, 9001, 8123, 9009, 9092</td>
+              <td>Compose <strong>не</strong> занимает эти порты; нужен доступ к NodePort с localhost</td>
+            </tr>
+            <tr>
+              <td><code>cluster-coexist.yaml</code></td>
+              <td>нет конфликтующих mapping</td>
+              <td>Compose HA уже на :9000/:8123/:9092 — учите kubectl рядом</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout callout-warn">
+          <p class="callout-title">Port war</p>
+          <p>
+            Если создать kind с <code>cluster.yaml</code>, пока Compose слушает :9000/:8123/:9092, Docker не сможет пробросить те же hostPort.
+            Рабочий путь стенда зафиксирован в <a href="../../docs/operations/RUN_LOG.md">docs/operations/RUN_LOG.md</a>:
+            <code>kind create cluster --config k8s/kind/cluster-coexist.yaml</code>.
+          </p>
+        </div>
+
+        <p class="file-ref">Типичный safe apply рядом с Compose</p>
+        <pre><code>kind create cluster --config k8s/kind/cluster-coexist.yaml
+kubectl --context kind-polylake apply -f k8s/manifests/namespace.yaml
+kubectl --context kind-polylake apply -f k8s/manifests/rbac.yaml,k8s/manifests/configmap-clickhouse.yaml,k8s/manifests/networkpolicy.yaml</code></pre>
+      </section>
+
+      <section id="wiring">
+        <h2>4. Wiring (обвязка — связка сервисов, конфигов и зависимостей) PolyLake</h2>
+        <p>Карта артефактов (детали — в README каталогов):</p>
+        <table>
+          <thead>
+            <tr><th>Путь</th><th>Роль</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>k8s/kind/*</code></td><td>Локальный кластер, порты</td></tr>
+            <tr><td><code>k8s/manifests/*</code></td><td>Плоские YAML: MinIO, CH, Redpanda, RBAC, HPA, CronJob, Ingress, NetPol, monitoring stubs</td></tr>
+            <tr><td><code>k8s/helm/polylake/*</code></td><td>Chart-каркас платформы</td></tr>
+            <tr><td><code>docs/kubernetes/*</code></td><td>Теория по темам для интервью</td></tr>
+            <tr><td><code>k8s/README.md</code></td><td>Workflow: kind → manifests → Helm</td></tr>
+          </tbody>
+        </table>
+
+        <div class="diagram">
+          <pre class="mermaid">
+flowchart TB
+  subgraph Kind["kind cluster polylake"]
+    NS["namespace polylake"]
+    MinIO["Deployment+PVC MinIO"]
+    CH["StatefulSet ClickHouse"]
+    RP["StatefulSet Redpanda"]
+    CJ["CronJob compact / expire"]
+    HPA["HPA generators"]
+  end
+  Host["Host / Compose"] -.->|"cluster-coexist: без hostPort"| Kind
+  CJ --> Jobs["spark jobs logic"]
+  MinIO --> WH["warehouse S3 API"]
+  CH --> WH
+          </pre>
+        </div>
+
+        <div class="callout callout-info">
+          <p class="callout-title">Честность стенда</p>
+          <p>
+            Часть образов (<code>polylake/spark-jobs</code>, generator) — учебные скелеты; CronJob/HPA показывают <em>паттерн</em>.
+            Compaction «по-настоящему» на Compose уже крутится через <code>run-job.sh</code> (глава 11).
+            На собесе говорите оба слоя: «паттерн в K8s + e2e job в Compose».
+          </p>
+        </div>
+      </section>
+
+      <section id="lab" class="callout callout-lab">
+        <h2>Сделай руками</h2>
+        <ol class="lab-steps">
+          <li>Убедитесь, что Compose поднят (<code>.\scripts\smoke.ps1</code>).</li>
+          <li>Установите kind при необходимости: <code>winget install Kubernetes.kind</code>.</li>
+          <li>Создайте кластер: <code>kind create cluster --config k8s/kind/cluster-coexist.yaml</code>.</li>
+          <li>Примените safe manifests: namespace, rbac, configmap-clickhouse, networkpolicy.</li>
+          <li>Проверьте: <code>kubectl --context kind-polylake -n polylake get sa,role,rolebinding,cm,netpol</code>.</li>
+          <li>Прочитайте <code>k8s/manifests/cronjob-compact.yaml</code> и свяжите schedule с <code>compact_sensorgrid.py</code>.</li>
+          <li>Откройте RUN_LOG и найдите секцию kind — сравните свои команды с зафиксированным прогоном.</li>
+        </ol>
+      </section>
+
+      <section id="interview" class="callout callout-interview">
+        <h2>Спросят на собесе</h2>
+        <div class="qa">
+          <details>
+            <summary>Deployment vs StatefulSet для ClickHouse?</summary>
+            <p class="answer">CH — stateful: стабильное имя, свой PVC, осторожный scale. Deployment — для генераторов/consumers без личного диска. Доказательство: <code>statefulset-clickhouse.yaml</code> vs <code>hpa.yaml</code> Deployment.</p>
+          </details>
+          <details>
+            <summary>Зачем readiness и liveness раздельно?</summary>
+            <p class="answer">Readiness снимает с Service при временной неготовности; liveness убивает зависший процесс. Путать их — либо лишние рестарты, либо трафик в неготовый Pod.</p>
+          </details>
+          <details>
+            <summary>Почему CronJob compaction с Forbid?</summary>
+            <p class="answer">Два параллельных rewrite на одной таблице бьются по CPU/IO и метаданным. Forbid = один maintenance-прогон за раз.</p>
+          </details>
+          <details>
+            <summary>Как учить K8s, не ломая Compose?</summary>
+            <p class="answer"><code>cluster-coexist.yaml</code> без hostPort на 9000/8123/9092; полный mapping — только когда порты свободны.</p>
+          </details>
+        </div>
+        <p>Полная матрица закрытых вопросов — <a href="12-interview-matrix.html">глава 12</a>. Чеклист: <code>docs/INTERVIEW_CHECKLIST.md</code>.</p>
+      </section>
+
+      <footer class="chapter-footer">
+        <a href="09-decision-matrix.html">← 09 · Decision matrix</a>
+        <a href="11-labs-map.html">11 · Карта лаб →</a>
+      </footer>
+    </main>
+  </div>
+
+  <script src="../assets/js/mermaid.min.js"></script>
+  <script src="../assets/js/nav.js"></script>
+</body>
+</html>

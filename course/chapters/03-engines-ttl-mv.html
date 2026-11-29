@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>03 · Движки, TTL, MV, projections — учебник</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/course.css" />
+  <script defer src="../assets/js/mermaid.min.js"></script>
+  <script defer src="../assets/js/nav.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="01-polylake-map.html">Poly<span>Lake</span> Course</a>
+      <nav class="chapter-nav" aria-label="Главы">
+        <a href="01-polylake-map.html">01 Карта</a>
+        <a href="02-clickhouse-architecture.html">02 Архитектура CH</a>
+        <a href="03-engines-ttl-mv.html">03 Движки · TTL · MV</a>
+        <a href="04-cluster-ha.html">04 Кластер · HA</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="toc" aria-label="Содержание">
+      <h2>Содержание</h2>
+      <ol>
+        <li><a href="#objectives">Цели</a></li>
+        <li><a href="#analogy">Аналогия</a></li>
+        <li><a href="#engines">Семейство MT</a></li>
+        <li><a href="#ttl">TTL — все варианты</a></li>
+        <li><a href="#mv">MV</a></li>
+        <li><a href="#proj-dict">Projections · dicts</a></li>
+        <li><a href="#mutations">Mutations · LWD</a></li>
+        <li><a href="#lab">Сделай руками</a></li>
+        <li><a href="#interview">Собеседование</a></li>
+        <li><a href="#proof">RUN_LOG</a></li>
+      </ol>
+    </aside>
+
+    <article class="chapter">
+      <p class="kicker">Глава 03 · Моделирование данных</p>
+      <h1>Движки MergeTree, TTL, MV, projections, dictionaries, mutations</h1>
+      <p class="lead">
+        Здесь начинается «инженерный» ClickHouse: какой движок выбрать, как стареют данные,
+        где считать заранее, как обновлять без боли. Канон: <span class="path">docs/clickhouse/mergetree-family.md</span>,
+        <span class="path">docs/clickhouse/ttl-complete.md</span>, SQL <code>02</code>–<code>11</code>, <code>14</code>–<code>20</code>.
+      </p>
+
+      <section class="objectives" id="objectives">
+        <h2>Цели обучения</h2>
+        <ul>
+          <li>Выбрать движок семейства MergeTree под паттерн домена (append / upsert / sum / collapse / AMT).</li>
+          <li>Перечислить все варианты TTL и сказать, когда каждый срабатывает (на merge, не по таймеру строки).</li>
+          <li>Сравнить Materialized View vs projection vs dictionary.</li>
+          <li>Развести тяжёлую mutation, Lightweight DELETE и логическое удаление через движок.</li>
+        </ul>
+      </section>
+
+      <h2 id="analogy">Аналогия: конвейер завода</h2>
+      <p>
+        Сырьё сыпется на ленту (INSERT → parts). Разные станки на линии —
+        это движки: один просто складывает детали (MergeTree), другой оставляет только последнюю ревизию
+        (ReplacingMergeTree), третий суммирует счётчики (SummingMergeTree), четвёртый работает с «плюс/минус» накладными
+        (CollapsingMergeTree). Отдельный цех заранее собирает готовые узлы для витрины —
+        <strong>Materialized View</strong> (MV — материализованное представление: заранее посчитанная таблица по потоку вставок).
+        Срок годности на этикетке — <strong>TTL</strong> (Time To Live — срок жизни данных):
+        просрочку выкидывают не каждую секунду охрана у ворот, а когда партия проходит контроль качества (merge).
+      </p>
+
+      <h2 id="engines">Семейство MergeTree — карта выбора</h2>
+      <p>Подробно: <span class="path">docs/clickhouse/mergetree-family.md</span>, <span class="path">docs/clickhouse/engines-overview.md</span>.</p>
+      <table>
+        <thead>
+          <tr><th>Движок</th><th>Идея</th><th>Домен / SQL</th><th>Подводный камень</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>MergeTree</strong></td>
+            <td>append-only факты</td>
+            <td>TransitPulse GPS · <span class="path">01_mergetree_basics.sql</span></td>
+            <td>нет дедупа на уровне движка</td>
+          </tr>
+          <tr>
+            <td><strong>ReplacingMergeTree</strong> (RMT)</td>
+            <td>upsert: последняя версия по ключу ORDER BY (+ optional ver)</td>
+            <td>MarketPulse orders · <span class="path">02_replacing_mergetree.sql</span></td>
+            <td>до merge дубликаты видны; FINAL дорогой</td>
+          </tr>
+          <tr>
+            <td><strong>AggregatingMergeTree</strong> (AMT)</td>
+            <td>хранит AggregateFunction-состояния; -State / -Merge</td>
+            <td>витрины · <span class="path">03_aggregating_mergetree_mv.sql</span></td>
+            <td>нужен правильный тип колонок и MV-пайплайн</td>
+          </tr>
+          <tr>
+            <td><strong>SummingMergeTree</strong></td>
+            <td>суммирует числовые колонки с одинаковым ключом</td>
+            <td><span class="path">15_summing_mergetree.sql</span></td>
+            <td>не для «последнего статуса», только суммы</td>
+          </tr>
+          <tr>
+            <td><strong>CollapsingMergeTree</strong></td>
+            <td>пары Sign = 1 / −1 схлопываются</td>
+            <td><span class="path">14_collapsing_mergetree.sql</span></td>
+            <td>нужна дисциплина протокола на стороне writer</td>
+          </tr>
+          <tr>
+            <td><strong>VersionedCollapsingMergeTree</strong></td>
+            <td>collapse + версия</td>
+            <td><span class="path">16_versioned_collapsing.sql</span></td>
+            <td>сложнее Collapsing; для CDC с версиями</td>
+          </tr>
+          <tr>
+            <td><strong>GraphiteMergeTree</strong></td>
+            <td>rollup метрик по правилам Graphite</td>
+            <td><span class="path">17_graphite_mergetree.sql</span></td>
+            <td>нужен rollup-конфиг · <span class="path">graphite_rollup.xml</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Формула для интервью про RMT: <em>«Это не транзакционный upsert Postgres.
+        Это eventual consistency на merges; читайте через FINAL / argMax / заранее смерженную витрину.»</em>
+      </p>
+      <figure class="diagram">
+        <pre class="mermaid">
+flowchart TB
+  RAW["INSERT events"] --> MT["MergeTree\nсырьё"]
+  RAW --> RMT["ReplacingMergeTree\nupsert сущность"]
+  MT --> MV["MV → AMT / Summing"]
+  RMT --> DASH["Dashboard\nFINAL или argMax"]
+  MV --> DASH
+        </pre>
+        <figcaption class="figcap">Типичный PolyLake-паттерн: сырьё + upsert-сущность + MV-витрина</figcaption>
+      </figure>
+
+      <h2 id="ttl">TTL — полный набор вариантов</h2>
+      <p>
+        Канон: <span class="path">docs/clickhouse/ttl-complete.md</span>.
+        Критично: TTL применяется при <strong>background merge</strong> / <code>MATERIALIZE TTL</code>,
+        а не мгновенно «по таймеру на каждую строку». Смотреть: <code>system.parts</code>
+        (<code>delete_ttl_info_*</code>, <code>move_ttl_info_*</code>), <code>system.ttl_log</code>.
+      </p>
+      <figure class="diagram">
+        <img src="../assets/img/ttl-variants.svg" alt="Шесть вариантов TTL: DELETE, WHERE, GROUP BY SET, TO DISK, RECOMPRESS, column" width="920" height="400" />
+        <figcaption class="figcap">Шесть действий — один механизм merges</figcaption>
+      </figure>
+
+      <h3>1. TTL DELETE</h3>
+      <p>Удаляет строки, у которых выражение «протухло». Эквивалент: <code>TTL ts + INTERVAL 90 DAY</code> (DELETE по умолчанию).</p>
+<pre><code>TTL ts + INTERVAL 90 DAY DELETE;
+-- runnable: clickhouse/sql/04_ttl_delete.sql
+</code></pre>
+
+      <h3>2. TTL DELETE WHERE</h3>
+      <p>Условное удаление: debug живёт 30 дней, critical — дольше. Несколько правил через запятую.</p>
+<pre><code>TTL
+  ts + INTERVAL 30 DAY DELETE WHERE severity = 'debug',
+  ts + INTERVAL 180 DAY DELETE WHERE severity = 'info',
+  ts + INTERVAL 730 DAY DELETE;
+-- clickhouse/sql/05_ttl_where.sql
+</code></pre>
+
+      <h3>3. TTL GROUP BY … SET</h3>
+      <p>
+        Перед удалением деталей — свернуть в агрегат внутри той же таблицы (rollup).
+        SensorGrid: поминутные точки → дневные средние. Для сложных витрин часто надёжнее AMT + MV + TTL DELETE на сырье.
+      </p>
+<pre><code>TTL ts + INTERVAL 7 DAY GROUP BY device_id, toStartOfDay(ts)
+  SET temp = avg(temp), humidity = avg(humidity), ts = min(ts);
+-- clickhouse/sql/06_ttl_group_by_set.sql
+</code></pre>
+
+      <h3>4. TTL TO DISK / TO VOLUME</h3>
+      <p>
+        Перенос parts на другой диск/том storage policy (hot SSD → cold).
+        В PolyLake политика в <span class="path">clickhouse/docker/config.d/storage.xml</span>.
+        Лаба: <span class="path">clickhouse/sql/07_ttl_to_disk_volume.sql</span>.
+      </p>
+
+      <h3>5. TTL RECOMPRESS</h3>
+      <p>
+        Сменить codec на устаревших данных: горячее — LZ4, холодное — ZSTD.
+        <span class="path">clickhouse/sql/08_ttl_recompress.sql</span>.
+      </p>
+
+      <h3>6. Column TTL</h3>
+      <p>
+        Обнулить/сжать конкретную колонку раньше строки целиком (PII, тяжёлые payload).
+        <span class="path">clickhouse/sql/09_ttl_column.sql</span>.
+      </p>
+      <p>
+        <strong>SensorGrid-тиры для ответа на собесе:</strong>
+        7 дней hot → 90 дней cold disk → DELETE; детальные колонки обнуляются раньше агрегатов.
+      </p>
+
+      <h2 id="mv">Materialized View (MV)</h2>
+      <p>
+        Документ: <span class="path">docs/clickhouse/materialize-views.md</span>.
+        Runnable: <span class="path">clickhouse/sql/03_aggregating_mergetree_mv.sql</span>.
+      </p>
+      <p>
+        Классический MV в ClickHouse — это <em>триггер на INSERT</em> в исходную таблицу:
+        каждая вставка прогоняется через <code>SELECT</code> MV и пишет в целевую
+        (часто AMT / Summing / обычный MergeTree). Это не «пересчёт всего отчёта по расписанию»
+        (хотя refreshable MV в новых версиях — отдельная история).
+      </p>
+      <ul>
+        <li><strong>Плюс:</strong> витрина готова к serving без тяжёлого GROUP BY на сырье.</li>
+        <li><strong>Минус:</strong> пишет при каждом INSERT; ошибка в MV может тормозить ingest; backfill — отдельная работа.</li>
+      </ul>
+      <p>
+        Kafka-пайплайн в репо: <span class="path">clickhouse/sql/12_kafka_pipeline.sql</span>
+        (Kafka engine → MV → MergeTree) — связка streaming → hot path.
+      </p>
+
+      <h2 id="proj-dict">Projections и dictionaries</h2>
+      <h3>Projection (проекция)</h3>
+      <p>
+        <span class="path">docs/clickhouse/projections.md</span> · <span class="path">clickhouse/sql/10_projections.sql</span>.
+        Вторичная раскладка <em>внутри</em> MergeTree: другой ORDER BY или агрегат.
+        Оптимизатор может выбрать projection сам. В отличие от MV — не отдельная таблица
+        (проще бэкап/репликация/TTL родителя).
+      </p>
+      <table>
+        <thead>
+          <tr><th>Сценарий</th><th>Лучше projection</th><th>Лучше MV</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Тот же grain, другой ORDER BY</td><td>✅</td><td>избыточно</td></tr>
+          <tr><td>Sink из Kafka</td><td>❌</td><td>✅</td></tr>
+          <tr><td>Сложный JOIN / enrichment</td><td>❌</td><td>refreshable MV / ETL</td></tr>
+          <tr><td>Минимум объектов в схеме</td><td>✅</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <p>
+        TransitPulse: основная <code>ORDER BY (city_id, ts, trip_id)</code>,
+        projection <code>ORDER BY (driver_id, ts)</code> для «поездки водителя».
+      </p>
+
+      <h3>Dictionary (словарь)</h3>
+      <p>
+        <span class="path">docs/clickhouse/dictionaries.md</span> · <span class="path">clickhouse/sql/11_dictionaries.sql</span>.
+        Справочник в памяти (или с кэшем) для enrichment без тяжёлого JOIN:
+        <code>dictGet</code>, hashed / complex_key_hashed / range и т.д.
+        MarketPulse: словарь продавцов/категорий к фактам заказов.
+      </p>
+
+      <h3>Skipping indexes</h3>
+      <p>
+        Дополнительно к sparse PK: data-skipping indexes
+        (<span class="path">clickhouse/sql/19_skipping_indexes.sql</span>, <span class="path">docs/clickhouse/indexes.md</span>) —
+        minmax, set, bloom_filter, ngrambf. Не заменяют хороший ORDER BY.
+      </p>
+
+      <h2 id="mutations">Mutations и Lightweight DELETE</h2>
+      <p>
+        <span class="path">docs/clickhouse/mutations-and-deletes.md</span> ·
+        <span class="path">clickhouse/sql/20_mutations_lightweight_delete.sql</span>.
+      </p>
+      <table>
+        <thead>
+          <tr><th>Подход</th><th>Механика</th><th>Когда</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>mutation</strong> (мутация — фоновое изменение данных): ALTER UPDATE/DELETE</td>
+            <td>асинхронная перезапись parts; очередь <code>system.mutations</code></td>
+            <td>редкие GDPR/массовые чистки; не high-rate</td>
+          </tr>
+          <tr>
+            <td><strong>Lightweight DELETE</strong> (лёгкое удаление)</td>
+            <td><code>DELETE FROM … WHERE</code> — пометка без немедленной полной перезаписи</td>
+            <td>быстрее старт; физическое выталкивание позже на merges</td>
+          </tr>
+          <tr>
+            <td>Логическое удаление движком</td>
+            <td>RMT / Collapsing / колонка is_deleted</td>
+            <td>частые upserts/CDC</td>
+          </tr>
+          <tr>
+            <td>TTL DELETE</td>
+            <td>возраст / условие на merge</td>
+            <td>политики хранения</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Мониторинг: <code>SELECT * FROM system.mutations WHERE is_done = 0</code>.
+        <code>KILL MUTATION</code> — осторожно на проде.
+      </p>
+
+      <div class="callout callout--lab" id="lab">
+        <h3>Сделай руками</h3>
+        <p>Плейлист «моделирование» (PowerShell, из корня репо). Каждый файл — самодостаточная демо-таблица.</p>
+<pre><code>$files = @(
+  '02_replacing_mergetree.sql',
+  '03_aggregating_mergetree_mv.sql',
+  '04_ttl_delete.sql',
+  '05_ttl_where.sql',
+  '06_ttl_group_by_set.sql',
+  '07_ttl_to_disk_volume.sql',
+  '08_ttl_recompress.sql',
+  '09_ttl_column.sql',
+  '10_projections.sql',
+  '11_dictionaries.sql',
+  '14_collapsing_mergetree.sql',
+  '15_summing_mergetree.sql',
+  '16_versioned_collapsing.sql',
+  '17_graphite_mergetree.sql',
+  '19_skipping_indexes.sql',
+  '20_mutations_lightweight_delete.sql'
+)
+foreach ($f in $files) {
+  Write-Host "=== $f ===" -ForegroundColor Cyan
+  Get-Content ".\clickhouse\sql\$f" -Raw |
+    docker exec -i polylake-ch-01 clickhouse-client --multiquery
+  if ($LASTEXITCODE -ne 0) { throw "FAIL $f" }
+}
+
+# очередь мутаций после 20_*.sql
+docker exec polylake-ch-01 clickhouse-client -q "
+SELECT database, table, mutation_id, command, is_done
+FROM system.mutations
+ORDER BY create_time DESC LIMIT 10
+"
+</code></pre>
+        <p>
+          Теория рядом: <span class="path">ttl-complete.md</span>,
+          <span class="path">materialize-views.md</span>,
+          <span class="path">projections.md</span>,
+          <span class="path">dictionaries.md</span>,
+          <span class="path">mutations-and-deletes.md</span>.
+        </p>
+      </div>
+
+      <div class="callout callout--interview" id="interview">
+        <h3>Спросят на собесе</h3>
+        <ul>
+          <li><strong>«RMT vs UPDATE?»</strong> — RMT дедупит на merge по ключу; ALTER UPDATE — mutation с перезаписью parts. Частота решает.</li>
+          <li><strong>«Когда TTL сработает?»</strong> — на merge / MATERIALIZE TTL; не ждите мгновенного исчезновения после дедлайна.</li>
+          <li><strong>«MV vs projection?»</strong> — MV = отдельный sink на INSERT (и явная витрина); projection = альтернативная раскладка внутри таблицы, выбор оптимизатора.</li>
+          <li><strong>«Зачем dictionary, если есть JOIN?»</strong> — enrichment справочником в памяти / кэше, предсказуемая latency, меньше раздувания запроса.</li>
+          <li><strong>«Как удалять часто?»</strong> — не спамить ALTER DELETE; Collapsing/RMT/LWD/TTL по политике.</li>
+          <li><strong>«Summing vs Aggregating?»</strong> — Summing суммирует числа с тем же ключом; AMT хранит состояния AggregateFunction для сложных агрегатов.</li>
+        </ul>
+      </div>
+
+      <div class="callout callout--proof" id="proof">
+        <h3>Что доказал RUN_LOG</h3>
+        <p>
+          <span class="path">docs/operations/RUN_LOG.md</span>: файлы <code>01</code>–<code>27</code>
+          на ch-01 — ✅ FAIL=0; отдельно отмечены TTL (<code>04</code>) и system playbook (<code>13</code>)
+          на ch-02. Значит плейлист этой главы прогонялся end-to-end на живом Compose, а не только «должен работать».
+        </p>
+      </div>
+
+      <nav class="pager" aria-label="Навигация по главам">
+        <a href="02-clickhouse-architecture.html">← 02 · Архитектура CH</a>
+        <a href="04-cluster-ha.html">Далее: 04 · Кластер · HA →</a>
+      </nav>
+    </article>
+  </div>
+
+  <footer class="site-footer">
+    PolyLake Course · глава 03 · mergetree-family · ttl-complete · sql/02–11,14–20 · RUN_LOG.md
+  </footer>
+</body>
+</html>

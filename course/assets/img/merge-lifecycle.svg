@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" role="img" aria-labelledby="t1 d1">
+  <title id="t1">Merge lifecycle — жизненный цикл merge в ClickHouse</title>
+  <desc id="d1">Insert parts → background merge → fewer larger parts</desc>
+  <rect width="720" height="320" fill="#0f1419"/>
+  <text x="24" y="36" fill="#2dd4bf" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="16" font-weight="600">Merge lifecycle</text>
+  <text x="24" y="56" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">жизненный цикл merge (фоновое слияние кусков) · ClickHouse MergeTree</text>
+
+  <!-- Stage 1 -->
+  <text x="40" y="95" fill="#f5b942" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12" font-weight="600">1. INSERT → parts</text>
+  <rect x="40" y="110" width="48" height="36" rx="4" fill="none" stroke="#7eb8da" stroke-width="2"/>
+  <text x="50" y="133" fill="#7eb8da" font-family="IBM Plex Mono,Consolas,monospace" font-size="11">p1</text>
+  <rect x="98" y="110" width="48" height="36" rx="4" fill="none" stroke="#7eb8da" stroke-width="2"/>
+  <text x="108" y="133" fill="#7eb8da" font-family="IBM Plex Mono,Consolas,monospace" font-size="11">p2</text>
+  <rect x="156" y="110" width="48" height="36" rx="4" fill="none" stroke="#7eb8da" stroke-width="2"/>
+  <text x="166" y="133" fill="#7eb8da" font-family="IBM Plex Mono,Consolas,monospace" font-size="11">p3</text>
+  <rect x="214" y="110" width="48" height="36" rx="4" fill="none" stroke="#7eb8da" stroke-width="2"/>
+  <text x="224" y="133" fill="#7eb8da" font-family="IBM Plex Mono,Consolas,monospace" font-size="11">p4</text>
+  <text x="40" y="170" fill="#6b7c8f" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">много мелких parts (кусков)</text>
+
+  <!-- Arrow -->
+  <path d="M290 128 H340" fill="none" stroke="#2dd4bf" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="292" y="118" fill="#2dd4bf" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="10">merge</text>
+
+  <!-- Stage 2 -->
+  <text x="360" y="95" fill="#f5b942" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12" font-weight="600">2. Background merge</text>
+  <rect x="360" y="105" width="100" height="50" rx="4" fill="none" stroke="#2dd4bf" stroke-width="2"/>
+  <text x="375" y="128" fill="#2dd4bf" font-family="IBM Plex Mono,Consolas,monospace" font-size="11">p1+p2</text>
+  <text x="375" y="144" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="10">merged</text>
+  <rect x="480" y="105" width="100" height="50" rx="4" fill="none" stroke="#2dd4bf" stroke-width="2"/>
+  <text x="495" y="128" fill="#2dd4bf" font-family="IBM Plex Mono,Consolas,monospace" font-size="11">p3+p4</text>
+  <text x="495" y="144" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="10">merged</text>
+  <text x="360" y="180" fill="#6b7c8f" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">фоновый merge scheduler</text>
+
+  <!-- Arrow 2 -->
+  <path d="M420 200 V230" fill="none" stroke="#2dd4bf" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Stage 3 -->
+  <text x="40" y="250" fill="#f5b942" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12" font-weight="600">3. Fewer larger parts → быстрее SELECT</text>
+  <rect x="40" y="265" width="200" height="36" rx="4" fill="rgba(45,212,191,0.08)" stroke="#f5b942" stroke-width="2"/>
+  <text x="70" y="288" fill="#f5b942" font-family="IBM Plex Mono,Consolas,monospace" font-size="12">part_final (compact)</text>
+  <text x="270" y="288" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">OPTIMIZE / естественный merge · меньше файлов на диск</text>
+
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#2dd4bf"/>
+    </marker>
+  </defs>
+</svg>

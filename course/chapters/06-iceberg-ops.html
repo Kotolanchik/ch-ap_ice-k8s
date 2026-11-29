@@ -1,0 +1,303 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>06 · Iceberg ops — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../assets/css/course.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержимому</a>
+  <header class="site-header">
+    <a class="site-brand" href="../index.html">PolyLake <span>Textbook</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="chapter-nav">Главы</button>
+  </header>
+  <div class="layout">
+    <nav class="chapter-nav" id="chapter-nav" aria-label="Оглавление курса">
+      <h2>Главы</h2>
+      <ol>
+        <li><a href="01-polylake-map.html">01 · Карта PolyLake</a></li>
+        <li><a href="02-clickhouse-architecture.html">02 · Архитектура CH</a></li>
+        <li><a href="03-engines-ttl-mv.html">03 · Engines / TTL / MV</a></li>
+        <li><a href="04-cluster-ha.html">04 · Кластер / HA</a></li>
+        <li><a href="05-iceberg-architecture.html">05 · Iceberg architecture</a></li>
+        <li><a href="06-iceberg-ops.html">06 · Iceberg ops</a></li>
+        <li><a href="07-spark-deep-dive.html">07 · Spark deep dive</a></li>
+        <li><a href="08-trino-deep-dive.html">08 · Trino deep dive</a></li>
+        <li><a href="09-decision-matrix.html">09 · Decision matrix</a></li>
+        <li><a href="10-kubernetes-polylake.html">10 · Kubernetes</a></li>
+        <li><a href="11-labs-map.html">11 · Labs map</a></li>
+        <li><a href="12-interview-matrix.html">12 · Interview</a></li>
+      </ol>
+    </nav>
+
+    <main id="main" class="chapter">
+      <header class="chapter-hero">
+        <p class="eyebrow">Глава 06 · Эксплуатация озера</p>
+        <h1>Iceberg ops: evolution, time travel, CoW/MoR, maintenance</h1>
+        <p class="chapter-meta">
+          SQL <code>04</code>–<code>12</code> · evidence:
+          <a href="../../docs/operations/RUN_LOG.md">RUN_LOG.md</a> ·
+          <a href="../../docs/clickhouse/iceberg-read.md">iceberg-read.md</a>
+        </p>
+      </header>
+
+      <section class="objectives" id="objectives">
+        <h2>Цели обучения</h2>
+        <ul>
+          <li>Объяснить schema/partition evolution без полной перезаписи данных.</li>
+          <li>Сделать <strong>time travel</strong> (чтение данных на момент в прошлом) и отличить branch/tag от копии озера.</li>
+          <li>Сравнить <strong>CoW</strong> (Copy-on-Write — копия при записи) и <strong>MoR</strong> (Merge-on-Read — слияние при чтении).</li>
+          <li>Назвать три столпа <strong>maintenance</strong> (обслуживание — компактация, expire, orphans) и workaround для CH 24.8 + MoR.</li>
+        </ul>
+      </section>
+
+      <nav class="toc-local">
+        <h2>В этой главе</h2>
+        <ol>
+          <li><a href="#evolution">Schema &amp; partition evolution</a></li>
+          <li><a href="#travel">Time travel, branches, tags</a></li>
+          <li><a href="#cowmor">CoW vs MoR</a></li>
+          <li><a href="#maint">Maintenance</a></li>
+          <li><a href="#chmor">ClickHouse iceberg() и MoR</a></li>
+          <li><a href="#map">Карта SQL 04–12</a></li>
+          <li><a href="#lab">Сделай руками</a></li>
+          <li><a href="#interview">Спросят на собесе</a></li>
+        </ol>
+      </nav>
+
+      <section id="evolution">
+        <h2>Schema &amp; partition evolution</h2>
+        <p>
+          <strong>Аналогия:</strong> в бумажном журнале смена названия колонки = перепечатать все номера.
+          В Iceberg колонки имеют <strong>field ID</strong> (стабильный идентификатор поля):
+          rename — metadata-only, старые Parquet остаются валидны.
+        </p>
+        <span class="file-ref">lakehouse/sql/iceberg/04_schema_evolution_demo.sql</span>
+        <pre><code>ALTER TABLE marketpulse.product_catalog
+  ADD COLUMNS (brand STRING, is_digital BOOLEAN);
+
+ALTER TABLE marketpulse.product_catalog
+  RENAME COLUMN title TO product_name;
+
+ALTER TABLE marketpulse.product_catalog
+  ALTER COLUMN views TYPE BIGINT;</code></pre>
+        <p>
+          <strong>Partition evolution</strong> (эволюция спецификации партиций) — новый
+          <strong>partition spec</strong> (спецификация партиций) с новым spec-id;
+          старые данные не обязаны переписываться сразу. Новые writes идут по новой схеме;
+          читатели понимают оба spec.
+        </p>
+        <span class="file-ref">lakehouse/sql/iceberg/06_partitioning_evolution.sql</span>
+        <p>
+          Теория: <a href="../../docs/iceberg/schema-evolution.md">schema-evolution.md</a>,
+          <a href="../../docs/iceberg/partition-evolution.md">partition-evolution.md</a>.
+          Clustering / Z-order: <code>10_clustering_zorder.sql</code>.
+        </p>
+      </section>
+
+      <section id="travel">
+        <h2>Time travel, branches, tags</h2>
+        <p>
+          Snapshot — дешёвый указатель. <strong>Time travel</strong> = прочитать таблицу
+          <em>как в snapshot X</em> или <em>на timestamp T</em>, пока файлы не expire.
+        </p>
+        <span class="file-ref">lakehouse/sql/iceberg/05_time_travel_demo.sql</span>
+        <pre><code>SELECT trip_id, fare_cents, status
+FROM transitpulse.trips
+TIMESTAMP AS OF '2026-11-29 23:59:59'
+WHERE trip_id = 'tp-demo-001';
+
+-- VERSION AS OF &lt;snapshot_id&gt;
+-- CALL system.rollback_to_snapshot('transitpulse.trips', …);  -- осторожно</code></pre>
+        <p>
+          <strong>Branch</strong> (ветка таблицы) и <strong>tag</strong> (именованная метка снимка) —
+          named refs в metadata: эксперимент ingest на ветке без смены «продакшен»-указателя;
+          тег <code>regulator_q3_2026</code> для аудита.
+        </p>
+        <span class="file-ref">lakehouse/sql/iceberg/08_branching_tagging.sql</span>
+        <figure class="diagram">
+          <pre class="mermaid">
+flowchart LR
+  Main["ref main → snap 120"]
+  Tag["tag regulator_q3 → snap 100"]
+  Branch["branch experiment → snap 121"]
+  Main --- Tag
+  Main --- Branch
+  Snap100["files @ 100"]
+  Snap120["files @ 120"]
+  Snap121["files @ 121 + delta"]
+  Tag --> Snap100
+  Main --> Snap120
+  Branch --> Snap121
+          </pre>
+          <figcaption>Рис. 1. Refs — указатели, не полная копия озера.</figcaption>
+        </figure>
+      </section>
+
+      <section id="cowmor">
+        <h2>CoW vs MoR</h2>
+        <figure class="diagram">
+          <img src="../assets/img/cow-vs-mor.svg" alt="CoW против MoR">
+          <figcaption>Рис. 2. Цена записи vs цена чтения.</figcaption>
+        </figure>
+        <table>
+          <thead>
+            <tr><th></th><th>CoW</th><th>MoR</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>UPDATE/DELETE</td>
+              <td>переписать затронутые data files</td>
+              <td>дописать delete files (position/equality)</td>
+            </tr>
+            <tr>
+              <td>Write cost</td>
+              <td>выше</td>
+              <td>ниже</td>
+            </tr>
+            <tr>
+              <td>Read cost</td>
+              <td>ниже</td>
+              <td>выше (применить deletes)</td>
+            </tr>
+            <tr>
+              <td>PolyLake</td>
+              <td><code>marketpulse.product_catalog</code></td>
+              <td><code>transitpulse.trips</code> (частые MERGE тарифов)</td>
+            </tr>
+          </tbody>
+        </table>
+        <span class="file-ref">lakehouse/sql/iceberg/07_cow_mor_updates.sql</span>
+        <pre><code>MERGE INTO transitpulse.trips t
+USING (SELECT trip_id, new_fare_cents AS fare_cents, … FROM transitpulse.trip_corrections …) c
+ON t.trip_id = c.trip_id
+WHEN MATCHED THEN UPDATE SET t.fare_cents = c.fare_cents, …;</code></pre>
+        <p>После MoR обязательно думай про compaction — иначе delete files копятся.</p>
+      </section>
+
+      <section id="maint">
+        <h2>Maintenance: compaction, expire, orphans</h2>
+        <p>
+          Мелкие commits → tiny files → деградация чтения (та же болезнь, что «too many parts» в ClickHouse).
+        </p>
+        <ol>
+          <li><strong>Compaction</strong> (компактация — объединение мелких файлов) —
+            <code>rewrite_data_files</code> (часто strategy <code>binpack</code>).</li>
+          <li><strong>Expire snapshots</strong> — убрать старые снимки по retention.</li>
+          <li><strong>Orphan files</strong> (файлы-сироты без ссылок в метаданных) —
+            <code>remove_orphan_files</code> только с безопасным <code>older_than</code>.</li>
+        </ol>
+        <span class="file-ref">lakehouse/sql/iceberg/09_maintenance.sql</span>
+        <pre><code>CALL system.rewrite_data_files(
+  table => 'sensorgrid.telemetry',
+  strategy => 'binpack',
+  options => map('target-file-size-bytes', '134217728', 'min-input-files', '1')
+);
+CALL system.expire_snapshots(table => 'sensorgrid.telemetry', retain_last => 20);
+-- CALL system.remove_orphan_files(table => '…', older_than => TIMESTAMP '…');</code></pre>
+        <p>
+          Spark jobs: <code>lakehouse/spark/jobs/compact_sensorgrid.py</code>,
+          <code>expire_transitpulse_snapshots.py</code>.
+          Док: <a href="../../docs/iceberg/compaction-and-maintenance.md">compaction-and-maintenance.md</a>.
+        </p>
+      </section>
+
+      <section id="chmor">
+        <h2>ClickHouse <code>iceberg()</code> и ограничение MoR</h2>
+        <div class="callout callout-warn">
+          <p class="callout-title">Честно про CH 24.8</p>
+          <p>
+            Reader ClickHouse <strong>не читает</strong> таблицы с MoR delete files —
+            ошибка <code>UNSUPPORTED_METHOD</code>. Append-only (<code>marketpulse.orders</code>, clicks) — ок.
+            После MERGE на <code>transitpulse.trips</code> путь <code>iceberg()</code> ломается, пока не сделаешь rewrite.
+          </p>
+        </div>
+        <p><strong>Workaround path:</strong></p>
+        <ol>
+          <li>В Spark: compaction / rewrite, который материализует deletes в чистые data files
+            (CoW rewrite или <code>rewrite_data_files</code> + связанные процедуры под вашу версию).</li>
+          <li>Либо держать отдельную append-only «витрину озера» для CH-сверки.</li>
+          <li>Для demo CH используйте SQL <code>clickhouse/sql/28_iceberg_read.sql</code> на orders/clicks.</li>
+        </ol>
+        <p>
+          Детали: <a href="../../docs/clickhouse/iceberg-read.md">docs/clickhouse/iceberg-read.md</a>,
+          SQL <code>07</code> + <code>09</code>.
+        </p>
+      </section>
+
+      <section id="map">
+        <h2>Карта SQL 04–12</h2>
+        <table>
+          <thead><tr><th>Файл</th><th>Тема</th></tr></thead>
+          <tbody>
+            <tr><td><code>04_schema_evolution_demo.sql</code></td><td>ADD/RENAME/TYPE/DROP</td></tr>
+            <tr><td><code>05_time_travel_demo.sql</code></td><td>AS OF, history, rollback notes</td></tr>
+            <tr><td><code>06_partitioning_evolution.sql</code></td><td>смена partition spec</td></tr>
+            <tr><td><code>07_cow_mor_updates.sql</code></td><td>MERGE/DELETE, режимы</td></tr>
+            <tr><td><code>08_branching_tagging.sql</code></td><td>refs, branch, tag</td></tr>
+            <tr><td><code>09_maintenance.sql</code></td><td>rewrite / expire / orphans</td></tr>
+            <tr><td><code>10_clustering_zorder.sql</code></td><td>sort order / clustering</td></tr>
+            <tr><td><code>11_metadata_tables.sql</code></td><td>.snapshots .files .manifests</td></tr>
+            <tr><td><code>12_acid_concurrency_notes.sql</code></td><td>optimistic concurrency</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="lab" class="callout callout-lab">
+        <h2>Сделай руками</h2>
+        <ol class="lab-steps">
+          <li>Пройди глазами <code>04</code>→<code>09</code>: для каждого файла одной фразой «зачем на проде».</li>
+          <li>Нарисуй до/после MERGE на trips: какие новые файлы появятся в MoR.</li>
+          <li>Объясни вслух, почему CH demo читает orders, а не trips после <code>07</code>.</li>
+          <li>Запусти stub <code>python lakehouse/spark/jobs/compact_sensorgrid.py</code> (или в контейнере) и сверь с RUN_LOG.</li>
+          <li>Прочитай политику retention в <code>09</code>: почему у SensorGrid <code>retain_last=20</code>, у trips — длиннее.</li>
+        </ol>
+      </section>
+
+      <section id="interview" class="callout callout-interview">
+        <h2>Спросят на собесе</h2>
+        <div class="qa">
+          <details>
+            <summary>Почему rename колонки в Iceberg дешёвый?</summary>
+            <p class="answer">Field ID стабилен; меняется metadata, не переписываются все Parquet.</p>
+          </details>
+          <details>
+            <summary>CoW или MoR для частых мелких UPDATE?</summary>
+            <p class="answer">MoR на запись дешевле; потом compaction. CoW — если редкие правки и читающий workload.</p>
+          </details>
+          <details>
+            <summary>Чем branch отличается от tag?</summary>
+            <p class="answer">Branch — mutable ref (можно коммитить дальше). Tag — обычно immutable метка snapshot для аудита.</p>
+          </details>
+          <details>
+            <summary>Что будет, если не делать expire?</summary>
+            <p class="answer">Рост metadata/ и хранения; time travel «бесконечный», но стоимость и список snapshots раздуваются.</p>
+          </details>
+          <details>
+            <summary>Опасность remove_orphan_files?</summary>
+            <p class="answer">Можно снести файлы ещё нужные concurrent writer/reader. Только с older_than и окном безопасности.</p>
+          </details>
+          <details>
+            <summary>Почему CH 24.8 падает на MoR?</summary>
+            <p class="answer">Reader не применяет position/equality deletes. Нужен rewrite в «чистые» data files или append-only таблицы для сверки.</p>
+          </details>
+          <details>
+            <summary>Зачем binpack target 128MB?</summary>
+            <p class="answer">Баланс: не tiny files и не гигантские; совпадает с <code>write.target-file-size-bytes</code> в DDL.</p>
+          </details>
+        </div>
+        <p>Дальше: <a href="07-spark-deep-dive.html">07 · Spark deep dive</a> — engine internals + Iceberg procedures.</p>
+      </section>
+
+      <footer class="chapter-footer">
+        <a href="05-iceberg-architecture.html">← 05 Architecture</a>
+        <a href="07-spark-deep-dive.html">07 Spark →</a>
+      </footer>
+    </main>
+  </div>
+  <script src="../assets/js/mermaid.min.js"></script>
+  <script src="../assets/js/nav.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "loose" });</script>
+</body>
+</html>

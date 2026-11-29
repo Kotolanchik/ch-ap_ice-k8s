@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="t8 d8">
+  <title id="t8">PolyLake dataflow — поток данных платформы</title>
+  <desc id="d8">Generators → CH hot path / Iceberg cold path → serving &amp; analytics</desc>
+  <rect width="760" height="300" fill="#0f1419"/>
+  <text x="24" y="32" fill="#2dd4bf" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="16" font-weight="600">PolyLake dataflow</text>
+  <text x="24" y="52" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">TransitPulse · MarketPulse · SensorGrid — hot path + cold path</text>
+
+  <!-- Sources -->
+  <rect x="30" y="90" width="130" height="100" rx="6" fill="#161d25" stroke="#9aabbd" stroke-width="1.5"/>
+  <text x="50" y="125" fill="#e8eef4" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12" font-weight="600">Generators</text>
+  <text x="45" y="148" fill="#6b7c8f" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="10">/ seeds / Kafka</text>
+  <text x="45" y="170" fill="#6b7c8f" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="10">доменные события</text>
+
+  <path d="M160 140 H195" stroke="#2dd4bf" stroke-width="2"/>
+  <polygon points="200,140 192,135 192,145" fill="#2dd4bf"/>
+
+  <!-- Split -->
+  <rect x="205" y="70" width="140" height="60" rx="6" fill="rgba(45,212,191,0.1)" stroke="#2dd4bf" stroke-width="2"/>
+  <text x="225" y="105" fill="#2dd4bf" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12" font-weight="600">Hot path → CH</text>
+
+  <rect x="205" y="150" width="140" height="60" rx="6" fill="rgba(126,184,218,0.1)" stroke="#7eb8da" stroke-width="2"/>
+  <text x="220" y="185" fill="#7eb8da" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12" font-weight="600">Cold → Iceberg</text>
+
+  <path d="M345 100 H380" stroke="#2dd4bf" stroke-width="2"/>
+  <path d="M345 180 H380" stroke="#7eb8da" stroke-width="2"/>
+
+  <!-- Storage -->
+  <rect x="385" y="55" width="150" height="90" rx="6" fill="#161d25" stroke="#2dd4bf" stroke-width="2"/>
+  <text x="405" y="90" fill="#2dd4bf" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="13" font-weight="600">ClickHouse</text>
+  <text x="400" y="115" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">MergeTree / MV</text>
+  <text x="400" y="135" fill="#6b7c8f" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="10">низкая задержка</text>
+
+  <rect x="385" y="160" width="150" height="90" rx="6" fill="#161d25" stroke="#7eb8da" stroke-width="2"/>
+  <text x="410" y="195" fill="#7eb8da" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="13" font-weight="600">Iceberg+MinIO</text>
+  <text x="400" y="220" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">catalog + parquet</text>
+  <text x="400" y="240" fill="#6b7c8f" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="10">долгий retention</text>
+
+  <path d="M535 100 H570" stroke="#f5b942" stroke-width="2"/>
+  <path d="M535 205 H570" stroke="#f5b942" stroke-width="2"/>
+
+  <!-- Consumers -->
+  <rect x="575" y="70" width="155" height="180" rx="6" fill="#161d25" stroke="#f5b942" stroke-width="2"/>
+  <text x="600" y="110" fill="#f5b942" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="13" font-weight="600">Consumers</text>
+  <text x="590" y="145" fill="#e8eef4" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">Serving / API</text>
+  <text x="590" y="170" fill="#e8eef4" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">Spark jobs</text>
+  <text x="590" y="195" fill="#e8eef4" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">Trino SQL</text>
+  <text x="590" y="220" fill="#e8eef4" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">CH iceberg read</text>
+
+  <text x="30" y="280" fill="#6b7c8f" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">K8s / compose = wiring (обвязка) стенда; один учебный контур PolyLake</text>
+</svg>

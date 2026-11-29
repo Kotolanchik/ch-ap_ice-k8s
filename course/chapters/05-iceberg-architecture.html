@@ -1,0 +1,287 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>05 · Архитектура Iceberg — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../assets/css/course.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержимому</a>
+  <header class="site-header">
+    <a class="site-brand" href="../index.html">PolyLake <span>Textbook</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="chapter-nav">Главы</button>
+  </header>
+  <div class="layout">
+    <nav class="chapter-nav" id="chapter-nav" aria-label="Оглавление курса">
+      <h2>Главы</h2>
+      <ol>
+        <li><a href="01-polylake-map.html">01 · Карта PolyLake</a></li>
+        <li><a href="02-clickhouse-architecture.html">02 · Архитектура CH</a></li>
+        <li><a href="03-engines-ttl-mv.html">03 · Engines / TTL / MV</a></li>
+        <li><a href="04-cluster-ha.html">04 · Кластер / HA</a></li>
+        <li><a href="05-iceberg-architecture.html">05 · Iceberg architecture</a></li>
+        <li><a href="06-iceberg-ops.html">06 · Iceberg ops</a></li>
+        <li><a href="07-spark-deep-dive.html">07 · Spark deep dive</a></li>
+        <li><a href="08-trino-deep-dive.html">08 · Trino deep dive</a></li>
+        <li><a href="09-decision-matrix.html">09 · Decision matrix</a></li>
+        <li><a href="10-kubernetes-polylake.html">10 · Kubernetes</a></li>
+        <li><a href="11-labs-map.html">11 · Labs map</a></li>
+        <li><a href="12-interview-matrix.html">12 · Interview</a></li>
+      </ol>
+    </nav>
+
+    <main id="main" class="chapter">
+      <header class="chapter-hero">
+        <p class="eyebrow">Глава 05 · Cold path</p>
+        <h1>Архитектура Apache Iceberg</h1>
+        <p class="chapter-meta">
+          Immutable files → snapshots → ACID через atomic catalog swap.
+          Доказательства: <a href="../../docs/operations/RUN_LOG.md">docs/operations/RUN_LOG.md</a>.
+        </p>
+      </header>
+
+      <section class="objectives" id="objectives">
+        <h2>Цели обучения</h2>
+        <ul>
+          <li>Объяснить, чем <strong>table format</strong> (табличный формат озера) отличается от «просто Parquet в S3».</li>
+          <li>Нарисовать цепочку: catalog → metadata.json → snapshot → manifest list → manifest → data/delete files.</li>
+          <li>Сказать одной фразой, как Iceberg даёт <strong>ACID</strong> (Atomicity, Consistency, Isolation, Durability — свойства транзакции) без блокировки всего bucket.</li>
+          <li>Связать DDL доменов TransitPulse / MarketPulse / SensorGrid с реальными файлами <code>01</code>–<code>03</code>.</li>
+        </ul>
+      </section>
+
+      <nav class="toc-local" aria-label="Содержание главы">
+        <h2>В этой главе</h2>
+        <ol>
+          <li><a href="#analogy">Аналогия</a></li>
+          <li><a href="#model">Точная модель слоёв</a></li>
+          <li><a href="#acid">ACID через pointer swap</a></li>
+          <li><a href="#layout">Физический layout в MinIO</a></li>
+          <li><a href="#domains">DDL трёх доменов</a></li>
+          <li><a href="#lab">Сделай руками</a></li>
+          <li><a href="#interview">Спросят на собесе</a></li>
+        </ol>
+      </nav>
+
+      <section id="analogy">
+        <h2>Аналогия: библиотека с картотекой</h2>
+        <p>
+          Представь библиотеку, где книги (файлы Parquet) <em>никогда не правят карандашом внутри</em>.
+          Нужна новая редакция главы — печатают новый том и кладут на полку.
+          Читатель не ходит по всем полкам наугад: он смотрит в <strong>catalog</strong> (каталог метаданных таблиц) —
+          карточку «какая сейчас актуальная версия справочника».
+        </p>
+        <p>
+          <strong>Apache Iceberg</strong> (открытый табличный формат озера данных) — это как раз такая картотека
+          поверх <strong>object storage</strong> (объектное хранилище — файлы по ключам).
+          В PolyLake байты лежат в <strong>MinIO</strong> (совместимое с S3 object storage), а «текущая карточка»
+          — в REST catalog.
+        </p>
+        <div class="callout callout-info">
+          <p class="callout-title">Фраза для интервью</p>
+          <p>«Data files immutable; consistency живёт в metadata pointer, не в rewrite Parquet на месте.»</p>
+        </div>
+      </section>
+
+      <section id="model">
+        <h2>Точная модель: иерархия метаданных</h2>
+        <p>
+          Читатель (Spark, Trino, ClickHouse <code>iceberg()</code>) не сканирует весь bucket.
+          Путь строго сверху вниз:
+        </p>
+        <pre><code>Catalog → table metadata.json → Snapshot → Manifest list → Manifests → Data / delete files</code></pre>
+
+        <figure class="diagram">
+          <img src="../assets/img/iceberg-metadata-stack.svg" alt="Стек метаданных Iceberg">
+          <figcaption>Рис. 1. Слои Iceberg — от catalog до Parquet / delete files.</figcaption>
+        </figure>
+
+        <table>
+          <thead>
+            <tr><th>Слой</th><th>Что хранит</th><th>Зачем на собесе</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Catalog</strong></td>
+              <td>имя таблицы → URI актуального <code>metadata.json</code></td>
+              <td>единая точка истины + CAS commit</td>
+            </tr>
+            <tr>
+              <td><strong>Table metadata</strong></td>
+              <td>schema, partition spec, snapshots[], refs (ветки/теги), current-snapshot-id</td>
+              <td>история и «кончик» таблицы</td>
+            </tr>
+            <tr>
+              <td><strong>Snapshot</strong> (снимок состояния таблицы)</td>
+              <td>одна согласованная версия всей таблицы</td>
+              <td>изоляция чтения; time travel</td>
+            </tr>
+            <tr>
+              <td><strong>Manifest list</strong></td>
+              <td>список manifest-файлов + грубая статистика партиций</td>
+              <td>быстрый отсев манифестов</td>
+            </tr>
+            <tr>
+              <td><strong>Manifest</strong> (манифест — перечень data/delete files)</td>
+              <td>пути файлов, partition tuple, min/max колонок, status</td>
+              <td><strong>pruning</strong> (отсечение лишних файлов) без чтения Parquet</td>
+            </tr>
+            <tr>
+              <td>Data / delete files</td>
+              <td>строки домена; position/equality deletes (format v2+)</td>
+              <td>полезные байты + MoR</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <figure class="diagram">
+          <pre class="mermaid">
+flowchart TD
+  C["Catalog REST"] --> M["metadata.json"]
+  M --> S["Snapshot N"]
+  S --> ML["Manifest list"]
+  ML --> MF1["Manifest A"]
+  ML --> MF2["Manifest B"]
+  MF1 --> D1["Parquet data files"]
+  MF2 --> D2["Parquet + delete files"]
+          </pre>
+          <figcaption>Рис. 2. Тот же путь в Mermaid — удобно воспроизвести на доске.</figcaption>
+        </figure>
+
+        <p>
+          Полная иерархия: <a href="../../docs/iceberg/architecture.md">docs/iceberg/architecture.md</a>.
+          Mental model: <a href="../../docs/architecture/iceberg-internals.md">docs/architecture/iceberg-internals.md</a>.
+        </p>
+      </section>
+
+      <section id="acid">
+        <h2>ACID через atomic catalog pointer swap</h2>
+        <p>
+          Аналогия закончилась — точная механика:
+        </p>
+        <ol>
+          <li>Writer пишет <em>новые</em> data/metadata файлы (append-only).</li>
+          <li>Готовит новый <code>metadata.json</code> с новым snapshot-id.</li>
+          <li>Делает commit в catalog: «переключи указатель с N на N+1», часто через
+            <strong>CAS</strong> (compare-and-swap — сменить только если указатель ещё старый).</li>
+          <li>Читатели, начавшие на snapshot N, продолжают видеть согласованный N; новые запросы — N+1.</li>
+        </ol>
+        <figure class="diagram">
+          <img src="../assets/img/catalog-pointer-swap.svg" alt="Atomic catalog pointer swap">
+          <figcaption>Рис. 3. Изоляция на уровне метаданных; data files только добавляются.</figcaption>
+        </figure>
+        <div class="callout callout-warn">
+          <p class="callout-title">Конфликт writers</p>
+          <p>
+            Два concurrent commit → один CAS fails → retry (optimistic concurrency).
+            Это не MVCC-блокировка всех Parquet. См. также
+            <code>lakehouse/sql/iceberg/12_acid_concurrency_notes.sql</code>.
+          </p>
+        </div>
+      </section>
+
+      <section id="layout">
+        <h2>Физический layout в MinIO (PolyLake)</h2>
+        <p>
+          Типичный <strong>warehouse</strong> (хранилище/склад данных — корневой S3-префикс таблиц):
+          <code>s3://warehouse/</code> (Compose alias <code>polylake-warehouse</code>).
+        </p>
+        <pre><code>s3://warehouse/
+  transitpulse/trips/
+    metadata/   ← *.metadata.json, snap-*.avro, *.avro manifests
+    data/       ← *.parquet (+ delete files при MoR)
+  marketpulse/orders/
+  sensorgrid/telemetry/</code></pre>
+        <p>
+          REST catalog отвечает на вопрос: <em>какой metadata.json актуален для
+          <code>transitpulse.trips</code>?</em> Без catalog остаются хрупкие скрипты по путям.
+          ENV: <code>lakehouse/catalogs/rest-catalog.env.example</code>.
+        </p>
+      </section>
+
+      <section id="domains">
+        <h2>DDL трёх доменов — реальные файлы</h2>
+        <p>
+          <strong>TransitPulse</strong> — городская мобильность (поездки, GPS).
+          <strong>MarketPulse</strong> — e-commerce клики/заказы.
+          <strong>SensorGrid</strong> — телеметрия устройств.
+        </p>
+        <span class="file-ref">lakehouse/sql/iceberg/01_create_transitpulse.sql</span>
+        <pre><code>CREATE TABLE IF NOT EXISTS transitpulse.trips (
+  trip_id STRING, driver_id STRING, /* … */ fare_cents BIGINT, status STRING, …
+) USING iceberg
+PARTITIONED BY (days(trip_start_ts), bucket(16, city_id))
+TBLPROPERTIES (
+  'format-version' = '2',
+  'write.delete.mode' = 'merge-on-read',
+  'write.update.mode' = 'merge-on-read',
+  'write.merge.mode' = 'merge-on-read'
+);</code></pre>
+        <ul>
+          <li><code>01_create_transitpulse.sql</code> — trips + gps_points + trip_corrections (MoR по умолчанию).</li>
+          <li><code>02_create_marketpulse.sql</code> — orders / clicks / product_catalog.</li>
+          <li><code>03_create_sensorgrid.sql</code> — telemetry с <code>days(event_ts)</code> + bucket(device_id).</li>
+          <li><code>00_seed_demo.sql</code> — начальное наполнение для демо snapshots.</li>
+          <li><code>11_metadata_tables.sql</code> — чтение <code>.snapshots</code>, <code>.files</code>, <code>.manifests</code>.</li>
+        </ul>
+        <div class="callout callout-info">
+          <p class="callout-title">Почему format-version = 2</p>
+          <p>Нужен для row-level deletes (position/equality delete files). Без v2 — только overwrite целых файлов.</p>
+        </div>
+      </section>
+
+      <section id="lab" class="callout callout-lab">
+        <h2>Сделай руками</h2>
+        <ol class="lab-steps">
+          <li>Прочитай <a href="../../docs/architecture/iceberg-internals.md">iceberg-internals.md</a> и
+            <a href="../../docs/iceberg/architecture.md">architecture.md</a> — сравни таблицы слоёв.</li>
+          <li>На бумаге нарисуй путь INSERT в <code>transitpulse.trips</code>: что создаётся нового, что остаётся старым.</li>
+          <li>Открой <code>01</code>–<code>03</code>: выпиши partition transform и format-version для каждой ключевой таблицы.</li>
+          <li>Если стенд поднят — выполни seed и посмотри <code>11_metadata_tables.sql</code>. Иначе — dry-run глазами.</li>
+          <li>Сверь факт прогона с <a href="../../docs/operations/RUN_LOG.md">RUN_LOG.md</a> (секции Iceberg / MinIO / CH iceberg read).</li>
+        </ol>
+      </section>
+
+      <section id="interview" class="callout callout-interview">
+        <h2>Спросят на собесе</h2>
+        <div class="qa">
+          <details>
+            <summary>Чем Iceberg отличается от «папки Parquet в S3»?</summary>
+            <p class="answer">Есть schema + snapshot isolation + manifest pruning + atomic commits через catalog. Папка Parquet — нет согласованного «текущего» среза и безопасных concurrent writers.</p>
+          </details>
+          <details>
+            <summary>Что такое snapshot?</summary>
+            <p class="answer">Неизменяемая логическая версия <em>всей</em> таблицы: указатель на manifest list + summary операции. Не копия данных.</p>
+          </details>
+          <details>
+            <summary>Где живёт ACID?</summary>
+            <p class="answer">В атомарной смене указателя catalog на новый metadata.json (CAS). Data files только append.</p>
+          </details>
+          <details>
+            <summary>Зачем manifest list отдельно от manifest?</summary>
+            <p class="answer">Грубый pruning по partition stats до открытия каждого манифеста — важно на таблицах с тысячами файлов (SensorGrid).</p>
+          </details>
+          <details>
+            <summary>Что делает REST catalog в PolyLake?</summary>
+            <p class="answer">Хранит mapping имя→metadata location и выполняет commit. Warehouse на MinIO; Spark/Trino/CH смотрят в одну точку истины.</p>
+          </details>
+          <details>
+            <summary>Почему старые файлы не удаляются сразу после commit?</summary>
+            <p class="answer">Time travel и concurrent readers на старых snapshots. Удаление — задача maintenance (expire / orphans), глава 06.</p>
+          </details>
+        </div>
+        <p style="margin-top:1rem">Дальше: <a href="06-iceberg-ops.html">06 · Iceberg ops</a> — evolution, branches, CoW/MoR, maintenance.</p>
+      </section>
+
+      <footer class="chapter-footer">
+        <a href="04-cluster-ha.html">← 04 Кластер / HA</a>
+        <a href="06-iceberg-ops.html">06 Iceberg ops →</a>
+      </footer>
+    </main>
+  </div>
+  <script src="../assets/js/mermaid.min.js"></script>
+  <script src="../assets/js/nav.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "loose" });</script>
+</body>
+</html>

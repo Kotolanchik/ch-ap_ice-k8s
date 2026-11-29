@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>02 · Архитектура ClickHouse — учебник</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/course.css" />
+  <script defer src="../assets/js/mermaid.min.js"></script>
+  <script defer src="../assets/js/nav.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="01-polylake-map.html">Poly<span>Lake</span> Course</a>
+      <nav class="chapter-nav" aria-label="Главы">
+        <a href="01-polylake-map.html">01 Карта</a>
+        <a href="02-clickhouse-architecture.html">02 Архитектура CH</a>
+        <a href="03-engines-ttl-mv.html">03 Движки · TTL · MV</a>
+        <a href="04-cluster-ha.html">04 Кластер · HA</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="toc" aria-label="Содержание">
+      <h2>Содержание</h2>
+      <ol>
+        <li><a href="#objectives">Цели</a></li>
+        <li><a href="#analogy">Аналогия</a></li>
+        <li><a href="#columnar">Почему быстро</a></li>
+        <li><a href="#parts">Parts · merges</a></li>
+        <li><a href="#granules">Granules · index</a></li>
+        <li><a href="#keys">PK vs ORDER BY</a></li>
+        <li><a href="#lab">Сделай руками</a></li>
+        <li><a href="#interview">Собеседование</a></li>
+        <li><a href="#proof">RUN_LOG</a></li>
+      </ol>
+    </aside>
+
+    <article class="chapter">
+      <p class="kicker">Глава 02 · Физика MergeTree</p>
+      <h1>Архитектура ClickHouse: parts, merges, granules</h1>
+      <p class="lead">
+        Без этой главы нельзя честно ответить «почему ClickHouse быстрый» и «почему мелкие INSERT убивают стенд».
+        Mental model: <span class="path">docs/architecture/clickhouse-internals.md</span>.
+        Физика: <span class="path">docs/clickhouse/architecture.md</span>.
+        Лаба: <span class="path">clickhouse/sql/01_mergetree_basics.sql</span>.
+      </p>
+
+      <section class="objectives" id="objectives">
+        <h2>Цели обучения</h2>
+        <ul>
+          <li>Сравнить columnar vs row-store на примере <code>SELECT sum(price)</code>.</li>
+          <li>Описать жизненный цикл part → background merge → active/outdated.</li>
+          <li>Объяснить granule (~8192), sparse primary index и marks — и правило префикса ключа.</li>
+          <li>Развести PRIMARY KEY, ORDER BY и PARTITION BY; показать на TransitPulse-таблице из sql/01.</li>
+        </ul>
+      </section>
+
+      <h2 id="analogy">Аналогия: библиотека без правок на полке</h2>
+      <p>
+        В обычной OLTP (Online Transaction Processing — транзакционная обработка) книге вы можете зачеркнуть
+        строку карандашом. В <strong>MergeTree</strong> (семейство движков колоночного хранения ClickHouse)
+        вы не правите страницу: вы кладёте на полку новую тонкую брошюру
+        (<strong>part</strong> — неизменяемый кусок таблицы на диске) после каждого INSERT.
+        Ночью библиотекарь склеивает брошюры в толстый том
+        (<strong>merge</strong> — фоновое слияние parts), сортирует листы по каталогу
+        (<code>ORDER BY</code> и выкидывает устаревшие тома. Картотека при входе —
+        не карточка на каждую строку, а одна карточка на пачку страниц
+        (<strong>granule</strong> (гранула — блок ~8192 строк): это и есть
+        <strong>sparse primary index</strong> (разреженный первичный индекс).
+      </p>
+
+      <h2 id="columnar">Почему быстро: колоночность + отсев</h2>
+      <p>
+        Аналитика почти всегда трогает <em>мало колонок × много строк</em>.
+        В row-store движок тащит целые строки; в ClickHouse каждая колонка — отдельный сжатый поток байт
+        (<code>*.bin</code>). Запрос <code>SELECT sum(fare)</code> читает в основном <code>fare</code>
+        (+ колонки фильтра), а не rider_id и status.
+      </p>
+      <figure class="diagram">
+        <pre class="mermaid">
+flowchart LR
+  subgraph Row["Row-store"]
+    R1["row: id,name,fare,ts"]
+    R2["row: id,name,fare,ts"]
+  end
+  subgraph Col["Columnar CH"]
+    C1["id.bin"]
+    C2["name.bin"]
+    C3["fare.bin"]
+    C4["ts.bin"]
+  end
+  Q["SELECT sum(fare)"] --> C3
+        </pre>
+        <figcaption class="figcap">Колоночное чтение — ядро ответа «почему OLAP быстрее на сканах»</figcaption>
+      </figure>
+      <p>
+        Скорость = колоночность × сжатие однотипных значений ×
+        <strong>partition pruning</strong> (отсечение партиций) ×
+        sparse index × marks (метки смещений в сжатых файлах) ×
+        векторизованное исполнение. Уберите хороший <code>ORDER BY</code> — останется «просто колоночная БД»,
+        и вы проиграете тому, у кого ключ совпадает с фильтром.
+      </p>
+
+      <h2 id="parts">Part и merge</h2>
+      <p>
+        После <code>INSERT</code> появляется новый part (иногда несколько — по числу партиций в блоке).
+        Part иммутабелен: UPDATE/DELETE — через mutation (мутацию) или логику движка на merge, не «патч байта».
+      </p>
+      <p>Типичная структура part (упрощённо из architecture.md):</p>
+<pre><code>part/
+  checksums.txt
+  columns.txt
+  primary.idx      -- sparse primary index
+  *.bin            -- сжатые колонки
+  *.mrk / *.mrk2   -- marks
+  count.txt
+  partition.dat
+</code></pre>
+      <p>
+        Имя вида <code>202601_1_1_0</code>: partition + min/max block + level.
+        После merge старые parts → outdated → фоновое удаление.
+      </p>
+      <table>
+        <thead>
+          <tr><th>Тип merge</th><th>Когда</th><th>Что применяет</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Regular</td><td>мелкие parts одной партиции</td><td>сортировка, уплотнение</td></tr>
+          <tr><td>TTL merge</td><td>истёк TTL</td><td>delete / move / recompress / …</td></tr>
+          <tr><td>Mutate</td><td>ALTER UPDATE/DELETE</td><td>перезапись parts</td></tr>
+        </tbody>
+      </table>
+      <p>
+        <strong>TransitPulse:</strong> burst GPS в пик → много мелких parts → очередь merges;
+        батчинг на ingest обязателен. <strong>MarketPulse:</strong> в ReplacingMergeTree (RMT)
+        дубликаты заказов видны до merge — это контракт eventual consistency, не баг.
+      </p>
+      <figure class="diagram">
+        <pre class="mermaid">
+flowchart LR
+  I1[INSERT] --> P1[part A]
+  I2[INSERT] --> P2[part B]
+  I3[INSERT] --> P3[part C]
+  P1 & P2 & P3 --> M[background merge]
+  M --> P4["part ABC — sorted + engine rules"]
+        </pre>
+        <figcaption class="figcap">Merge — сердце MergeTree: и сила, и источник «данных ещё не финализированы»</figcaption>
+      </figure>
+
+      <h2 id="granules">Granule, sparse index, marks</h2>
+      <figure class="diagram">
+        <img src="../assets/img/ch-parts-granules.svg" alt="Part разбит на granules; sparse index хранит ключ на гранулу" width="920" height="420" />
+        <figcaption class="figcap">Минимальная единица отсева — granule, не отдельная строка</figcaption>
+      </figure>
+      <p>
+        По умолчанию <code>index_granularity = 8192</code> строк на granule.
+        Меньше granularity → точнее отсев, больше индекс и marks.
+        <strong>Primary Key в MergeTree — не уникальный B-tree:</strong> для каждой гранулы хранится
+        одно значение ключа (обычно минимум первой строки гранулы по столбцам PRIMARY KEY).
+      </p>
+      <h3>Алгоритм чтения</h3>
+      <ol>
+        <li><strong>Partition pruning</strong> — отсечь целые партиции по <code>PARTITION BY</code>.</li>
+        <li>По <code>primary.idx</code> — бинарный поиск гранул, чьи ключи могут пересечься с WHERE по префиксу.</li>
+        <li>По marks — прыжок к байтам в <code>.bin</code> и чтение только выбранных гранул.</li>
+      </ol>
+      <p>
+        <strong>Правило префикса (классика собеседования):</strong>
+        фильтр должен начинаться с левого префикса PRIMARY KEY / ORDER BY.
+        Иначе индекс почти бесполезен.
+      </p>
+<pre><code>-- TransitPulse из sql/01: ORDER BY (city_id, started_at, trip_id)
+-- ✅ WHERE city_id = 1 AND started_at >= …
+-- ❌ WHERE trip_id = '…'  -- без city_id sparse index не поможет
+</code></pre>
+
+      <h2 id="keys">PRIMARY KEY vs ORDER BY vs PARTITION BY</h2>
+      <table>
+        <thead>
+          <tr><th>Ключ</th><th>Синтаксис</th><th>Роль</th><th>Типичный выбор</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Sorting key</td>
+            <td><code>ORDER BY (a,b,c)</code></td>
+            <td>физический порядок строк в part; обязателен</td>
+            <td>то, по чему фильтруют чаще всего</td>
+          </tr>
+          <tr>
+            <td>Primary key</td>
+            <td><code>PRIMARY KEY (a,b)</code></td>
+            <td>префикс sorting key → sparse index; по умолчанию = ORDER BY</td>
+            <td>короче ORDER BY, если хвост только для локального порядка</td>
+          </tr>
+          <tr>
+            <td>Partition key</td>
+            <td><code>PARTITION BY expr</code></td>
+            <td>грубые «папки» parts; DROP PARTITION; pruning</td>
+            <td>месяц/день, <em>не</em> high-cardinality UUID</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Кардинальность в ключе: <strong>от низкой к высокой</strong>
+        (город → время → trip_id). Партиций слишком много (по user_id) → тысячи parts → боль merges.
+      </p>
+      <p>Реальный DDL из репозитория:</p>
+<pre><code>-- clickhouse/sql/01_mergetree_basics.sql
+CREATE TABLE demo.tp_trips_mt
+(
+    trip_id UUID,
+    city_id UInt16,
+    driver_id UInt64,
+    rider_id UInt64,
+    started_at DateTime,
+    fare Decimal(10, 2),
+    status LowCardinality(String)
+)
+ENGINE = MergeTree
+PARTITION BY toYYYYMM(started_at)
+ORDER BY (city_id, started_at, trip_id)
+SETTINGS index_granularity = 8192;
+</code></pre>
+      <p>
+        Кодеки (LZ4, ZSTD, DoubleDelta, Gorilla…) — следующий рычаг после ключей;
+        детали в <span class="path">docs/clickhouse/architecture.md</span>.
+        Для SensorGrid timestamp часто <code>CODEC(DoubleDelta, ZSTD(3))</code>.
+      </p>
+
+      <div class="callout callout--lab" id="lab">
+        <h3>Сделай руками</h3>
+        <p>Стенд должен быть поднят (<code>bootstrap.ps1</code>). PowerShell:</p>
+<pre><code># прогон базового MergeTree-демо
+Get-Content .\clickhouse\sql\01_mergetree_basics.sql -Raw |
+  docker exec -i polylake-ch-01 clickhouse-client --multiquery
+
+# активные parts таблицы
+docker exec polylake-ch-01 clickhouse-client -q "
+SELECT partition, name, rows, bytes_on_disk, level, active
+FROM system.parts
+WHERE database = 'demo' AND table = 'tp_trips_mt' AND active
+ORDER BY partition, name
+"
+
+# EXPLAIN с индексами (как в конце sql/01)
+docker exec polylake-ch-01 clickhouse-client -q "
+EXPLAIN indexes = 1
+SELECT * FROM demo.tp_trips_mt
+WHERE city_id = 1 AND started_at >= '2026-01-01' AND started_at &lt; '2026-02-01'
+"
+</code></pre>
+        <p>
+          Читать: <span class="path">docs/clickhouse/architecture.md</span>,
+          <span class="path">docs/clickhouse/partitioning-and-keys.md</span>,
+          <span class="path">docs/clickhouse/indexes.md</span>.
+        </p>
+      </div>
+
+      <div class="callout callout--interview" id="interview">
+        <h3>Спросят на собесе</h3>
+        <ul>
+          <li><strong>«Почему CH быстрый?»</strong> — columnar + compression + partition pruning + sparse index + marks + vectorized execution; не «магия C++».</li>
+          <li><strong>«Что такое part?»</strong> — иммутабельный кусок после INSERT; merge склеивает и применяет engine/TTL.</li>
+          <li><strong>«PK = уникальность?»</strong> — нет. Sparse index по гранулам; уникальность не гарантируется MergeTree.</li>
+          <li><strong>«PRIMARY KEY vs ORDER BY?»</strong> — PK — префикс sorting key для индекса; ORDER BY задаёт физический порядок.</li>
+          <li><strong>«Почему вредны частые мелкие INSERT?»</strong> — взрыв parts → очередь merges → деградация SELECT и «too many parts».</li>
+          <li><strong>«Почему FINAL дорогой?»</strong> — на чтении приходится домержить логику движка; лучше проектировать запрос/MV без FINAL на горячем пути.</li>
+        </ul>
+      </div>
+
+      <div class="callout callout--proof" id="proof">
+        <h3>Что доказал RUN_LOG</h3>
+        <p>
+          В <span class="path">docs/operations/RUN_LOG.md</span> матрица
+          <code>clickhouse/sql/01</code>–<code>27</code> (и <code>28</code>) на <code>polylake-ch-01</code>
+          прошла с FAIL=0. Spot-прогон <code>01</code>–<code>03</code>, <code>04</code> TTL, <code>13</code> system
+          также на <code>polylake-ch-02</code>. То есть лабораторный SQL этой главы — не «красивый пример в доке»,
+          а исполняемый артефакт живого стенда.
+        </p>
+      </div>
+
+      <nav class="pager" aria-label="Навигация по главам">
+        <a href="01-polylake-map.html">← 01 · Карта PolyLake</a>
+        <a href="03-engines-ttl-mv.html">Далее: 03 · Движки · TTL · MV →</a>
+      </nav>
+    </article>
+  </div>
+
+  <footer class="site-footer">
+    PolyLake Course · глава 02 · docs/clickhouse/architecture.md · clickhouse/sql/01_mergetree_basics.sql · RUN_LOG.md
+  </footer>
+</body>
+</html>

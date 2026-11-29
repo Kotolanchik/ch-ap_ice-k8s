@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>01 · Карта PolyLake и домены — учебник</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/course.css" />
+  <script defer src="../assets/js/mermaid.min.js"></script>
+  <script defer src="../assets/js/nav.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="01-polylake-map.html">Poly<span>Lake</span> Course</a>
+      <nav class="chapter-nav" aria-label="Главы">
+        <a href="01-polylake-map.html">01 Карта</a>
+        <a href="02-clickhouse-architecture.html">02 Архитектура CH</a>
+        <a href="03-engines-ttl-mv.html">03 Движки · TTL · MV</a>
+        <a href="04-cluster-ha.html">04 Кластер · HA</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="toc" aria-label="Содержание">
+      <h2>Содержание</h2>
+      <ol>
+        <li><a href="#objectives">Цели</a></li>
+        <li><a href="#analogy">Аналогия</a></li>
+        <li><a href="#model">Точная модель</a></li>
+        <li><a href="#domains">Три домена</a></li>
+        <li><a href="#hot-cold">Hot vs cold</a></li>
+        <li><a href="#components">Компоненты</a></li>
+        <li><a href="#lab">Сделай руками</a></li>
+        <li><a href="#interview">Собеседование</a></li>
+        <li><a href="#proof">RUN_LOG</a></li>
+      </ol>
+    </aside>
+
+    <article class="chapter">
+      <p class="kicker">Глава 01 · Ориентация</p>
+      <h1>Карта PolyLake и домены</h1>
+      <p class="lead">
+        Сначала картина целиком: что такое <strong>PolyLake</strong>, куда текут данные трёх доменов,
+        чем отличается hot path от cold path, и какие сервисы реально крутятся в Compose.
+        Без этой карты следующие главы про parts и TTL выглядят как набор трюков.
+      </p>
+
+      <section class="objectives" id="objectives">
+        <h2>Цели обучения</h2>
+        <ul>
+          <li>Объяснить PolyLake одним абзацем: зонтичное имя стенда, не продукт.</li>
+          <li>Развести три домена и сказать, какой аналитический паттерн каждый тренирует.</li>
+          <li>Нарисовать hot path (ClickHouse) vs cold path (Iceberg на MinIO) и назвать роли Spark / Trino / Redpanda / K8s.</li>
+          <li>Указать в репозитории файлы-источники: <span class="path">START_HERE.md</span>, <span class="path">docs/architecture/overview.md</span>, <span class="path">docs/PROJECT_MAP.md</span>.</li>
+        </ul>
+      </section>
+
+      <h2 id="analogy">Аналогия: вокзал, склад и витрина</h2>
+      <p>
+        Представьте городской логистический узел. На перрон непрерывно прибывают поезда с событиями
+        (поездки, заказы, телеметрия датчиков). <strong>Redpanda</strong>
+        (брокер сообщений с протоколом Kafka — развязка продюсеров и потребителей)
+        — это сортировочная станция: события не теряются, их могут читать несколько потребителей.
+        Часть груза сразу едет на <strong>витрину магазина</strong> —
+        <strong>ClickHouse</strong> (колоночная СУБД для OLAP — быстрых агрегаций):
+        дашборды, алерты, низкая задержка. Другая часть уходит на
+        <strong>склад с каталогом</strong> —
+        <strong>lakehouse</strong> (озёрный склад — таблицы на object storage + каталог метаданных)
+        на <strong>Apache Iceberg</strong> (открытый табличный формат озера данных)
+        поверх <strong>MinIO</strong> (S3-совместимое object storage — объектное хранилище):
+        дёшево, долго, с time travel (чтением на момент в прошлом).
+      </p>
+      <p>
+        PolyLake — название всего узла целиком. Вы не «открываете приложение PolyLake»:
+        вы поднимаете Compose-контейнеры с префиксом <code>polylake-…</code>,
+        работаете в namespace (пространстве имён K8s) <code>polylake</code>,
+        ставите Helm chart (Helm-чарт — пакет шаблонов) из <span class="path">k8s/helm/polylake/</span>.
+      </p>
+
+      <h2 id="model">Точная модель платформы</h2>
+      <p>
+        Официальный обзор: <span class="path">docs/architecture/overview.md</span>.
+        Точка входа новичка: <span class="path">START_HERE.md</span>.
+        Карта путей репо: <span class="path">docs/PROJECT_MAP.md</span>.
+      </p>
+
+      <figure class="diagram">
+        <img src="../assets/img/polylake-map.svg" alt="Карта PolyLake: producers, Redpanda, MinIO, hot и cold path, Kubernetes" width="920" height="480" />
+        <figcaption class="figcap">Статическая карта потоков — те же слои, что в overview.md</figcaption>
+      </figure>
+
+      <figure class="diagram">
+        <pre class="mermaid">
+flowchart TB
+  subgraph Producers["Producers"]
+    GEN["data/generators\nTransitPulse / MarketPulse / SensorGrid"]
+    SEEDS["data/seeds"]
+  end
+  subgraph Streaming["Streaming"]
+    RP["Redpanda :9092"]
+  end
+  subgraph Object["Object storage"]
+    RAW["MinIO bucket raw"]
+    WH["MinIO bucket warehouse"]
+  end
+  subgraph Hot["Hot path — serving"]
+    CH["ClickHouse + Keeper"]
+  end
+  subgraph Cold["Cold path — lakehouse"]
+    ICE["Iceberg tables"]
+    SP["Spark jobs"]
+    TR["Trino"]
+  end
+  GEN --> RP
+  GEN --> RAW
+  SEEDS -.-> CH
+  RP --> CH
+  RP --> RAW
+  RAW --> ICE
+  WH --> ICE
+  SP --> ICE
+  ICE --> TR
+  ICE -.->|"iceberg()"| CH
+        </pre>
+        <figcaption class="figcap">Динамическая схема — сверка с docs/architecture/overview.md</figcaption>
+      </figure>
+
+      <h3>Слои (layers)</h3>
+      <table>
+        <thead>
+          <tr><th>Слой</th><th>Роль в PolyLake</th><th>Где в репо</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Producers</td>
+            <td>Синтетика + seed (начальное наполнение данными)</td>
+            <td><span class="path">data/generators/</span>, <span class="path">data/seeds/</span></td>
+          </tr>
+          <tr>
+            <td>Streaming</td>
+            <td>Развязка, replay, несколько потребителей</td>
+            <td>Redpanda в <span class="path">compose/docker-compose.yml</span></td>
+          </tr>
+          <tr>
+            <td>Object storage</td>
+            <td>Сырьё, warehouse (склад данных), бэкапы CH</td>
+            <td>MinIO бакеты <code>raw</code>, <code>warehouse</code>, <code>clickhouse-backups</code></td>
+          </tr>
+          <tr>
+            <td>Lakehouse</td>
+            <td>Открытый табличный формат, пакетная аналитика, maintenance</td>
+            <td><span class="path">lakehouse/</span>, Iceberg REST, Spark, Trino</td>
+          </tr>
+          <tr>
+            <td>OLAP / serving</td>
+            <td>serving (отдача данных потребителям) с низкой задержкой</td>
+            <td><span class="path">clickhouse/</span> — SQL 01–28, config.d</td>
+          </tr>
+          <tr>
+            <td>Orchestration</td>
+            <td>Тот же стенд в Kubernetes (K8s — оркестратор контейнеров)</td>
+            <td><span class="path">k8s/kind/</span>, <span class="path">k8s/manifests/</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2 id="domains">Три домена — зачем не один датасет</h2>
+      <p>
+        Имена продуктов не переводятся; предметная область — обязательно.
+        Сводка: <span class="path">docs/domains/README.md</span>.
+      </p>
+      <table>
+        <thead>
+          <tr><th>Домен</th><th>Предмет</th><th>Паттерн на собеседовании</th><th>Топики / пути</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>TransitPulse</strong></td>
+            <td>транспорт / мобильность: поездки, GPS, тарифы</td>
+            <td>event streams, geo, lifecycle поездки, ORDER BY по городу+времени</td>
+            <td><code>transitpulse.*</code> · <span class="path">docs/domains/transitpulse.md</span></td>
+          </tr>
+          <tr>
+            <td><strong>MarketPulse</strong></td>
+            <td>маркетплейс: заказы, клики, цены</td>
+            <td>ReplacingMergeTree upserts, dictionaries (словари), ценовая история</td>
+            <td><code>marketpulse.*</code> · <span class="path">docs/domains/marketpulse.md</span></td>
+          </tr>
+          <tr>
+            <td><strong>SensorGrid</strong></td>
+            <td>IoT-телеметрия: устройства, массивы измерений</td>
+            <td>высокая кардинальность, TTL-тиры, arrays, cold disk</td>
+            <td><code>sensorgrid.*</code> · <span class="path">docs/domains/sensorgrid.md</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Конвенции: сырьё → MinIO <code>raw/</code>; curated lake → Iceberg в <code>warehouse/</code>;
+        serving → базы ClickHouse по доменам. Генераторы: <span class="path">data/generators/*_gen.py</span>.
+      </p>
+
+      <h2 id="hot-cold">Hot path vs cold path</h2>
+      <p>
+        <strong>hot path</strong> (горячий путь — низкая задержка): событие → (опционально Kafka) → ClickHouse →
+        Materialized View / витрина → дашборд за секунды. Здесь живут merges, TTL для горячего окна,
+        dictionaries для enrichment, projections под частые фильтры.
+      </p>
+      <p>
+        <strong>cold path</strong> (холодный путь — дешёвое долгое хранение): событие / batch → object storage →
+        Iceberg (snapshot / manifest) → Spark для ingest/compaction (компактации — объединения мелких файлов)
+        и expire snapshots → Trino или <code>iceberg()</code> из ClickHouse для аналитики «в глубину».
+      </p>
+      <p>
+        На собеседовании формулировка: <em>«Мы не кладём всё в одну систему.
+        Hot — latency и serving; cold — стоимость, schema evolution, time travel, ACID на озере.»</em>
+        Связка обеих сторон в PolyLake доказана: Spark пишет в Iceberg, Trino читает count,
+        ClickHouse читает через <code>iceberg()</code> (см. главу про интеграции позже и RUN_LOG).
+      </p>
+
+      <h2 id="components">Компоненты стека — что за что отвечает</h2>
+      <table>
+        <thead>
+          <tr><th>Компонент</th><th>Первое упоминание / роль</th><th>Порт / идентификатор</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>ClickHouse</td>
+            <td>колоночный OLAP, serving</td>
+            <td><code>polylake-ch-01</code> HTTP 8123; HA: ch-02 → 8124</td>
+          </tr>
+          <tr>
+            <td>ClickHouse Keeper</td>
+            <td>координатор репликации (Raft-консенсус), аналог ZooKeeper</td>
+            <td><code>polylake-keeper-01</code> :9181</td>
+          </tr>
+          <tr>
+            <td>Redpanda</td>
+            <td>Kafka-совместимый брокер без JVM ZooKeeper-зависимости</td>
+            <td>:9092 (Kafka), :9644 admin</td>
+          </tr>
+          <tr>
+            <td>MinIO</td>
+            <td>S3 API для raw / warehouse / backups</td>
+            <td>API 9000, console 9001</td>
+          </tr>
+          <tr>
+            <td>Iceberg + REST catalog</td>
+            <td>таблицы озера + catalog (каталог метаданных таблиц)</td>
+            <td>REST :8181</td>
+          </tr>
+          <tr>
+            <td>Apache Spark</td>
+            <td>batch write, compact, expire snapshots</td>
+            <td><code>polylake-spark</code>, jobs в <span class="path">lakehouse/spark/jobs/</span></td>
+          </tr>
+          <tr>
+            <td>Trino</td>
+            <td>SQL-движок ad-hoc по Iceberg</td>
+            <td>:8080</td>
+          </tr>
+          <tr>
+            <td>Kubernetes / kind</td>
+            <td>учебный порт той же топологии в кластер</td>
+            <td>kind cluster <code>polylake</code>, ns <code>polylake</code></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Фазовая прогрессия (из overview)</h3>
+      <ol>
+        <li>Compose healthy: MinIO, Redpanda, CH (+ Keeper).</li>
+        <li>Iceberg writers → bucket <code>warehouse</code>.</li>
+        <li>Domain DDL + MV/TTL в ClickHouse.</li>
+        <li>kind / K8s port той же топологии.</li>
+        <li>Опционально cloud (в v1 не Yandex Cloud).</li>
+      </ol>
+      <p>
+        Практический маршрут первого дня — таблица в <span class="path">START_HERE.md</span>:
+        pip → <code>bootstrap.ps1</code> → <code>smoke.ps1</code> → SQL 01–03 → чтение architecture.
+      </p>
+
+      <div class="callout callout--lab" id="lab">
+        <h3>Сделай руками</h3>
+        <p>Из корня репозитория (PowerShell). Цель — увидеть живые контейнеры и порты карты.</p>
+<pre><code># зависимости генераторов
+python -m pip install -r requirements.txt
+
+# подъём стенда: Compose + бакеты MinIO + топики Redpanda
+.\scripts\bootstrap.ps1
+
+# дымовая проверка (smoke — быстрый health-check)
+.\scripts\smoke.ps1
+
+# версия CH и список контейнеров карты
+docker exec polylake-ch-01 clickhouse-client -q "SELECT version()"
+docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+
+# опционально: синтетика доменов
+.\scripts\generate-data.ps1 -Count 100
+</code></pre>
+        <p>
+          Читать параллельно: <span class="path">docs/architecture/overview.md</span>,
+          <span class="path">docs/domains/README.md</span>,
+          праймеры <span class="path">docs/architecture/clickhouse-internals.md</span> /
+          <span class="path">iceberg-internals.md</span> /
+          <span class="path">kubernetes-internals.md</span>.
+        </p>
+      </div>
+
+      <div class="callout callout--interview" id="interview">
+        <h3>Спросят на собесе</h3>
+        <ul>
+          <li><strong>«Что такое PolyLake?»</strong> — учебная платформа-репозиторий (зонтичное имя), не SaaS-продукт; идентификаторы compose/k8s/helm.</li>
+          <li><strong>«Зачем три домена?»</strong> — разные DDL/TTL/dict/array-паттерны; широта интервью без трёх отдельных стендов.</li>
+          <li><strong>«Hot vs cold?»</strong> — latency/serving в CH vs стоимость/time travel/ACID на Iceberg+S3; оба пути могут читать одни и те же бизнес-события.</li>
+          <li><strong>«Зачем Kafka/Redpanda, если есть S3?»</strong> — развязка, fan-out нескольким consumers, replay; object storage — land/архив, не низколатентная шина.</li>
+          <li><strong>«Где смотреть архитектуру?»</strong> — overview + три internals; карта путей — PROJECT_MAP.</li>
+        </ul>
+      </div>
+
+      <div class="callout callout--proof" id="proof">
+        <h3>Что доказал RUN_LOG</h3>
+        <p>
+          Журнал: <span class="path">docs/operations/RUN_LOG.md</span> (прогоны 2026-11-29).
+        </p>
+        <ul>
+          <li>Compose с MinIO, Redpanda, Keeper, ch-01/ch-02, Iceberg REST, Trino, Spark — healthy.</li>
+          <li>Spark jobs ingest/compact/expire → Trino <code>count(*)</code> по <code>iceberg.transitpulse.trips</code>.</li>
+          <li>ClickHouse <code>iceberg()</code> через path-style MinIO (<span class="path">clickhouse/sql/28_iceberg_read.sql</span>).</li>
+          <li>kind рядом с Compose через <span class="path">k8s/kind/cluster-coexist.yaml</span>.</li>
+        </ul>
+        <p>Вывод для интервью: карта не «на слайде» — сервисы поднимались и связывались руками.</p>
+      </div>
+
+      <nav class="pager" aria-label="Навигация по главам">
+        <span></span>
+        <a href="02-clickhouse-architecture.html">Далее: 02 · Архитектура ClickHouse →</a>
+      </nav>
+    </article>
+  </div>
+
+  <footer class="site-footer">
+    PolyLake Course · глава 01 · источники: START_HERE.md, docs/architecture/overview.md, docs/PROJECT_MAP.md, docs/operations/RUN_LOG.md
+  </footer>
+</body>
+</html>

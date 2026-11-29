@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" role="img" aria-labelledby="t3 d3">
+  <title id="t3">Iceberg metadata stack — стек метаданных</title>
+  <desc id="d3">Catalog → metadata.json → manifest list → manifests → data files</desc>
+  <rect width="720" height="360" fill="#0f1419"/>
+  <text x="24" y="32" fill="#2dd4bf" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="16" font-weight="600">Iceberg metadata stack</text>
+  <text x="24" y="52" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">стек метаданных Apache Iceberg · pointer chain (цепочка указателей)</text>
+
+  <!-- Stack layers -->
+  <g font-family="IBM Plex Sans,Segoe UI,sans-serif">
+    <rect x="120" y="70" width="480" height="42" rx="5" fill="rgba(45,212,191,0.1)" stroke="#2dd4bf" stroke-width="2"/>
+    <text x="140" y="96" fill="#2dd4bf" font-size="14" font-weight="600">Catalog (каталог) → current metadata pointer</text>
+
+    <path d="M360 112 V128" stroke="#2dd4bf" stroke-width="2"/>
+    <polygon points="360,132 355,124 365,124" fill="#2dd4bf"/>
+
+    <rect x="140" y="135" width="440" height="42" rx="5" fill="rgba(245,185,66,0.1)" stroke="#f5b942" stroke-width="2"/>
+    <text x="160" y="161" fill="#f5b942" font-size="14" font-weight="600">metadata.json · snapshot (снимок состояния)</text>
+
+    <path d="M360 177 V193" stroke="#f5b942" stroke-width="2"/>
+    <polygon points="360,197 355,189 365,189" fill="#f5b942"/>
+
+    <rect x="160" y="200" width="400" height="42" rx="5" fill="rgba(126,184,218,0.1)" stroke="#7eb8da" stroke-width="2"/>
+    <text x="180" y="226" fill="#7eb8da" font-size="14" font-weight="600">Manifest list (список манифестов)</text>
+
+    <path d="M280 242 V255" stroke="#7eb8da" stroke-width="1.5"/>
+    <path d="M440 242 V255" stroke="#7eb8da" stroke-width="1.5"/>
+
+    <rect x="100" y="258" width="200" height="36" rx="4" fill="none" stroke="#9aabbd" stroke-width="1.5"/>
+    <text x="120" y="281" fill="#9aabbd" font-size="12">manifest-a.avro</text>
+    <rect x="340" y="258" width="200" height="36" rx="4" fill="none" stroke="#9aabbd" stroke-width="1.5"/>
+    <text x="360" y="281" fill="#9aabbd" font-size="12">manifest-b.avro</text>
+
+    <path d="M200 294 V308" stroke="#6b7c8f" stroke-width="1.5"/>
+    <path d="M440 294 V308" stroke="#6b7c8f" stroke-width="1.5"/>
+
+    <rect x="60" y="310" width="140" height="32" rx="3" fill="#161d25" stroke="#2a3848" stroke-width="1.5"/>
+    <text x="78" y="330" fill="#e8eef4" font-size="11" font-family="IBM Plex Mono,Consolas,monospace">data/*.parquet</text>
+    <rect x="220" y="310" width="140" height="32" rx="3" fill="#161d25" stroke="#2a3848" stroke-width="1.5"/>
+    <text x="238" y="330" fill="#e8eef4" font-size="11" font-family="IBM Plex Mono,Consolas,monospace">data/*.parquet</text>
+    <rect x="380" y="310" width="140" height="32" rx="3" fill="#161d25" stroke="#2a3848" stroke-width="1.5"/>
+    <text x="398" y="330" fill="#e8eef4" font-size="11" font-family="IBM Plex Mono,Consolas,monospace">data/*.parquet</text>
+    <rect x="540" y="310" width="120" height="32" rx="3" fill="#161d25" stroke="#2a3848" stroke-width="1.5"/>
+    <text x="555" y="330" fill="#e8eef4" font-size="11" font-family="IBM Plex Mono,Consolas,monospace">… files</text>
+  </g>
+</svg>

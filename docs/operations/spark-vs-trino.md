@@ -2,7 +2,7 @@
 
 Зачем в репозитории две папки слоя **lakehouse** (озеро данных — Iceberg и compute-джобы) — [`lakehouse/spark/`](../../lakehouse/spark/) и [`lakehouse/trino/`](../../lakehouse/trino/) — и как они стыкуются с **ClickHouse** (горячий OLAP-слой).
 
-**Честный статус v1:** оба движка в Compose **не** подняты. В репо — **stub** (заглушка — каркас без живого кластера) jobs (Spark) и пример `iceberg.properties` (Trino) плюс SQL-демо Iceberg. Ниже — целевая модель, по которой устроены артефакты и ответы на собеседовании.
+**Статус стенда:** оба движка подняты в Compose (`polylake-spark`, `polylake-trino`); Spark jobs ingest/compact/expire и Iceberg SQL e2e доказаны в [`RUN_LOG.md`](./RUN_LOG.md). Ниже — модель ролей для архитектуры и собеседования. HTML-разбор: [`course/chapters/09-decision-matrix.html`](../../course/chapters/09-decision-matrix.html).
 
 ---
 
@@ -30,7 +30,7 @@ Spark — **writer / maintainer** озера:
 
 Тяжёлые долгоживущие job’ы, большой shuffle, ночные **CronJob** (задание по расписанию) в K8s — это зона Spark, не интерактивного UI.
 
-Файлы сейчас — **stubs** (заглушки): `build_spark()` бросает `NotImplementedError`, без кластера скрипт завершается с `OK (stub exit)`. **Scaffold** (каркас — заготовка конфигов) REST + S3A/MinIO уже в комментариях.
+Jobs: `lakehouse/spark/jobs/` + runner `run-job.sh` в контейнере. REST catalog + MinIO warehouse — живые.
 
 Документация: [`docs/iceberg/spark-integration.md`](../iceberg/spark-integration.md), [`compaction-and-maintenance.md`](../iceberg/compaction-and-maintenance.md).
 
@@ -45,7 +45,7 @@ Trino — **reader / interactive SQL** над тем же озером:
 3. **Time travel** (путешествие во времени по снимку) и metadata-таблицы «посмотреть глазами» (см. SQL `05`, `11`).
 4. Объяснение планов / partition pruning на собеседовании.
 
-В папке только **`catalog/iceberg.properties`**: куда смотрит Iceberg connector (REST URI, MinIO endpoint, ключи). Нет SQL-клиента и нет compose-сервиса — файл монтируют в будущий контейнер Trino как `etc/catalog/iceberg.properties`.
+Конфиг connector: `lakehouse/trino/catalog/iceberg.properties` (монтируется в Compose). Клиент: `docker exec polylake-trino trino --execute "…"`.
 
 Документация: [`docs/iceberg/trino-integration.md`](../iceberg/trino-integration.md).
 

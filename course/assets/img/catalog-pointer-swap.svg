@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" role="img" aria-labelledby="t10 d10">
+  <title id="t10">Catalog pointer swap — атомарная смена указателя</title>
+  <desc id="d10">Atomic metadata pointer update makes a new snapshot visible</desc>
+  <rect width="720" height="340" fill="#0f1419"/>
+  <text x="24" y="32" fill="#2dd4bf" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="16" font-weight="600">Catalog pointer swap</text>
+  <text x="24" y="52" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">атомарная смена указателя в catalog (каталоге метаданных) → новый snapshot виден</text>
+
+  <!-- Catalog box -->
+  <rect x="40" y="80" width="200" height="160" rx="8" fill="#161d25" stroke="#2dd4bf" stroke-width="2"/>
+  <text x="80" y="115" fill="#2dd4bf" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="13" font-weight="600">Catalog</text>
+  <text x="55" y="145" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">table → pointer</text>
+  <rect x="55" y="160" width="170" height="50" rx="4" fill="rgba(245,185,66,0.12)" stroke="#f5b942" stroke-width="2"/>
+  <text x="70" y="190" fill="#f5b942" font-family="IBM Plex Mono,Consolas,monospace" font-size="11">→ meta-v3.json</text>
+
+  <!-- Before / after metadata -->
+  <rect x="320" y="70" width="170" height="80" rx="6" fill="#161d25" stroke="#6b7c8f" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="345" y="100" fill="#6b7c8f" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">metadata v2</text>
+  <text x="340" y="125" fill="#6b7c8f" font-family="IBM Plex Mono,Consolas,monospace" font-size="10">snapshot N</text>
+  <text x="340" y="142" fill="#f07178" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="10">старый (ещё на диске)</text>
+
+  <rect x="520" y="70" width="170" height="80" rx="6" fill="rgba(45,212,191,0.1)" stroke="#2dd4bf" stroke-width="2"/>
+  <text x="545" y="100" fill="#2dd4bf" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12" font-weight="600">metadata v3</text>
+  <text x="540" y="125" fill="#e8eef4" font-family="IBM Plex Mono,Consolas,monospace" font-size="10">snapshot N+1</text>
+  <text x="540" y="142" fill="#2dd4bf" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="10">CURRENT ✓</text>
+
+  <!-- Swap arrow -->
+  <path d="M240 185 H300" stroke="#f5b942" stroke-width="2"/>
+  <path d="M300 185 L400 110" stroke="#f5b942" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <path d="M300 185 L560 150" stroke="#2dd4bf" stroke-width="2.5"/>
+  <polygon points="565,150 555,145 555,155" fill="#2dd4bf"/>
+  <text x="310" y="210" fill="#f5b942" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12" font-weight="600">atomic CAS / swap</text>
+
+  <!-- Notes -->
+  <text x="40" y="280" fill="#e8eef4" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">1. Пишем новые data + metadata файлы (immutable)</text>
+  <text x="40" y="302" fill="#e8eef4" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">2. Атомарно обновляем pointer в catalog — читатели видят либо весь v2, либо весь v3</text>
+  <text x="40" y="324" fill="#6b7c8f" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">ACID на уровне таблицы = атомарность метаданных, не «построчная БД»</text>
+</svg>

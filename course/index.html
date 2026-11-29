@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PolyLake Expert Textbook — обложка</title>
+  <link rel="stylesheet" href="assets/css/course.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержанию</a>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="site-brand" href="index.html">PolyLake <span>Textbook</span></a>
+      <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="chapter-nav">Меню</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="chapter-nav" id="chapter-nav" aria-label="Оглавление курса">
+      <h2>Главы</h2>
+      <ol>
+        <li><a href="chapters/01-polylake-map.html">01 · Карта PolyLake</a></li>
+        <li><a href="chapters/02-clickhouse-architecture.html">02 · Архитектура CH</a></li>
+        <li><a href="chapters/03-engines-ttl-mv.html">03 · Движки · TTL · MV</a></li>
+        <li><a href="chapters/04-cluster-ha.html">04 · Кластер · HA</a></li>
+        <li><a href="chapters/05-iceberg-architecture.html">05 · Iceberg architecture</a></li>
+        <li><a href="chapters/06-iceberg-ops.html">06 · Iceberg ops</a></li>
+        <li><a href="chapters/07-spark-deep-dive.html">07 · Spark deep dive</a></li>
+        <li><a href="chapters/08-trino-deep-dive.html">08 · Trino deep dive</a></li>
+        <li><a href="chapters/09-decision-matrix.html">09 · Decision matrix</a></li>
+        <li><a href="chapters/10-kubernetes-polylake.html">10 · Kubernetes</a></li>
+        <li><a href="chapters/11-labs-map.html">11 · Labs map</a></li>
+        <li><a href="chapters/12-interview-matrix.html">12 · Interview</a></li>
+      </ol>
+    </aside>
+
+    <main id="main" class="chapter">
+      <header class="chapter-hero">
+        <p class="eyebrow">Offline HTML textbook</p>
+        <h1>PolyLake Expert Textbook</h1>
+        <p class="lead">
+          Учебник по ClickHouse, Apache Iceberg, Kubernetes, Spark и Trino
+          на живом стенде PolyLake — от схемы до ответа на собеседовании.
+        </p>
+        <div class="cover-actions">
+          <a class="btn btn-primary" href="chapters/01-polylake-map.html">Начать с главы 01</a>
+          <a class="btn btn-ghost" href="README.md">README курса</a>
+          <a class="btn btn-ghost" href="VOICE.md">Голос преподавателя</a>
+        </div>
+      </header>
+
+      <section id="how-to-use">
+        <h2>Как пользоваться</h2>
+        <ol>
+          <li>
+            Открой <code>course/index.html</code> или подними HTTP-сервер:
+            <code>python -m http.server 8765 --directory course</code>
+            (см. <a href="README.md">README.md</a>).
+          </li>
+          <li>
+            Читай главы 01→12. В каждой: цели → ядро → «Сделай руками» → «Спросят на собесе».
+          </li>
+          <li>
+            Диаграммы: SVG в <code>assets/img/</code> и Mermaid
+            (<code>assets/js/mermaid.min.js</code>, v10.x локально).
+          </li>
+          <li>
+            Практикуй на стенде: <code>compose/</code>, <code>scripts/</code>,
+            SQL в <code>clickhouse/</code> и <code>lakehouse/</code>.
+          </li>
+        </ol>
+
+        <div class="callout callout-info">
+          <p class="callout-title">Офлайн-структура</p>
+          <p>
+            Статические HTML + CSS + JS + SVG. Шрифты — Google Fonts с системными fallback.
+            Шаблон главы: <a href="assets/chapter-shell.html"><code>assets/chapter-shell.html</code></a>.
+            Голос: <a href="VOICE.md">VOICE.md</a> · tracked копия
+            <a href="../docs/TEACHER_VOICE.md">docs/TEACHER_VOICE.md</a>.
+          </p>
+        </div>
+      </section>
+
+      <section id="toc">
+        <h2>Оглавление</h2>
+        <ul class="toc">
+          <li><a href="chapters/01-polylake-map.html"><span class="toc-num">01</span><span class="toc-title">Карта PolyLake и домены</span><span class="toc-hint">hot/cold, стенд</span></a></li>
+          <li><a href="chapters/02-clickhouse-architecture.html"><span class="toc-num">02</span><span class="toc-title">Архитектура ClickHouse</span><span class="toc-hint">parts, sparse index</span></a></li>
+          <li><a href="chapters/03-engines-ttl-mv.html"><span class="toc-num">03</span><span class="toc-title">Движки · TTL · MV</span><span class="toc-hint">engines, TTL</span></a></li>
+          <li><a href="chapters/04-cluster-ha.html"><span class="toc-num">04</span><span class="toc-title">Кластер · HA</span><span class="toc-hint">shard × replica</span></a></li>
+          <li><a href="chapters/05-iceberg-architecture.html"><span class="toc-num">05</span><span class="toc-title">Архитектура Iceberg</span><span class="toc-hint">catalog, metadata</span></a></li>
+          <li><a href="chapters/06-iceberg-ops.html"><span class="toc-num">06</span><span class="toc-title">Iceberg ops</span><span class="toc-hint">CoW/MoR, maintenance</span></a></li>
+          <li><a href="chapters/07-spark-deep-dive.html"><span class="toc-num">07</span><span class="toc-title">Spark deep dive</span><span class="toc-hint">ETL, compaction</span></a></li>
+          <li><a href="chapters/08-trino-deep-dive.html"><span class="toc-num">08</span><span class="toc-title">Trino deep dive</span><span class="toc-hint">federated SQL</span></a></li>
+          <li><a href="chapters/09-decision-matrix.html"><span class="toc-num">09</span><span class="toc-title">Decision matrix</span><span class="toc-hint">Spark vs Trino vs CH</span></a></li>
+          <li><a href="chapters/10-kubernetes-polylake.html"><span class="toc-num">10</span><span class="toc-title">Kubernetes · PolyLake</span><span class="toc-hint">reconcile, Helm</span></a></li>
+          <li><a href="chapters/11-labs-map.html"><span class="toc-num">11</span><span class="toc-title">Labs map</span><span class="toc-hint">end-to-end</span></a></li>
+          <li><a href="chapters/12-interview-matrix.html"><span class="toc-num">12</span><span class="toc-title">Interview matrix</span><span class="toc-hint">mock interview</span></a></li>
+        </ul>
+      </section>
+
+      <section id="diagrams">
+        <h2>Базовые схемы</h2>
+        <div class="diagram">
+          <img src="assets/img/polylake-dataflow.svg" alt="PolyLake dataflow" />
+          <figcaption class="figcap">polylake-dataflow.svg — hot path / cold path</figcaption>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    PolyLake Expert Textbook · <a href="README.md">README</a> ·
+    <a href="../docs/TEACHER_VOICE.md">TEACHER_VOICE</a>
+  </footer>
+
+  <!-- Local Mermaid 10.x; CDN fallback:
+       https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js -->
+  <script src="assets/js/mermaid.min.js"></script>
+  <script src="assets/js/nav.js"></script>
+</body>
+</html>

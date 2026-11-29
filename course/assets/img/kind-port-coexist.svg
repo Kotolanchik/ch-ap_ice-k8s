@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" role="img" aria-labelledby="title desc">
+  <title id="title">kind cluster.yaml vs cluster-coexist.yaml</title>
+  <desc id="desc">Full hostPort mapping conflicts with Docker Compose; coexist config leaves host ports free.</desc>
+  <defs>
+    <style>
+      .box { fill:#172029; stroke:#2a3644; stroke-width:1.5; rx:10; }
+      .ok { fill:#0f3d3a; stroke:#2dd4bf; stroke-width:1.5; rx:10; }
+      .bad { fill:#3a1515; stroke:#f87171; stroke-width:1.5; rx:10; }
+      .t { font-family: IBM Plex Sans, Segoe UI, sans-serif; fill:#e6edf3; font-size:14px; }
+      .s { font-family: IBM Plex Sans, Segoe UI, sans-serif; fill:#9aa7b5; font-size:12px; }
+      .h { font-family: Fraunces, Georgia, serif; fill:#e6edf3; font-size:18px; font-weight:700; }
+    </style>
+  </defs>
+  <rect width="900" height="380" fill="#0f1419"/>
+  <text x="28" y="36" class="h">Порты: Compose + kind без войны</text>
+  <text x="28" y="58" class="s">cluster.yaml vs cluster-coexist.yaml · k8s/kind/</text>
+
+  <rect x="40" y="90" width="380" height="240" class="bad"/>
+  <text x="56" y="120" class="t">cluster.yaml + Compose</text>
+  <text x="56" y="148" class="s">extraPortMappings → host 9000/8123/9092</text>
+  <text x="56" y="172" class="s">Compose уже держит те же порты</text>
+  <text x="56" y="206" class="t">→ bind conflict / port war</text>
+  <text x="56" y="236" class="s">MinIO :9000 · CH HTTP :8123</text>
+  <text x="56" y="258" class="s">Redpanda :9092</text>
+  <text x="56" y="290" class="s">Использовать только без Compose</text>
+
+  <rect x="480" y="90" width="380" height="240" class="ok"/>
+  <text x="496" y="120" class="t">cluster-coexist.yaml + Compose</text>
+  <text x="496" y="148" class="s">Нет hostPort на горячих портах</text>
+  <text x="496" y="172" class="s">Compose остаётся на localhost</text>
+  <text x="496" y="206" class="t">→ параллельная учёба K8s</text>
+  <text x="496" y="236" class="s">kubectl apply safe manifests</text>
+  <text x="496" y="258" class="s">namespace / RBAC / ConfigMap / NetPol</text>
+  <text x="496" y="290" class="s">Доказано в docs/operations/RUN_LOG.md</text>
+</svg>

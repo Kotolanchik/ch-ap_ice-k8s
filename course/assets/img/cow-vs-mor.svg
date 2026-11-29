@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" role="img" aria-labelledby="t4 d4">
+  <title id="t4">CoW vs MoR — копия при записи против слияния при чтении</title>
+  <desc id="d4">Copy-on-Write rewrites data files; Merge-on-Read uses delete/position files</desc>
+  <rect width="720" height="340" fill="#0f1419"/>
+  <text x="24" y="32" fill="#2dd4bf" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="16" font-weight="600">CoW vs MoR</text>
+  <text x="24" y="52" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">Copy-on-Write (копия при записи) · Merge-on-Read (слияние при чтении)</text>
+
+  <!-- CoW column -->
+  <rect x="30" y="70" width="320" height="250" rx="8" fill="#161d25" stroke="#2dd4bf" stroke-width="1.5"/>
+  <text x="50" y="100" fill="#2dd4bf" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="14" font-weight="600">CoW — Copy-on-Write</text>
+  <text x="50" y="122" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">UPDATE переписывает data files</text>
+
+  <rect x="55" y="140" width="100" height="36" rx="3" fill="none" stroke="#f07178" stroke-width="1.5" stroke-dasharray="4 2"/>
+  <text x="68" y="162" fill="#f07178" font-family="IBM Plex Mono,Consolas,monospace" font-size="11">old.parquet</text>
+  <path d="M170 158 H200" stroke="#f5b942" stroke-width="2"/>
+  <polygon points="205,158 197,153 197,163" fill="#f5b942"/>
+  <rect x="210" y="140" width="110" height="36" rx="3" fill="rgba(45,212,191,0.1)" stroke="#2dd4bf" stroke-width="2"/>
+  <text x="220" y="162" fill="#2dd4bf" font-family="IBM Plex Mono,Consolas,monospace" font-size="11">new.parquet</text>
+
+  <text x="50" y="210" fill="#e8eef4" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">• Медленный write / быстрый read</text>
+  <text x="50" y="232" fill="#e8eef4" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">• Нет delete files на чтении</text>
+  <text x="50" y="254" fill="#e8eef4" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">• Хорош: редкие UPDATE, OLAP-чтение</text>
+  <text x="50" y="290" fill="#6b7c8f" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">snapshot указывает на новые файлы</text>
+
+  <!-- MoR column -->
+  <rect x="370" y="70" width="320" height="250" rx="8" fill="#161d25" stroke="#f5b942" stroke-width="1.5"/>
+  <text x="390" y="100" fill="#f5b942" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="14" font-weight="600">MoR — Merge-on-Read</text>
+  <text x="390" y="122" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">пишем delete/position deletes</text>
+
+  <rect x="395" y="140" width="110" height="36" rx="3" fill="none" stroke="#7eb8da" stroke-width="1.5"/>
+  <text x="408" y="162" fill="#7eb8da" font-family="IBM Plex Mono,Consolas,monospace" font-size="11">data.parquet</text>
+  <rect x="525" y="140" width="130" height="36" rx="3" fill="rgba(245,185,66,0.1)" stroke="#f5b942" stroke-width="2"/>
+  <text x="535" y="162" fill="#f5b942" font-family="IBM Plex Mono,Consolas,monospace" font-size="11">delete.parquet</text>
+
+  <text x="390" y="210" fill="#e8eef4" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">• Быстрый write / дороже read</text>
+  <text x="390" y="232" fill="#e8eef4" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">• Reader применяет deletes</text>
+  <text x="390" y="254" fill="#e8eef4" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">• Хорош: частые точечные UPDATE</text>
+  <text x="390" y="290" fill="#6b7c8f" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">compaction (компактация) склеивает позже</text>
+</svg>

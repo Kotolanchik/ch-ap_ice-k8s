@@ -1,0 +1,435 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>07 · Spark deep dive — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../assets/css/course.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержимому</a>
+  <header class="site-header">
+    <a class="site-brand" href="../index.html">PolyLake <span>Textbook</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="chapter-nav">Главы</button>
+  </header>
+  <div class="layout">
+    <nav class="chapter-nav" id="chapter-nav" aria-label="Оглавление курса">
+      <h2>Главы</h2>
+      <ol>
+        <li><a href="01-polylake-map.html">01 · Карта PolyLake</a></li>
+        <li><a href="02-clickhouse-architecture.html">02 · Архитектура CH</a></li>
+        <li><a href="03-engines-ttl-mv.html">03 · Engines / TTL / MV</a></li>
+        <li><a href="04-cluster-ha.html">04 · Кластер / HA</a></li>
+        <li><a href="05-iceberg-architecture.html">05 · Iceberg architecture</a></li>
+        <li><a href="06-iceberg-ops.html">06 · Iceberg ops</a></li>
+        <li><a href="07-spark-deep-dive.html">07 · Spark deep dive</a></li>
+        <li><a href="08-trino-deep-dive.html">08 · Trino deep dive</a></li>
+        <li><a href="09-decision-matrix.html">09 · Decision matrix</a></li>
+        <li><a href="10-kubernetes-polylake.html">10 · Kubernetes</a></li>
+        <li><a href="11-labs-map.html">11 · Labs map</a></li>
+        <li><a href="12-interview-matrix.html">12 · Interview</a></li>
+      </ol>
+    </nav>
+
+    <main id="main" class="chapter">
+      <header class="chapter-hero">
+        <p class="eyebrow">Глава 07 · CRITICAL DEPTH</p>
+        <h1>Apache Spark: internals + Iceberg writer</h1>
+        <p class="chapter-meta">
+          Driver/executor · DAG · Catalyst · Tungsten · memory · shuffle · DataFrameWriterV2 · procedures.
+          Код: <code>lakehouse/spark/jobs/*</code> ·
+          <a href="../../docs/iceberg/spark-integration.md">spark-integration.md</a> ·
+          <a href="../../docs/operations/spark-vs-trino.md">spark-vs-trino.md</a> ·
+          <a href="../../docs/operations/RUN_LOG.md">RUN_LOG</a>
+        </p>
+      </header>
+
+      <section class="objectives" id="objectives">
+        <h2>Цели обучения</h2>
+        <ul>
+          <li>Разложить выполнение запроса на Job → Stage → Task и объяснить границы <strong>shuffle</strong> (перераспределение данных между партициями).</li>
+          <li>Описать роли <strong>Catalyst</strong> (оптимизатор логических/физических планов) и <strong>Tungsten</strong> (исполнение: off-heap, codegen, cache-aware).</li>
+          <li>Разделить execution vs storage memory и сказать, когда бывает <strong>spill</strong> (сброс на диск при нехватке RAM).</li>
+          <li>Показать, как Spark пишет Iceberg в PolyLake (session, WriterV2, CALL procedures) и когда выбирать Spark, а не Trino/CH.</li>
+          <li>Ответить на 15+ interview-вопросов модельными ответами.</li>
+        </ul>
+      </section>
+
+      <nav class="toc-local">
+        <h2>В этой главе</h2>
+        <ol>
+          <li><a href="#analogy">Аналогия: дирижёр и оркестр</a></li>
+          <li><a href="#runtime">Driver, executors, cluster modes</a></li>
+          <li><a href="#dag">Jobs, stages, tasks, DAG</a></li>
+          <li><a href="#catalyst">Catalyst optimizer</a></li>
+          <li><a href="#tungsten">Tungsten execution</a></li>
+          <li><a href="#memory">Memory regions, shuffle, spill</a></li>
+          <li><a href="#iceberg">Iceberg: session, WriterV2, procedures</a></li>
+          <li><a href="#polylake">Когда Spark в PolyLake</a></li>
+          <li><a href="#lab">Сделай руками</a></li>
+          <li><a href="#interview">Спросят на собесе (15+)</a></li>
+        </ol>
+      </nav>
+
+      <section id="analogy">
+        <h2>Аналогия: дирижёр и оркестр</h2>
+        <p>
+          <strong>Driver</strong> (драйвер — процесс, который планирует работу) — дирижёр: держит партитуру (план),
+          раздаёт партии, не играет на всех инструментах сам.
+          <strong>Executor</strong> (исполнитель — JVM-процесс на worker-ноде) — музыканты: выполняют
+          <strong>task</strong> (задача на одну partition данных).
+          Партитура целиком — <strong>DAG</strong> (Directed Acyclic Graph — ориентированный ациклический граф стадий).
+        </p>
+        <p>
+          В PolyLake Spark — главный <strong>writer</strong> (писатель) <strong>lakehouse</strong>
+          (озёрный склад — таблицы на object storage + каталог): ingest, ETL, MERGE, compaction.
+        </p>
+      </section>
+
+      <section id="runtime">
+        <h2>Driver, executors, cluster modes</h2>
+        <table>
+          <thead><tr><th>Компонент</th><th>Что делает</th><th>Чего НЕ делает</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Driver</strong></td>
+              <td>создаёт SparkContext/SparkSession; строит план; DAGScheduler; собирает результат action</td>
+              <td>не должен тащить большие collect() в прод</td>
+            </tr>
+            <tr>
+              <td><strong>Executor</strong></td>
+              <td>запускает tasks; держит cache/broadcast; пишет shuffle files</td>
+              <td>не принимает SQL от клиента напрямую</td>
+            </tr>
+            <tr>
+              <td>Cluster manager</td>
+              <td>YARN / Kubernetes / Standalone — выдаёт CPU/RAM</td>
+              <td>не знает про Iceberg schema</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          Режимы: <strong>client</strong> (driver у тебя / в CI) vs <strong>cluster</strong>
+          (driver внутри кластера — типично Spark-on-K8s Application).
+          Для PolyLake на K8s — driver+executors в подах; локально Compose — контейнер <code>polylake-spark</code>.
+        </p>
+        <div class="callout callout-info">
+          <p class="callout-title">RDD → DataFrame → Dataset</p>
+          <p>
+            Исторически <strong>RDD</strong> (Resilient Distributed Dataset — отказоустойчивый набор partition).
+            Сегодня пишем <strong>DataFrame</strong> / Dataset: Catalyst видит схему и SQL-операции.
+            Iceberg API строится поверх DataFrameWriterV2 / Spark SQL.
+          </p>
+        </div>
+      </section>
+
+      <section id="dag">
+        <h2>Jobs, stages, tasks, DAG</h2>
+        <figure class="diagram">
+          <img src="../assets/img/spark-dag-memory.svg" alt="Spark DAG и память">
+          <figcaption>Рис. 1. Иерархия выполнения и регионы памяти.</figcaption>
+        </figure>
+        <ul>
+          <li><strong>Transformation</strong> (преобразование — map/filter/join…) — lazy: только строит план.</li>
+          <li><strong>Action</strong> (действие — count/write/collect) — запускает <strong>Job</strong>.</li>
+          <li>Job режется на <strong>Stage</strong> по границам shuffle (wide dependency: groupBy, join, repartition).</li>
+          <li>Stage = набор <strong>Task</strong>, по одной на partition входных данных стадии.</li>
+        </ul>
+        <figure class="diagram">
+          <pre class="mermaid">
+flowchart LR
+  Read["read Parquet / Kafka"] --> Map["map/filter narrow"]
+  Map --> Shuf["shuffle exchange"]
+  Shuf --> Agg["aggregate / join"]
+  Agg --> Write["Iceberg commit"]
+  subgraph Stage1["Stage 1"]
+    Read
+    Map
+  end
+  subgraph Stage2["Stage 2"]
+    Agg
+    Write
+  end
+          </pre>
+          <figcaption>Рис. 2. Narrow vs wide: shuffle режет stages.</figcaption>
+        </figure>
+        <p>
+          <strong>Narrow dependency</strong> — каждая child partition зависит от ≤1 parent (pipeline в одном stage).
+          <strong>Wide dependency</strong> — нужен обмен данными между executors → shuffle → новый stage.
+        </p>
+        <div class="callout callout-warn">
+          <p class="callout-title">Tiny files из parallelism</p>
+          <p>
+            Слишком много tasks на ingest → куча мелких Parquet → боль для Trino/CH readers.
+            Контролируй число partitions перед write; потом <code>rewrite_data_files</code>.
+          </p>
+        </div>
+      </section>
+
+      <section id="catalyst">
+        <h2>Catalyst optimizer</h2>
+        <p>
+          <strong>Catalyst</strong> — rule-based + cost-aware оптимизатор Spark SQL:
+        </p>
+        <ol>
+          <li><strong>Unresolved Logical Plan</strong> — после парсера, имена ещё не привязаны.</li>
+          <li><strong>Analyzed Logical Plan</strong> — catalog/resolver подставил типы и таблицы.</li>
+          <li><strong>Optimized Logical Plan</strong> — predicate pushdown, projection prune, constant folding, join reorder (с CBO-статистикой, если включена).</li>
+          <li><strong>Physical Plan</strong> — выбор стратегий (BroadcastHashJoin vs SortMergeJoin), codegen.</li>
+        </ol>
+        <p>
+          Для Iceberg критичны: <em>partition pruning</em> и <em>file/metrics filtering</em> —
+          фильтр <code>WHERE days(event_ts) = …</code> должен отсечь manifests/files <em>до</em> полного scan.
+          Смотри Physical Plan: <code>EXPLAIN EXTENDED</code> / Spark UI SQL tab.
+        </p>
+        <pre><code>-- Убедись, что фильтр уходит вниз
+EXPLAIN EXTENDED
+SELECT * FROM sensorgrid.telemetry
+WHERE event_ts &gt;= TIMESTAMP '2026-11-29' AND metric = 'temperature';</code></pre>
+      </section>
+
+      <section id="tungsten">
+        <h2>Tungsten: как байты бегают быстро</h2>
+        <p>
+          <strong>Tungsten</strong> — проект исполнения «ближе к железу»:
+        </p>
+        <ul>
+          <li><strong>Whole-stage code generation</strong> — склеивает операторы в сгенерированный Java/bytecode цикл вместо volcano-итераторов на каждую строку.</li>
+          <li><strong>Off-heap / Unsafe row</strong> — компактный binary формат строк, меньше JVM object overhead.</li>
+          <li><strong>Cache-aware algorithms</strong> — сортировки и хеш-агрегации с учётом L1/L2.</li>
+          <li>Работает вместе с Catalyst: physical plan → codegen → executor loops.</li>
+        </ul>
+        <p>
+          На собесе: «Catalyst решает <em>что</em> считать; Tungsten — <em>как быстро</em> гонять байты в CPU».
+        </p>
+      </section>
+
+      <section id="memory">
+        <h2>Memory regions, shuffle, spill</h2>
+        <p>
+          Упрощённая модель executor memory (детали зависят от версии/конфига):
+        </p>
+        <table>
+          <thead><tr><th>Регион</th><th>Назначение</th><th>Типичные симптомы проблем</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Execution memory</strong></td>
+              <td>shuffles, joins, sorts, aggregations</td>
+              <td>spill to disk; task медленные; OOМ в shuffle</td>
+            </tr>
+            <tr>
+              <td><strong>Storage memory</strong></td>
+              <td>cache()/persist, broadcast blocks</td>
+              <td>cache не помещается; eviction</td>
+            </tr>
+            <tr>
+              <td>User / reserved</td>
+              <td>код пользователя, внутренние резервы</td>
+              <td>огромные collect на driver</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          <strong>Shuffle</strong>: map-side пишет shuffle files → reduce-side читает по сети.
+          Дорого: диск + сеть + сериализация. Избегай лишних <code>repartition</code>; предпочитай
+          <code>coalesce</code> когда уменьшаешь число partitions без полного reshuffle.
+        </p>
+        <p>
+          <strong>Spill</strong>: когда execution memory не хватает для hash table / sort —
+          промежуточные данные уходят на локальный диск executor. Job живёт, но тормозит.
+          Лечение: больше executor memory, меньше skew (перекос ключей), broadcast маленькой стороны join,
+          предварительная фильтрация.
+        </p>
+        <div class="callout callout-info">
+          <p class="callout-title">Data skew</p>
+          <p>
+            Один ключ (например один <code>city_id</code>) забирает 90% данных → один task «висит».
+            Приёмы: salt ключа, adaptive query execution (AQE), двухуровневая агрегация.
+            SensorGrid: bucket(device_id) в partition spec снижает «горячие» файлы, но не отменяет skew в join.
+          </p>
+        </div>
+      </section>
+
+      <section id="iceberg">
+        <h2>Iceberg в Spark: session, WriterV2, procedures</h2>
+        <h3>Session builder (реальный код репо)</h3>
+        <span class="file-ref">lakehouse/spark/jobs/spark_session.py</span>
+        <pre><code>SparkSession.builder
+  .config("spark.sql.extensions",
+          "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions")
+  .config("spark.sql.catalog.polylake", "org.apache.iceberg.spark.SparkCatalog")
+  .config("spark.sql.catalog.polylake.type", "rest")
+  .config("spark.sql.catalog.polylake.uri", catalog_uri)
+  .config("spark.sql.catalog.polylake.warehouse", warehouse)
+  # S3FileIO + path-style MinIO …
+  .config("spark.sql.defaultCatalog", "polylake")</code></pre>
+        <p>
+          Без <code>IcebergSparkSessionExtensions</code> часть <code>CALL</code>/DDL недоступна.
+          <strong>SparkCatalog</strong> — чистый Iceberg catalog;
+          <strong>SparkSessionCatalog</strong> — Hive+Iceberg в одной сессии (миграции).
+        </p>
+
+        <h3>DataFrameWriterV2</h3>
+        <pre><code>df.writeTo("polylake.sensorgrid.telemetry").append()
+df.writeTo("polylake.sensorgrid.telemetry").overwritePartitions()  # идемпотентный daily</code></pre>
+        <p>
+          WriterV2 знает про table capabilities (partition overwrite, merge).
+          Полный overwrite всей таблицы — опасный blast radius; для TransitPulse/SensorGrid daily —
+          <code>overwritePartitions</code>.
+        </p>
+        <span class="file-ref">lakehouse/spark/jobs/ingest_transitpulse.py</span>
+        <p>Ingest: ensure schema → append demo rows или landing Parquet → commit snapshot.</p>
+
+        <h3>Spark SQL procedures (maintenance)</h3>
+        <span class="file-ref">lakehouse/spark/jobs/compact_sensorgrid.py</span>
+        <pre><code>CALL system.rewrite_data_files(
+  table => 'sensorgrid.telemetry',
+  strategy => 'binpack',
+  options => map('target-file-size-bytes', '134217728', 'min-input-files', '1')
+);
+CALL system.expire_snapshots(table => 'sensorgrid.telemetry', retain_last => 20);</code></pre>
+        <p>
+          Также: <code>remove_orphan_files</code>, <code>rewrite_manifests</code>,
+          <code>rollback_to_snapshot</code>, <code>publish_changes</code> (зависит от версии).
+          SQL-демо: <code>lakehouse/sql/iceberg/09_maintenance.sql</code>.
+        </p>
+
+        <h3>MERGE как first-class</h3>
+        <pre><code>MERGE INTO transitpulse.trips t
+USING corrections c ON t.trip_id = c.trip_id
+WHEN MATCHED THEN UPDATE SET *
+WHEN NOT MATCHED THEN INSERT *;</code></pre>
+        <p>При MoR это порождает delete files + новые data — см. главу 06 и SQL <code>07</code>.</p>
+      </section>
+
+      <section id="polylake">
+        <h2>Когда использовать Spark в PolyLake</h2>
+        <figure class="diagram">
+          <pre class="mermaid">
+flowchart TB
+  Src["Redpanda / landing Parquet"] --> Spark["Spark jobs"]
+  Spark -->|"append / MERGE / compact"| Ice["Iceberg @ MinIO"]
+  Ice --> Trino["Trino ad-hoc"]
+  Ice --> CH["CH iceberg() QA"]
+  Hot["Kafka → CH MV"] --> Serve["ClickHouse serving"]
+          </pre>
+          <figcaption>Рис. 3. Spark пишет cold path; CH отдаёт hot path.</figcaption>
+        </figure>
+        <table>
+          <thead><tr><th>Задача</th><th>Почему Spark</th></tr></thead>
+          <tbody>
+            <tr><td>ETL bronze→silver, large joins</td><td>throughput, AQE, устойчивый batch</td></tr>
+            <tr><td>Kafka/Redpanda micro-batch ingest</td><td>structured streaming + Iceberg sink</td></tr>
+            <tr><td>Compaction TB-таблиц</td><td>долгие jobs, контроль parallelism</td></tr>
+            <tr><td>Schema/partition evolution jobs</td><td>DDL + backfill в одном пайплайне</td></tr>
+            <tr><td>«Сколько поездок вчера?» за 5 с</td><td><em>не</em> Spark — Trino или CH</td></tr>
+          </tbody>
+        </table>
+        <p>
+          Правило: <strong>пишем и обслуживаем озеро Spark’ом; смотрим Trino; отдаём продукт из ClickHouse.</strong>
+          Подробнее: <a href="../../docs/operations/spark-vs-trino.md">spark-vs-trino.md</a>, глава
+          <a href="09-decision-matrix.html">09</a>.
+        </p>
+      </section>
+
+      <section id="lab" class="callout callout-lab">
+        <h2>Сделай руками</h2>
+        <ol class="lab-steps">
+          <li>Прочитай <code>spark_session.py</code> строка за строкой: зачем path-style и S3FileIO для MinIO.</li>
+          <li>Сравни <code>ingest_transitpulse.py</code> и <code>compact_sensorgrid.py</code>: кто пишет данные, кто только CALL.</li>
+          <li>Нарисуй Job/Stage для пайплайна: read landing → filter → join corrections → MERGE trips.</li>
+          <li>Открой <a href="../../docs/iceberg/spark-integration.md">spark-integration.md</a> и воспроизведи конфиг catalog устно.</li>
+          <li>Найди в <a href="../../docs/operations/RUN_LOG.md">RUN_LOG</a> упоминания Spark stub / Iceberg SQL — зафиксируй фактический статус стенда.</li>
+        </ol>
+      </section>
+
+      <section id="interview" class="callout callout-interview">
+        <h2>Спросят на собесе (15+ модельных ответов)</h2>
+        <div class="qa">
+          <details>
+            <summary>1. Чем driver отличается от executor?</summary>
+            <p class="answer">Driver планирует и координирует (SparkContext, DAGScheduler, результат action). Executors выполняют tasks и держат данные/cache. Большие collect на driver — антипаттерн.</p>
+          </details>
+          <details>
+            <summary>2. Что такое stage и где его граница?</summary>
+            <p class="answer">Stage — набор tasks между shuffle-зависимостями. Wide transformation (groupBy, join, repartition) начинает новый stage.</p>
+          </details>
+          <details>
+            <summary>3. Lazy evaluation — зачем?</summary>
+            <p class="answer">Transformations копят план; Catalyst оптимизирует целиком до action. Можно склеить pipeline и отсечь лишние колонки/фильтры.</p>
+          </details>
+          <details>
+            <summary>4. Что делает Catalyst?</summary>
+            <p class="answer">Анализ имён/типов, логические оптимизации (pushdown, prune), выбор physical strategy (broadcast vs sort-merge), подготовка к codegen.</p>
+          </details>
+          <details>
+            <summary>5. Что такое Tungsten?</summary>
+            <p class="answer">Слой исполнения: whole-stage codegen, компактный binary row format, cache-friendly алгоритмы — меньше overhead на строку.</p>
+          </details>
+          <details>
+            <summary>6. Execution vs storage memory?</summary>
+            <p class="answer">Execution — joins/shuffles/sorts. Storage — cache и broadcast. Нехватка execution → spill; нехватка storage → cache eviction.</p>
+          </details>
+          <details>
+            <summary>7. Почему shuffle дорогой?</summary>
+            <p class="answer">Сериализация, сеть, локальный диск, барьеры между stages. Лишний shuffle = лишнее время и риск OOM/spill.</p>
+          </details>
+          <details>
+            <summary>8. Что такое spill?</summary>
+            <p class="answer">Сброс промежуточных структур на диск executor, когда RAM не хватает. Job может завершиться успешно, но с деградацией latency.</p>
+          </details>
+          <details>
+            <summary>9. Broadcast join vs sort-merge?</summary>
+            <p class="answer">Broadcast — маленькая сторона копируется на executors, без shuffle большой. Sort-merge — обе стороны большие, нужен shuffle+sort.</p>
+          </details>
+          <details>
+            <summary>10. Как Iceberg подключается в Spark?</summary>
+            <p class="answer">Расширения IcebergSparkSessionExtensions + SparkCatalog (REST/HMS/…) + warehouse URI + FileIO на S3/MinIO. См. spark_session.py.</p>
+          </details>
+          <details>
+            <summary>11. SparkCatalog vs SparkSessionCatalog?</summary>
+            <p class="answer">SparkCatalog — только Iceberg. SparkSessionCatalog — поверх session catalog (Hive + Iceberg), удобно при миграции.</p>
+          </details>
+          <details>
+            <summary>12. Чем append отличается от overwritePartitions?</summary>
+            <p class="answer">Append добавляет файлы. overwritePartitions атомарно заменяет только затронутые партиции — безопаснее для идемпотентного daily backfill.</p>
+          </details>
+          <details>
+            <summary>13. Какие CALL обязательны в maintenance?</summary>
+            <p class="answer">rewrite_data_files (compaction), expire_snapshots (retention), осторожный remove_orphan_files. Для MoR — ещё работа с delete files / rewrite.</p>
+          </details>
+          <details>
+            <summary>14. Почему слишком много ingest-tasks плохо?</summary>
+            <p class="answer">Каждый task пишет свой маленький file → tiny files problem → плохой scan в Trino/CH и раздутый metadata. Нужны target file size и периодический binpack.</p>
+          </details>
+          <details>
+            <summary>15. Когда Spark, а когда Trino?</summary>
+            <p class="answer">Spark — ETL, MERGE, compaction, долгие throughput-jobs. Trino — интерактивный SQL, QA, time travel «посмотреть». Serving дашбордов — ClickHouse.</p>
+          </details>
+          <details>
+            <summary>16. Что такое AQE?</summary>
+            <p class="answer">Adaptive Query Execution — перестраивает план в runtime: coalescing shuffle partitions, switching join strategy, обработка skew.</p>
+          </details>
+          <details>
+            <summary>17. Как обеспечить идемпотентность daily SensorGrid?</summary>
+            <p class="answer">Писать за день через overwritePartitions по days(event_ts); фиксировать watermark/landing path; после — compaction по расписанию.</p>
+          </details>
+          <details>
+            <summary>18. Зачем format-version=2 в DDL?</summary>
+            <p class="answer">Включает row-level deletes (position/equality). Нужен для MERGE/DELETE в MoR. Без v2 — преимущественно file-level overwrite.</p>
+          </details>
+        </div>
+        <p>Дальше: <a href="08-trino-deep-dive.html">08 · Trino deep dive</a> — MPP, CBO, federation.</p>
+      </section>
+
+      <footer class="chapter-footer">
+        <a href="06-iceberg-ops.html">← 06 Iceberg ops</a>
+        <a href="08-trino-deep-dive.html">08 Trino →</a>
+      </footer>
+    </main>
+  </div>
+  <script src="../assets/js/mermaid.min.js"></script>
+  <script src="../assets/js/nav.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "loose" });</script>
+</body>
+</html>

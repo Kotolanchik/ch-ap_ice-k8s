@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>04 · Кластер и HA ClickHouse — учебник</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/course.css" />
+  <script defer src="../assets/js/mermaid.min.js"></script>
+  <script defer src="../assets/js/nav.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="01-polylake-map.html">Poly<span>Lake</span> Course</a>
+      <nav class="chapter-nav" aria-label="Главы">
+        <a href="01-polylake-map.html">01 Карта</a>
+        <a href="02-clickhouse-architecture.html">02 Архитектура CH</a>
+        <a href="03-engines-ttl-mv.html">03 Движки · TTL · MV</a>
+        <a href="04-cluster-ha.html">04 Кластер · HA</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="toc" aria-label="Содержание">
+      <h2>Содержание</h2>
+      <ol>
+        <li><a href="#objectives">Цели</a></li>
+        <li><a href="#analogy">Аналогия</a></li>
+        <li><a href="#axes">Две оси</a></li>
+        <li><a href="#keeper">Keeper</a></li>
+        <li><a href="#rmt">RMT · macros</a></li>
+        <li><a href="#dist">Distributed</a></li>
+        <li><a href="#quorum">Quorum · failover</a></li>
+        <li><a href="#lab">Сделай руками</a></li>
+        <li><a href="#interview">Собеседование</a></li>
+        <li><a href="#proof">RUN_LOG</a></li>
+      </ol>
+    </aside>
+
+    <article class="chapter">
+      <p class="kicker">Глава 04 · Распределённый ClickHouse</p>
+      <h1>Keeper, репликация, Distributed, HA failover</h1>
+      <p class="lead">
+        Одна нода учит физику MergeTree. Кластер учит не потерять данные и не перепутать
+        shard с replica. В PolyLake доказана топология <strong>1 shard × 2 replicas</strong>
+        через Compose <code>--profile ha</code>. Документ:
+        <span class="path">docs/clickhouse/keeper-and-replication.md</span>.
+        SQL: <span class="path">clickhouse/sql/24_distributed_and_replicated.sql</span>.
+      </p>
+
+      <section class="objectives" id="objectives">
+        <h2>Цели обучения</h2>
+        <ul>
+          <li>Развести replication (копии одного шарда) и sharding (деление данных по шардам).</li>
+          <li>Объяснить роль ClickHouse Keeper (Raft) vs данные в ReplicatedMergeTree.</li>
+          <li>Собрать путь: macros → remote_servers.xml → RMT → Distributed.</li>
+          <li>Воспроизвести failover smoke из RUN_LOG: stop ch-02 → читать с ch-01 → start.</li>
+          <li>Честно сказать, что в стенде <em>не</em> доказано: multi-shard, quorum insert, network partition.</li>
+        </ul>
+      </section>
+
+      <h2 id="analogy">Аналогия: два сейфа в одном отделении банка</h2>
+      <p>
+        <strong>Shard</strong> (шард — горизонтальный кусок данных) — отделение банка: разные клиенты лежат в разных отделениях.
+        <strong>Replica</strong> (реплика — копия того же куска) — второй сейф <em>в том же</em> отделении с той же папкой дел.
+        Если один сейф заклинило, клиент обслуживается из второго.
+        <strong>ClickHouse Keeper</strong> (координатор метаданных репликации, Raft-консенсус) —
+        не хранит сами вклады: он ведёт журнал «кто главный на задачу merge/mutation» и пути реплик.
+        <strong>Distributed</strong>-таблица — стойка администратора: принять запрос и разнести по отделениям (шардам),
+        внутри отделения выбрать живой сейф (реплику).
+      </p>
+
+      <h2 id="axes">Две оси масштабирования</h2>
+      <table>
+        <thead>
+          <tr><th>Ось</th><th>Вопрос</th><th>Ответ в ClickHouse</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Replication</strong> (репликация — копии для отказоустойчивости)</td>
+            <td>Как не потерять узел и читать при падении?</td>
+            <td><code>ReplicatedMergeTree</code> + Keeper</td>
+          </tr>
+          <tr>
+            <td><strong>Sharding</strong> (шардирование — деление по узлам)</td>
+            <td>Как масштабировать объём/запись горизонтально?</td>
+            <td>несколько shard + <code>Distributed</code></td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Частая ошибка на собесе: «поставим две реплики — сканы станут в 2 раза быстрее».
+        Реплика даёт HA и запас read capacity; ускорение полного скана «в N раз» автоматически не появляется.
+        Параллелизм скана по данным — у шардов (и внутри ноды по потокам).
+      </p>
+
+      <figure class="diagram">
+        <img src="../assets/img/ha-topology.svg" alt="HA топология: Keeper и две реплики одного шарда" width="920" height="420" />
+        <figcaption class="figcap">Именно эта схема доказана в RUN_LOG для Compose --profile ha</figcaption>
+      </figure>
+
+      <h2 id="keeper">ClickHouse Keeper</h2>
+      <p>
+        Keeper — C++ реализация протокола <strong>Raft</strong> (консенсус — выбор лидера и согласованная запись),
+        рекомендуемая альтернатива ZooKeeper. Роли:
+      </p>
+      <ul>
+        <li>метаданные репликации (<code>/clickhouse/tables/…</code>);</li>
+        <li>координация merges/mutations между репликами;</li>
+        <li>leader election для части DDL-сценариев.</li>
+      </ul>
+      <p>
+        Прод: обычно 3 или 5 узлов Keeper (кворум). PolyLake локально часто держит
+        <strong>1 Keeper</strong> — демо HA данных CH, но не HA самого координатора.
+        Конфиг стенда: <span class="path">compose/keeper/keeper_config.xml</span>,
+        на CH — <span class="path">clickhouse/docker/config.d/keeper.xml</span>.
+        Диагностика: <code>system.zookeeper</code> (клиентский интерфейс к Keeper).
+      </p>
+      <figure class="diagram">
+        <pre class="mermaid">
+flowchart TB
+  K["Keeper :9181\nRaft metadata"]
+  R1["clickhouse-01\nreplica=clickhouse-01\nshard=01"]
+  R2["clickhouse-02\nreplica=clickhouse-02\nshard=01"]
+  D["Distributed('polylake', …)"]
+  K --- R1
+  K --- R2
+  D --> R1
+  D --> R2
+        </pre>
+        <figcaption class="figcap">Данные на дисках реплик; Keeper — только координация</figcaption>
+      </figure>
+
+      <h2 id="rmt">ReplicatedMergeTree и macros</h2>
+      <p>
+        Макросы задают «кто я» в кластере. В репо:
+        <span class="path">clickhouse/docker/macros/ch-01.xml</span>,
+        <span class="path">clickhouse/docker/macros/ch-02.xml</span>.
+      </p>
+<pre><code>&lt;!-- ch-01.xml --&gt;
+&lt;macros&gt;
+  &lt;cluster&gt;polylake&lt;/cluster&gt;
+  &lt;shard&gt;01&lt;/shard&gt;
+  &lt;replica&gt;clickhouse-01&lt;/replica&gt;
+&lt;/macros&gt;
+</code></pre>
+      <p>Топология кластера для Distributed:</p>
+<pre><code>&lt;!-- clickhouse/docker/config.d/remote_servers.xml --&gt;
+&lt;remote_servers&gt;
+  &lt;polylake&gt;
+    &lt;shard&gt;
+      &lt;replica&gt;&lt;host&gt;clickhouse-01&lt;/host&gt;&lt;port&gt;9000&lt;/port&gt;&lt;/replica&gt;
+      &lt;replica&gt;&lt;host&gt;clickhouse-02&lt;/host&gt;&lt;port&gt;9000&lt;/port&gt;&lt;/replica&gt;
+    &lt;/shard&gt;
+  &lt;/polylake&gt;
+&lt;/remote_servers&gt;
+</code></pre>
+      <p>Шаблон RMT (из keeper-and-replication.md / закомментированный блок sql/24):</p>
+<pre><code>CREATE TABLE polylake.tp_trips_rmt ON CLUSTER polylake
+(
+    trip_id UUID,
+    city_id UInt16,
+    started_at DateTime,
+    fare Decimal(10, 2)
+)
+ENGINE = ReplicatedMergeTree(
+    '/clickhouse/tables/{shard}/polylake/tp_trips_rmt',
+    '{replica}'
+)
+PARTITION BY toYYYYMM(started_at)
+ORDER BY (city_id, started_at, trip_id);
+</code></pre>
+      <p>
+        INSERT на одну реплику → асинхронная доставка parts на другую.
+        <code>SYSTEM SYNC REPLICA</code> — дождаться догона.
+        Mutations тоже через очередь Keeper.
+      </p>
+
+      <h2 id="dist">Distributed-таблицы</h2>
+      <p>
+        <code>Distributed</code> — не хранилище, а прокси-движок:
+        cluster name → database → local table → sharding key.
+      </p>
+<pre><code>CREATE TABLE polylake.tp_trips_dist AS polylake.tp_trips_rmt
+ENGINE = Distributed(
+    'polylake',
+    'polylake',
+    'tp_trips_rmt',
+    cityHash64(trip_id)   -- sharding key
+);
+</code></pre>
+      <ul>
+        <li>Хороший sharding key — относительно равномерный (<code>city_id</code>, hash от id).</li>
+        <li>Плохой — константа / всегда один город → hotspot на одном шарде.</li>
+        <li>В sql/24 локальный блок runnable на single-node; CLUSTER-блок закомментирован —
+            в RUN_LOG RMT/Dist проверяли отдельно через <code>ha_verify_*</code>.</li>
+      </ul>
+
+      <h2 id="quorum">Quorum insert и границы стенда</h2>
+      <p>
+        <strong>Quorum</strong> (кворум — запись считается успешной после подтверждения N реплик)
+        настраивается settings вроде <code>insert_quorum</code> / <code>insert_quorum_parallel</code>.
+        Это усиливает durability ценой latency и отказами, если реплики отстают.
+        В PolyLake RUN_LOG явно: <em>quorum insert settings — не доказано</em>.
+        На собеседовании отличайте: «мы понимаем рычаг» ≠ «прогнали на этом стенде».
+      </p>
+      <p>
+        Multi-shard (несколько <code>&lt;shard&gt;</code> в remote_servers) тоже <strong>не</strong> в текущем Compose:
+        один shard, две replicas. Для интервью умейте нарисовать оба режима и сказать, что у вас в лабе.
+      </p>
+
+      <h3>Failover — что именно проверять</h3>
+      <ol>
+        <li>Поднять HA-профиль.</li>
+        <li>Создать RMT, вставить строки, увидеть count на обеих нодах.</li>
+        <li><code>docker stop polylake-ch-02</code> → SELECT с ch-01 всё ещё отвечает.</li>
+        <li><code>docker start polylake-ch-02</code> → реплика догоняет, counts сходятся.</li>
+      </ol>
+      <p>
+        Это и есть HA smoke из <span class="path">docs/operations/RUN_LOG.md</span>
+        (таблица <code>polylake.ha_failover_rmt</code>, count=2).
+      </p>
+
+      <div class="callout callout--lab" id="lab">
+        <h3>Сделай руками</h3>
+        <p>PowerShell, из корня репо. Нужен Docker.</p>
+<pre><code># подъём с второй нодой CH
+docker compose -f compose/docker-compose.yml --env-file compose/.env --profile ha up -d
+
+# ping обеих нод
+curl.exe http://127.0.0.1:8123/ping
+curl.exe http://127.0.0.1:8124/ping
+
+# топология глазами CH
+docker exec polylake-ch-01 clickhouse-client -q "
+SELECT cluster, shard_num, replica_num, host_name
+FROM system.clusters WHERE cluster = 'polylake'
+FORMAT Pretty
+"
+
+docker exec polylake-ch-01 clickhouse-client -q "SELECT * FROM system.macros"
+docker exec polylake-ch-02 clickhouse-client -q "SELECT * FROM system.macros"
+
+# Keeper виден с обеих нод
+docker exec polylake-ch-01 clickhouse-client -q "
+SELECT name FROM system.zookeeper WHERE path = '/' 
+"
+
+# локальный блок sql/24 (без ON CLUSTER)
+Get-Content .\clickhouse\sql\24_distributed_and_replicated.sql -Raw |
+  docker exec -i polylake-ch-01 clickhouse-client --multiquery
+
+# --- HA failover smoke (как в RUN_LOG) ---
+# заранее создайте RMT и вставьте 2 строки (см. RUN_LOG / ha_failover_rmt), затем:
+docker stop polylake-ch-02
+docker exec polylake-ch-01 clickhouse-client -q "SELECT count() FROM polylake.ha_failover_rmt"
+docker start polylake-ch-02
+# после догона:
+docker exec polylake-ch-01 clickhouse-client -q "
+SELECT hostName() h, total_replicas, active_replicas, absolute_delay
+FROM system.replicas
+WHERE table = 'ha_failover_rmt' OR table = 'ha_verify_rmt'
+"
+</code></pre>
+        <p>
+          Читать: <span class="path">docs/clickhouse/keeper-and-replication.md</span>,
+          <span class="path">clickhouse/docker/README.md</span>,
+          <span class="path">compose/README.md</span>.
+        </p>
+      </div>
+
+      <div class="callout callout--interview" id="interview">
+        <h3>Спросят на собесе</h3>
+        <ul>
+          <li><strong>«Shard vs replica?»</strong> — shard делит данные; replica копирует один shard для HA/read.</li>
+          <li><strong>«Что хранит Keeper?»</strong> — метаданные/координацию, не колоночные parts.</li>
+          <li><strong>«Зачем macros?»</strong> — подставить <code>{shard}</code>/<code>{replica}</code> в путь RMT и ON CLUSTER DDL.</li>
+          <li><strong>«Distributed хранит данные?»</strong> — нет, это маршрутизатор запросов/вставок.</li>
+          <li><strong>«Что будет, если упадёт одна реплика?»</strong> — при живом шарде чтение/запись могут продолжаться на оставшейся; детали зависят от quorum settings.</li>
+          <li><strong>«Как проверить репликацию?»</strong> — <code>system.replicas</code>, insert на A → count на B, <code>absolute_delay</code>.</li>
+          <li><strong>«Честность стенда?»</strong> — у нас 1 shard / 2 replicas; multi-shard и insert_quorum в RUN_LOG помечены как не доказанные.</li>
+        </ul>
+      </div>
+
+      <div class="callout callout--proof" id="proof">
+        <h3>Что доказал RUN_LOG</h3>
+        <p>Фрагмент доказательств из <span class="path">docs/operations/RUN_LOG.md</span> (2026-11-29):</p>
+        <table>
+          <thead>
+            <tr><th>Проверка</th><th>Результат</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>system.clusters</code> cluster <code>polylake</code></td><td>✅ shard 1, 2 replicas</td></tr>
+            <tr><td><code>system.macros</code> на ch-01/ch-02</td><td>✅ replica/shard корректны</td></tr>
+            <tr><td>Keeper / <code>system.zookeeper</code> с обеих нод</td><td>✅</td></tr>
+            <tr><td><code>CREATE … ReplicatedMergeTree ON CLUSTER</code></td><td>✅ <code>ha_verify_rmt</code></td></tr>
+            <tr><td><code>CREATE … Distributed ON CLUSTER</code></td><td>✅ <code>ha_verify_dist</code></td></tr>
+            <tr><td>INSERT ch-01 → count ch-02</td><td>✅ 3 строки</td></tr>
+            <tr><td>Distributed SELECT с обеих нод</td><td>✅ count/sum совпали</td></tr>
+            <tr><td><code>system.replicas</code> active=2, delay=0</td><td>✅</td></tr>
+            <tr><td>Failover stop ch-02</td><td>✅ ch-01 count=2; после start обе =2</td></tr>
+            <tr><td>multi-shard / quorum insert / net partition</td><td>❌ не доказано</td></tr>
+          </tbody>
+        </table>
+        <p>
+          Подъём: <code>docker compose -f compose/docker-compose.yml --env-file compose/.env --profile ha up -d</code>.
+          Это эталонный ответ «мы не только настроили XML — мы уронили ноду и проверили чтение».
+        </p>
+      </div>
+
+      <nav class="pager" aria-label="Навигация по главам">
+        <a href="03-engines-ttl-mv.html">← 03 · Движки · TTL · MV</a>
+        <span></span>
+      </nav>
+    </article>
+  </div>
+
+  <footer class="site-footer">
+    PolyLake Course · глава 04 · keeper-and-replication.md · sql/24 · remote_servers.xml · RUN_LOG HA
+  </footer>
+</body>
+</html>

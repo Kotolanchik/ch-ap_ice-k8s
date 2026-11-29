@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" role="img" aria-labelledby="t5 d5">
+  <title id="t5">Shard × Replica — шарды и реплики</title>
+  <desc id="d5">Horizontal sharding with replication factor; Distributed table routes queries</desc>
+  <rect width="720" height="340" fill="#0f1419"/>
+  <text x="24" y="32" fill="#2dd4bf" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="16" font-weight="600">Shard × Replica</text>
+  <text x="24" y="52" fill="#9aabbd" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="12">shard (шард — горизонтальный срез) · replica (реплика — копия для HA)</text>
+
+  <!-- Shard 1 -->
+  <rect x="40" y="80" width="200" height="180" rx="8" fill="#161d25" stroke="#2dd4bf" stroke-width="1.5"/>
+  <text x="70" y="108" fill="#2dd4bf" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="13" font-weight="600">Shard 01</text>
+  <rect x="60" y="125" width="160" height="40" rx="4" fill="rgba(45,212,191,0.1)" stroke="#2dd4bf" stroke-width="1.5"/>
+  <text x="85" y="150" fill="#e8eef4" font-family="IBM Plex Mono,Consolas,monospace" font-size="12">replica A</text>
+  <rect x="60" y="180" width="160" height="40" rx="4" fill="rgba(126,184,218,0.1)" stroke="#7eb8da" stroke-width="1.5"/>
+  <text x="85" y="205" fill="#e8eef4" font-family="IBM Plex Mono,Consolas,monospace" font-size="12">replica B</text>
+  <text x="70" y="245" fill="#6b7c8f" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">RF=2 · Keeper sync</text>
+
+  <!-- Shard 2 -->
+  <rect x="260" y="80" width="200" height="180" rx="8" fill="#161d25" stroke="#f5b942" stroke-width="1.5"/>
+  <text x="290" y="108" fill="#f5b942" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="13" font-weight="600">Shard 02</text>
+  <rect x="280" y="125" width="160" height="40" rx="4" fill="rgba(245,185,66,0.1)" stroke="#f5b942" stroke-width="1.5"/>
+  <text x="305" y="150" fill="#e8eef4" font-family="IBM Plex Mono,Consolas,monospace" font-size="12">replica A</text>
+  <rect x="280" y="180" width="160" height="40" rx="4" fill="rgba(126,184,218,0.1)" stroke="#7eb8da" stroke-width="1.5"/>
+  <text x="305" y="205" fill="#e8eef4" font-family="IBM Plex Mono,Consolas,monospace" font-size="12">replica B</text>
+  <text x="290" y="245" fill="#6b7c8f" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">другие ключи / хэш</text>
+
+  <!-- Shard 3 -->
+  <rect x="480" y="80" width="200" height="180" rx="8" fill="#161d25" stroke="#7eb8da" stroke-width="1.5"/>
+  <text x="510" y="108" fill="#7eb8da" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="13" font-weight="600">Shard 03</text>
+  <rect x="500" y="125" width="160" height="40" rx="4" fill="rgba(126,184,218,0.1)" stroke="#7eb8da" stroke-width="1.5"/>
+  <text x="525" y="150" fill="#e8eef4" font-family="IBM Plex Mono,Consolas,monospace" font-size="12">replica A</text>
+  <rect x="500" y="180" width="160" height="40" rx="4" fill="rgba(45,212,191,0.1)" stroke="#2dd4bf" stroke-width="1.5"/>
+  <text x="525" y="205" fill="#e8eef4" font-family="IBM Plex Mono,Consolas,monospace" font-size="12">replica B</text>
+  <text x="510" y="245" fill="#6b7c8f" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="11">масштабирование</text>
+
+  <!-- Distributed -->
+  <rect x="140" y="285" width="440" height="40" rx="5" fill="rgba(245,185,66,0.08)" stroke="#f5b942" stroke-width="2"/>
+  <text x="175" y="310" fill="#f5b942" font-family="IBM Plex Sans,Segoe UI,sans-serif" font-size="13" font-weight="600">Distributed table → scatter/gather по шардам</text>
+</svg>

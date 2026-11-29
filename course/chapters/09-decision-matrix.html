@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>09 · Decision matrix — Spark vs Trino vs ClickHouse — PolyLake Expert Textbook</title>
+  <link rel="stylesheet" href="../assets/css/course.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержимому</a>
+  <header class="site-header">
+    <a class="site-brand" href="../index.html">PolyLake <span>Textbook</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="chapter-nav">Главы</button>
+  </header>
+  <div class="layout">
+    <nav class="chapter-nav" id="chapter-nav" aria-label="Оглавление курса">
+      <h2>Главы</h2>
+      <ol>
+        <li><a href="01-polylake-map.html">01 · Карта PolyLake</a></li>
+        <li><a href="02-clickhouse-architecture.html">02 · Архитектура CH</a></li>
+        <li><a href="03-engines-ttl-mv.html">03 · Engines / TTL / MV</a></li>
+        <li><a href="04-cluster-ha.html">04 · Кластер / HA</a></li>
+        <li><a href="05-iceberg-architecture.html">05 · Iceberg архитектура</a></li>
+        <li><a href="06-iceberg-ops.html">06 · Iceberg ops</a></li>
+        <li><a href="07-spark-deep-dive.html">07 · Spark</a></li>
+        <li><a href="08-trino-deep-dive.html">08 · Trino</a></li>
+        <li><a href="09-decision-matrix.html">09 · Decision matrix</a></li>
+        <li><a href="10-kubernetes-polylake.html">10 · Kubernetes</a></li>
+        <li><a href="11-labs-map.html">11 · Карта лаб</a></li>
+        <li><a href="12-interview-matrix.html">12 · Interview matrix</a></li>
+      </ol>
+    </nav>
+
+    <main id="main" class="chapter">
+      <header class="chapter-hero">
+        <p class="eyebrow">Глава 09 · Wiring ролей</p>
+        <h1>Spark vs Trino vs ClickHouse: decision matrix</h1>
+        <p class="chapter-meta">
+          Кто пишет hot/cold path, кто serves продукт, как стыкуется PolyLake.
+          Теория: <a href="../../docs/operations/spark-vs-trino.md">spark-vs-trino.md</a> ·
+          Evidence: <a href="../../docs/operations/RUN_LOG.md">RUN_LOG</a>
+        </p>
+      </header>
+
+      <section class="objectives" id="objectives">
+        <h2>Цели обучения</h2>
+        <ul>
+          <li>За 30 секунд выбрать движок под задачу (ETL / ad-hoc / дашборд).</li>
+          <li>Объяснить <strong>wiring</strong> (обвязка — связка сервисов, конфигов и зависимостей) PolyLake: один Iceberg warehouse, разные роли compute.</li>
+          <li>Разобрать сценарии TransitPulse, MarketPulse, SensorGrid без «всё на Spark».</li>
+          <li>Связать ответ с реальными файлами репо и тем, что доказал RUN_LOG.</li>
+        </ul>
+      </section>
+
+      <section id="analogy">
+        <h2>Аналогия</h2>
+        <p>
+          Представьте кухню ресторана. <strong>Apache Spark</strong> — ночная смена на заготовках:
+          режет тонны продуктов, делает заготовки, убирает склад
+          (<strong>compaction</strong> — компактация, объединение мелких файлов).
+          <strong>Trino</strong> — официант с планшетом: быстро отвечает на вопрос гостя по складу и меню.
+          <strong>ClickHouse</strong> — раздаточная линия: стабильные блюда с низкой задержкой
+          (<strong>serving</strong> — отдача данных потребителям).
+          Склад один — <strong>Apache Iceberg</strong> на <strong>MinIO</strong>
+          (совместимое с S3 object storage — объектное хранилище).
+        </p>
+      </section>
+
+      <section id="matrix">
+        <h2>Матрица решений</h2>
+        <figure class="diagram-frame">
+          <img src="../assets/img/spark-vs-trino-vs-ch.svg" alt="Роли Spark, Trino и ClickHouse">
+          <figcaption>Три compute-роли над одним озером и горячим OLAP</figcaption>
+        </figure>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Задача</th>
+              <th>Движок</th>
+              <th>Почему</th>
+              <th>Артефакт в репо</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Ночной ingest / MERGE / backfill</td>
+              <td><strong>Spark</strong></td>
+              <td>Долгий job, shuffle, WriterV2, процедуры Iceberg</td>
+              <td><code>lakehouse/spark/jobs/ingest_transitpulse.py</code></td>
+            </tr>
+            <tr>
+              <td>Compaction / expire snapshots</td>
+              <td><strong>Spark</strong></td>
+              <td>Maintenance = batch compute, не интерактив</td>
+              <td><code>compact_sensorgrid.py</code>, <code>expire_*.py</code>, SQL <code>09</code>/<code>13</code></td>
+            </tr>
+            <tr>
+              <td>«Сколько trips вчера в lake?» за секунды</td>
+              <td><strong>Trino</strong></td>
+              <td>MPP interactive SQL, Iceberg connector</td>
+              <td><code>lakehouse/trino/</code>, <code>trino --execute</code></td>
+            </tr>
+            <tr>
+              <td>Сверка lake vs витрина</td>
+              <td><strong>Trino + CH</strong></td>
+              <td>Federation / два запроса рядом</td>
+              <td><code>docs/clickhouse/iceberg-read.md</code>, SQL <code>28</code></td>
+            </tr>
+            <tr>
+              <td>Дашборд / API p99 latency</td>
+              <td><strong>ClickHouse</strong></td>
+              <td>MergeTree, MV, TTL hot/cold, sparse index</td>
+              <td><code>clickhouse/sql/01</code>–<code>27</code></td>
+            </tr>
+            <tr>
+              <td>Поток событий в реальном времени</td>
+              <td><strong>Kafka/Redpanda → CH</strong></td>
+              <td>Hot path секунды, не озеро</td>
+              <td><code>clickhouse/sql/12_kafka_pipeline.sql</code></td>
+            </tr>
+            <tr>
+              <td>Читать Iceberg из CH</td>
+              <td><strong>CH iceberg()</strong></td>
+              <td>Ad-hoc / сверка; не full Iceberg engine</td>
+              <td><code>28_iceberg_read.sql</code>; MoR → <code>13_mor_rewrite_for_ch.sql</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout callout-info">
+          <strong>Правило большого пальца:</strong>
+          пишем и обслуживаем озеро <em>Spark</em> → смотрим озеро <em>Trino</em> → отдаём продукт из <em>ClickHouse</em>.
+        </div>
+      </section>
+
+      <section id="wiring">
+        <h2>Точная модель wiring PolyLake</h2>
+        <figure class="diagram-frame">
+          <img src="../assets/img/polylake-dataflow.svg" alt="Поток данных PolyLake">
+        </figure>
+        <pre class="mermaid">
+flowchart LR
+  Gen[Generators / Redpanda] --> Hot[ClickHouse MergeTree]
+  Gen --> Spark[Spark ETL]
+  Spark --> Ice[(Iceberg @ MinIO)]
+  Spark --> Maint[compaction / expire / rewrite]
+  Maint --> Ice
+  Ice --> Trino[Trino interactive]
+  Ice --> CHice[CH iceberg reader]
+  Hot --> Serve[Dashboards / API]
+  Trino --> QA[QA / time travel]
+        </pre>
+        <ul>
+          <li><strong>Hot path</strong> (горячий путь — низкая задержка): Redpanda → ClickHouse.</li>
+          <li><strong>Cold path</strong> (холодный путь — дешёвое долгое хранение): Spark → Iceberg → MinIO.</li>
+          <li><strong>Catalog</strong> (каталог метаданных таблиц): REST (<code>polylake-iceberg-rest</code>) — один указатель для Spark и Trino.</li>
+          <li>CH <code>iceberg()</code> читает по HTTP path-style к корню таблицы (см. MinIO wiring).</li>
+        </ul>
+      </section>
+
+      <section id="domains">
+        <h2>Сценарии по доменам</h2>
+        <h3>TransitPulse (транспорт)</h3>
+        <p>
+          GPS и trip events → hot MergeTree для live-карты.
+          Коррекции тарифа / backfill истории → Spark MERGE в <code>transitpulse.trips</code>.
+          Аудитор спрашивает «что было 3 дня назад» → Trino time travel.
+          После MoR deletes CH reader ломается → rewrite/CTAS (<code>13_*.sql</code>), либо читаем через Trino.
+        </p>
+        <h3>MarketPulse (маркетплейс)</h3>
+        <p>
+          Клики/заказы в lake (append-friendly) → Trino воронка.
+          Дневная выручка для дашборда → CH MV / AggregatingMergeTree.
+          Сверка GMV: CH витрина vs <code>iceberg(.../marketpulse/orders/)</code>.
+        </p>
+        <h3>SensorGrid (IoT)</h3>
+        <p>
+          Сырая телеметрия → много мелких файлов → обязательный Spark compaction.
+          Forensic «за прошлый месяц» → Trino/Spark по партициям.
+          Hot alerts → CH с TTL TO VOLUME (hot/cold disks).
+        </p>
+      </section>
+
+      <section id="anti">
+        <h2>Антипаттерны (скажут «слабо» на собесе)</h2>
+        <table>
+          <thead><tr><th>Антипаттерн</th><th>Почему плохо</th><th>Как правильно</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Дашборд с p99 из Trino full scan</td>
+              <td>Интерактив ≠ serving SLA</td>
+              <td>CH MergeTree + MV</td>
+            </tr>
+            <tr>
+              <td>Compaction из Trino «потому что SQL»</td>
+              <td>Нет культуры долгих jobs / spill</td>
+              <td>Spark job / CALL из Spark</td>
+            </tr>
+            <tr>
+              <td>Писать озеро из CH</td>
+              <td>CH — не целевой Iceberg writer в PolyLake</td>
+              <td>Spark/Trino write; CH read</td>
+            </tr>
+            <tr>
+              <td>Один движок на всё</td>
+              <td>Путаете latency, throughput и federation</td>
+              <td>Матрица ролей выше</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="lab" class="callout callout-lab">
+        <h2>Сделай руками</h2>
+        <pre><code># 1) Spark пишет / обслуживает
+docker exec polylake-spark bash /opt/polylake/spark/bin/run-job.sh `
+  /opt/polylake/spark/jobs/ingest_transitpulse.py
+
+# 2) Trino смотрит озеро
+docker exec polylake-trino trino --execute `
+  "SELECT count(*) FROM iceberg.transitpulse.trips"
+
+# 3) CH serving + federated read
+Get-Content clickhouse\sql\28_iceberg_read.sql -Raw |
+  docker exec -i polylake-ch-01 clickhouse-client --multiquery
+
+# 4) Сверка ролей на схеме
+# откройте ../assets/img/spark-vs-trino-vs-ch.svg и docs/operations/spark-vs-trino.md
+</code></pre>
+      </section>
+
+      <section id="interview" class="callout callout-interview">
+        <h2>Спросят на собесе</h2>
+        <details>
+          <summary>Зачем три движка, а не один?</summary>
+          <p>Разные SLA: batch write/maintenance (Spark), interactive federation (Trino), low-latency serving (CH). Один warehouse Iceberg — разные compute.</p>
+        </details>
+        <details>
+          <summary>Кто source of truth для истории?</summary>
+          <p>Iceberg snapshots на MinIO. CH — актуальная витрина; озеро — аудит, time travel, backfill.</p>
+        </details>
+        <details>
+          <summary>Почему CH не заменяет Trino для ad-hoc по озеру?</summary>
+          <p>CH iceberg() — ограниченный reader (MoR deletes, schema evolution). Trino — полный connector + federation.</p>
+        </details>
+        <details>
+          <summary>Когда всё же читать Iceberg из CH?</summary>
+          <p>Сверка, редкий forensic, demos. После MoR — rewrite/CTAS (<code>13_mor_rewrite_for_ch.sql</code>).</p>
+        </details>
+        <details>
+          <summary>Где в K8s что крутить?</summary>
+          <p>CH/MinIO/Redpanda — StatefulSet/Deploy; Spark jobs — CronJob/Job; Trino — Deploy. kind coexist рядом с Compose без port war.</p>
+        </details>
+      </section>
+
+      <section id="proof">
+        <h2>Что доказал RUN_LOG</h2>
+        <ul>
+          <li>Spark jobs ingest/compact/expire → Trino <code>count(*)=7</code> trips.</li>
+          <li>CH <code>iceberg()</code> orders/clicks; trips после rewrite/CTAS → 7.</li>
+          <li>Compose HA: Spark + Trino + REST + MinIO healthy рядом с CH.</li>
+        </ul>
+        <p>Источник: <a href="../../docs/operations/RUN_LOG.md">docs/operations/RUN_LOG.md</a>.</p>
+      </section>
+
+      <footer class="chapter-footer">
+        <a href="08-trino-deep-dive.html">← 08 Trino</a>
+        <a href="10-kubernetes-polylake.html">10 Kubernetes →</a>
+      </footer>
+    </main>
+  </div>
+  <script src="../assets/js/mermaid.min.js"></script>
+  <script src="../assets/js/nav.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "loose" });</script>
+</body>
+</html>
