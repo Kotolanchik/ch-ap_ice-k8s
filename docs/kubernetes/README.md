@@ -2,6 +2,8 @@
 
 **Kubernetes (K8s)** — оркестратор контейнеров: деплой, сеть, тома и масштабирование сервисов. В PolyLake K8s описывает **платформу lakehouse**: MinIO, ClickHouse (+ **ClickHouse Keeper** — координация реплик), Redpanda, **REST catalog** Iceberg (метаданные таблиц), задания Spark/Trino, генераторы нагрузки. Подход **local-first**: кластер **kind** (Kubernetes in Docker) → манифесты в `k8s/manifests/` → Helm chart `polylake`.
 
+**Практика и дерево файлов:** подробный разбор `kind/` → `manifests/` → `helm/polylake/`, глоссарий, workflow с нуля и когда что выбирать — в [`k8s/README.md`](../../k8s/README.md). Этот каталог `docs/kubernetes/` — теория по темам для интервью.
+
 Связь с продуктами:
 
 | Компонент K8s | TransitPulse | MarketPulse | SensorGrid |
@@ -42,13 +44,15 @@
 
 ## Артефакты
 
+Подробный гид по дереву и командам: [`k8s/README.md`](../../k8s/README.md).
+
 | Путь | Назначение |
 |------|------------|
-| `k8s/kind/cluster.yaml` | Конфиг kind-кластера |
-| `k8s/kind/README.md` | Как поднять |
-| `k8s/manifests/` | Skeleton: платформа + ingress, hpa, netpol, rbac, cronjob, monitoring |
+| `k8s/README.md` | Обзор: глоссарий, workflow, manifests vs Helm |
+| `k8s/kind/` | Конфиг kind + [README](../../k8s/kind/README.md) |
+| `k8s/manifests/` | Плоские YAML + [README](../../k8s/manifests/README.md) |
 | `k8s/manifests/monitoring/` | Заглушки Prometheus / Grafana / Loki |
-| `k8s/helm/polylake/` | Chart-каркас платформы (+ ingress/hpa/cronjob templates) |
+| `k8s/helm/polylake/` | Chart-каркас + [README](../../k8s/helm/polylake/README.md) |
 
 Iceberg-слой документирован в [../iceberg/](../iceberg/).
 
