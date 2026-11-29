@@ -107,6 +107,9 @@ Maintenance (SensorGrid tiny files, expire TransitPulse для аудита) —
 
 ## Как пользоваться сейчас (local-first v1)
 
+Пошаговые команды по всему стенду (Compose, MinIO, Redpanda, stubs, kind): [`docs/operations/README.md`](../docs/operations/README.md).  
+Роли Spark vs Trino vs ClickHouse: [`docs/operations/spark-vs-trino.md`](../docs/operations/spark-vs-trino.md).
+
 1. **Infra:** `scripts/bootstrap.*` — поднимет MinIO (бакет `warehouse`), ClickHouse, Redpanda. **Не** поднимает Iceberg REST / Spark / Trino.
 2. **Теория:** идите по [`docs/iceberg/README.md`](../docs/iceberg/README.md) (матрица тем 1–19).
 3. **ENV:** см. [`catalogs/README.md`](catalogs/README.md) — скопируйте example, подставьте URI когда появится catalog.
@@ -200,6 +203,8 @@ spark-submit --packages org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:<ver> 
 
 ## Документация
 
+- Операции day-to-day: [`docs/operations/README.md`](../docs/operations/README.md)
+- Spark vs Trino: [`docs/operations/spark-vs-trino.md`](../docs/operations/spark-vs-trino.md)
 - Индекс Iceberg: [`docs/iceberg/README.md`](../docs/iceberg/README.md)
 - Карта репо: [`docs/PROJECT_MAP.md`](../docs/PROJECT_MAP.md)
 - ClickHouse hot: [`clickhouse/README.md`](../clickhouse/README.md)
